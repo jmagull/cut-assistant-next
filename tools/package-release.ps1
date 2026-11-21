@@ -129,7 +129,8 @@ if ($NuGetPackages) { $restore += @('--packages', $NuGetPackages) }
 Invoke-Step 'restore' $dotnet $restore
 Invoke-Step 'build' $dotnet @('build', $solution, '-c', 'Release', '--no-restore', "-p:CanBuildNumber=$BuildNumber", "-p:CanCandidate=$Candidate", '-p:UseSharedCompilation=false', '-m:1', '-nr:false')
 Invoke-Step 'tests' $dotnet @('test', $solution, '-c', 'Release', '--no-build', '--no-restore', '--logger', 'trx;LogFilePrefix=CAN', '--results-directory', $testResults, '-m:1', '-nr:false') { param($code) Assert-Build62AclBaseline $code }
-Invoke-Step 'publish' $dotnet @('publish', $app, '-c', 'Release', '--no-build', '--no-restore', '--self-contained', 'false', "-p:CanBuildNumber=$BuildNumber", "-p:CanCandidate=$Candidate", '-o', $publish)
+Invoke-Step 'publish' $dotnet @('publish', $app, '-c', 'Release', '--no-build', '--no-restore', '--self-contained', 'false',
+    "-p:CanBuildNumber=$BuildNumber", "-p:CanCandidate=$Candidate", '-m:1', '-nr:false', '-o', $publish)
 
 # Debug symbols are retained in build output, never in the distribution.
 Get-ChildItem -LiteralPath $publish -File -Recurse -Filter *.pdb | ForEach-Object { Remove-Item -LiteralPath $_.FullName }
