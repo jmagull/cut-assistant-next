@@ -39,6 +39,8 @@ internal sealed record BatchCutDecision(string Diagnosis, IReadOnlyList<string> 
         if (offer.Mp4BoxAvailable) options.Add("Im Einzelschnitt einen vollständigen Neustart mit MP4Box bestätigen.");
         if (offer.Repair.IsAvailable) options.Add("Im Einzelschnitt die experimentelle AAC-Reparatur erneut prüfen und bestätigen.");
         if (offer.TrackRecovery?.Restart is not null) options.Add("Im Einzelschnitt die geprüften Resttonspuren wählen.");
+        if (offer.Failure.IsEac3PacketCopyRejected)
+            options.Add("Behaltebereiche prüfen und den Auftrag mit passenden E-AC-3-Paketgrenzen neu vorbereiten.");
         return options.Count == 0 ? null : new(offer.Diagnosis, options.AsReadOnly());
     }
 }

@@ -1,5 +1,9 @@
 # Cut Assistant Next
 
+## Cut Assistant Next 1.0.3 Build 64 – lokale E-AC-3-Prüffassung
+
+otr-can 0.1.7 erhält E-AC-3-Tonspuren aus MP4 bei exakt passenden Paketgrenzen. Batch-CAN verarbeitet passende Aufträge regulär und meldet andernfalls **Entscheidung erforderlich**. [Technischer Prüfbericht und persönlicher Testablauf](docs/BUILD64-EAC3-PRUEFBERICHT.md)
+
 Cut Assistant Next ist ein Windows-Programm zum Abspielen von Videos, Bearbeiten klassischer Cutlists und Schneiden mit MP4Box oder otr-can. Die Oberfläche verwendet WPF, die Wiedergabe mpv/libmpv – ohne DirectShow und ohne zusätzliche Windows-Codec-Pakete.
 
 ## Cut Assistant Next 1.0.3 Build 63

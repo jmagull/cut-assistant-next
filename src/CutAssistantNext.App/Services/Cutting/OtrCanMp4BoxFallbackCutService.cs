@@ -42,10 +42,11 @@ internal sealed class OtrCanMp4BoxFallbackCutService : ICutEngine
             if (choose is not null)
             {
                 // Normal cleanup has ended before any preflight, decision or restart.
-                await using var assessment = failure.IsUnsupportedEac3
-                    ? new AacGapRepairOffer("EAC3 wird vom verwendeten otr-can-Schnittmotor derzeit nicht unterstützt.")
+                var requiresEac3Decision = failure.IsUnsupportedEac3 || failure.IsEac3PacketCopyRejected;
+                await using var assessment = requiresEac3Decision
+                    ? new AacGapRepairOffer("Für diese E-AC-3-Spur ist die experimentelle AAC-Reparatur nicht anwendbar.")
                     : await repair!.AssessAsync(request, failure, progress, cancellationToken).ConfigureAwait(false);
-                using var tracks = failure.IsUnsupportedEac3 || trackRecovery is null ? null :
+                using var tracks = requiresEac3Decision || trackRecovery is null ? null :
                     await trackRecovery.AssessAsync(request, failure, progress, cancellationToken).ConfigureAwait(false);
                 var mp4 = await availability!(cancellationToken).ConfigureAwait(false);
                 var offer = new AudioRecoveryOffer(failure, assessment, mp4.Available, mp4.Reason, TrackRecovery: tracks);

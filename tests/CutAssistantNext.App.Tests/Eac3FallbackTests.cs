@@ -12,6 +12,7 @@ namespace CutAssistantNext.App.Tests;
 public sealed class Eac3FallbackTests : IDisposable
 {
     private const string NativeReason = "ERROR: [audio-processing-failure-v1] Audio processing rejected: Unsupported audio codec eac3";
+    private const string PacketReason = "ERROR: [audio-processing-failure-v1] Audio processing rejected: [eac3-packet-copy-rejected-v1] Audio stream 2 cannot be preserved safely";
     private const string Title = "otr-can – EAC3-Tonspur erkannt";
     private const string Message = "Eine EAC3-Tonspur wurde erkannt. Der verwendete otr-can-Schnittmotor unterstützt dieses Audioformat derzeit noch nicht.";
     private readonly string _root = Directory.CreateTempSubdirectory("can-eac3-dialog-").FullName;
@@ -99,11 +100,13 @@ public sealed class Eac3FallbackTests : IDisposable
     }
 
     [Theory]
-    [InlineData(false, false)]
-    [InlineData(false, true)]
-    [InlineData(true, false)]
-    [InlineData(true, true)]
-    public async Task ExplicitChoicePreservesTheRequestAndSkipsUnrelatedRecoveryProbes(bool mixed, bool accept)
+    [InlineData(false, false, NativeReason)]
+    [InlineData(false, true, NativeReason)]
+    [InlineData(true, false, NativeReason)]
+    [InlineData(true, true, NativeReason)]
+    [InlineData(true, false, PacketReason)]
+    [InlineData(true, true, PacketReason)]
+    public async Task ExplicitChoicePreservesTheRequestAndSkipsUnrelatedRecoveryProbes(bool mixed, bool accept, string reason)
     {
         var source = Path.Combine(_root, "source.mp4");
         var output = Path.Combine(_root, "output.mp4");
@@ -112,7 +115,7 @@ public sealed class Eac3FallbackTests : IDisposable
         var request = new CutRequest(source, output, [new(TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(2))], 25, true);
         var repair = new RepairSpy();
         var tracks = new TracksSpy();
-        var primary = new Engine(_ => throw Failure(mixed));
+        var primary = new Engine(_ => throw Failure(mixed, reason));
         var alternative = new Engine(r =>
         {
             Assert.Same(request, r);
@@ -124,7 +127,8 @@ public sealed class Eac3FallbackTests : IDisposable
             (offer, _) =>
             {
                 choices++;
-                Assert.True(offer.Failure.IsUnsupportedEac3);
+                Assert.Equal(reason == NativeReason, offer.Failure.IsUnsupportedEac3);
+                Assert.Equal(reason == PacketReason, offer.Failure.IsEac3PacketCopyRejected);
                 Assert.False(offer.Repair.IsAvailable);
                 Assert.Null(offer.TrackRecovery);
                 Assert.Equal("existing-output", File.ReadAllText(output));

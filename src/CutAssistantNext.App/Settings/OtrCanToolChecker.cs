@@ -18,7 +18,8 @@ internal sealed class OtrCanToolChecker
     }
 
     internal async Task<IReadOnlyList<OtrCanToolCheckResult>> CheckAsync(
-        OtrCanSettings settings, FfmpegSettings ffmpeg, CancellationToken cancellationToken = default, bool requireMp3 = false)
+        OtrCanSettings settings, FfmpegSettings ffmpeg, CancellationToken cancellationToken = default, bool requireMp3 = false,
+        bool checkEac3 = false)
     {
         ArgumentNullException.ThrowIfNull(settings);
         ArgumentNullException.ThrowIfNull(ffmpeg);
@@ -46,6 +47,10 @@ internal sealed class OtrCanToolChecker
                 Message = "Dieser Auftrag benötigt otr-can mit MP3-Unterstützung (ab 0.1.5). Bitte unter OTR-CAN-Werkzeuge den passenden Motor auswählen."
             });
         }
+        if (checkEac3 && results[0].IsAvailable)
+            results.Add(await CheckOneAsync("OTR-CAN E-AC-3", normalized.ExecutablePath, ["capabilities"],
+                output => output.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries).Contains("eac3-packet-copy-v1"),
+                "E-AC-3 kann bei passenden Paketgrenzen unverändert übernommen werden.", cancellationToken));
         return results.AsReadOnly();
     }
 

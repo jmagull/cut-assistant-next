@@ -26,6 +26,15 @@ public partial class AudioMp4BoxFallbackDialog : Window
             ShowUnsupportedEac3(offer.Mp4BoxAvailable, offer.Mp4BoxReason);
             return;
         }
+        if (offer.Failure.IsEac3PacketCopyRejected)
+        {
+            ShowUnsupportedEac3(offer.Mp4BoxAvailable, offer.Mp4BoxReason);
+            Title = "otr-can – E-AC-3 benötigt eine Entscheidung";
+            HeadingText.Text = Title;
+            DiagnosisText.Text = offer.Diagnosis + Environment.NewLine + Environment.NewLine +
+                "Möchtest du den Film stattdessen mit MP4Box schneiden?";
+            return;
+        }
         HeadingText.Text = "otr-can – Audioproblem erkannt";
         DiagnosisText.Text = offer.Diagnosis;
         RepairStatusText.Visibility = Visibility.Visible;

@@ -171,6 +171,33 @@ public sealed class SerialBatchCutQueueTests : IDisposable
         Assert.Equal(BatchCutStatus.Succeeded, outcomes[1].Status);
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Eac3PacketRejectionRequiresInterventionAndContinuesTheQueue(bool mp4BoxAvailable)
+    {
+        var first = Job("packet-boundary") with { Engine = CutEngineKind.OtrCan };
+        var second = Job("aligned") with { Engine = CutEngineKind.OtrCan };
+        var media = new MediaAnalysisResult("mp4", "MP4", null, TimeSpan.FromSeconds(2), [],
+            [new(1, "eac3", null, 48000, 2, "stereo")]);
+        var failure = new OtrCanAudioFailureException(media, media,
+            new InvalidOperationException("[eac3-packet-copy-rejected-v1] Keep end falls inside a packet"));
+        await using var unavailable = new AacGapRepairOffer("Nicht anwendbar");
+        var decision = BatchCutDecision.FromAudioOffer(new(failure, unavailable, mp4BoxAvailable));
+        Assert.NotNull(decision);
+        var queue = new SerialBatchCutQueue((job, _) => new TestEngine((_, _, _) => job == first
+            ? Task.FromException(new BatchCutDecisionException(decision, failure))
+            : Task.CompletedTask));
+        var outcomes = await queue.RunAsync([first, second]);
+        Assert.Equal(BatchCutStatus.DecisionRequired, outcomes[0].Status);
+        Assert.Contains("E-AC-3", outcomes[0].Decision!.Diagnosis);
+        var choices = outcomes[0].Decision!.Options;
+        Assert.Equal(mp4BoxAvailable ? 2 : 1, choices.Count);
+        Assert.Contains(choices, choice => choice.Contains("E-AC-3-Paketgrenzen", StringComparison.Ordinal));
+        Assert.Equal(mp4BoxAvailable, choices.Any(choice => choice.Contains("MP4Box", StringComparison.Ordinal)));
+        Assert.Equal(BatchCutStatus.Succeeded, outcomes[1].Status);
+    }
+
     [Fact]
     public async Task AviRequiringPreparationGivesAnIndividualCutInstructionAndDoesNotBlockNextJob()
     {

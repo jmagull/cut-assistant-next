@@ -1217,7 +1217,7 @@ public partial class MainWindow : Window
             var checker = new OtrCanToolChecker();
             using var viewModel = new OtrCanSettingsViewModel(settings,
                 (candidate, token) => checker.CheckAsync(candidate,
-                    new FfmpegSettingsStore().Load() ?? FfmpegSettings.CreateDefault(), token),
+                    new FfmpegSettingsStore().Load() ?? FfmpegSettings.CreateDefault(), token, checkEac3: true),
                 candidate => { store.Save(candidate); return Task.CompletedTask; });
             new OtrCanSettingsDialog(viewModel) { Owner = this }.ShowDialog();
         }
