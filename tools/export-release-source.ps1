@@ -96,9 +96,13 @@ $zip = [IO.Compression.ZipFile]::Open($archivePath, [IO.Compression.ZipArchiveMo
 $timestamp = [DateTimeOffset]::Parse((Read-Git show -s --format=%cI $commitId)).ToUniversalTime()
 try {
     foreach ($file in @($files) + 'SOURCE-FILES.sha256') {
-        $entry = [IO.Compression.ZipFileExtensions]::CreateEntryFromFile(
-            $zip, (Join-Path $snapshotRoot $file), "$prefix/$file", [IO.Compression.CompressionLevel]::Optimal)
+        $entry = $zip.CreateEntry("$prefix/$file", [IO.Compression.CompressionLevel]::Optimal)
         $entry.LastWriteTime = $timestamp
+        $inputFile = [IO.File]::OpenRead((Join-Path $snapshotRoot $file))
+        try {
+            $stream = $entry.Open()
+            try { $inputFile.CopyTo($stream) } finally { $stream.Dispose() }
+        } finally { $inputFile.Dispose() }
     }
 } finally { $zip.Dispose() }
 Get-Item -LiteralPath $archivePath
