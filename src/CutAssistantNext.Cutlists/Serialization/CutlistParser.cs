@@ -73,8 +73,10 @@ public static class CutlistParser
                 continue;
             }
 
-            var start = ParseDouble(GetRequiredValue(cutSection, "Start"), $"Cut{index}.Start");
-            var duration = ParseDouble(GetRequiredValue(cutSection, "Duration"), $"Cut{index}.Duration");
+            var startValue = GetRequiredValue(cutSection, "Start");
+            var durationValue = GetRequiredValue(cutSection, "Duration");
+            var start = ParseDouble(startValue, $"Cut{index}.Start");
+            var duration = ParseDouble(durationValue, $"Cut{index}.Duration");
 
             // Some legacy cutlists contain an empty end marker, not a keep range.
             if (duration == 0 && double.IsFinite(start) && start >= 0)
@@ -88,10 +90,8 @@ public static class CutlistParser
 
             cuts.Add(
                 new CutlistKeepSegment(
-                    TimeSpan.FromSeconds(
-                        start),
-                    TimeSpan.FromSeconds(
-                        duration)));
+                    ParseCutTime(startValue, start),
+                    ParseCutTime(durationValue, duration)));
         }
 
         if (numberOfCuts > 0 && cuts.Count == 0)
@@ -402,6 +402,20 @@ public static class CutlistParser
 
         throw new FormatException(
             $"Der Wert {name} ist keine gültige Ganzzahl.");
+    }
+
+    private static TimeSpan ParseCutTime(string value, double parsed)
+    {
+        // Decimal seconds written from ticks must survive saving and reloading exactly.
+        if (parsed is >= -1e12 and <= 1e12 &&
+            decimal.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out var seconds))
+        {
+            var ticks = seconds * TimeSpan.TicksPerSecond;
+            if (ticks is >= long.MinValue and <= long.MaxValue && ticks == decimal.Truncate(ticks))
+                return TimeSpan.FromTicks((long)ticks);
+        }
+
+        return TimeSpan.FromSeconds(parsed);
     }
 
     private static double ParseDouble(

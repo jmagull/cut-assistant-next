@@ -6,6 +6,7 @@ using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Threading;
+using CutAssistantNext.App.Controls;
 using CutAssistantNext.App.Services.Cutting;
 using CutAssistantNext.App.ViewModels;
 using CutAssistantNext.Core.Cutting;
@@ -22,10 +23,15 @@ public partial class BatchCutWindow : Window
     private ListBox[] _boxes = [];
     private BatchCutRow? _selected;
     private bool _changingSelection;
+    private bool _reviewInProgress;
     private CancellationTokenSource? _cancellation;
     private Task _run = Task.CompletedTask;
     private bool _closingFromOwner;
     private string? _runError;
+    private (int Number, int Total, BatchCutRow Row)? _activeJob;
+    private BatchRunStatus? _publishedStatus;
+
+    internal event Action<BatchRunStatus?>? RunningStatusChanged;
 
     internal BatchCutWindow(Func<bool> canStart, Func<CutCompletionViewModel, int, Task>? review = null)
     {
@@ -80,6 +86,8 @@ public partial class BatchCutWindow : Window
 
         _cancellation = new CancellationTokenSource();
         _runError = null;
+        _activeJob = (1, pending.Length, pending[0]);
+        RefreshRunBanner();
         Refresh();
         _run = RunAsync(pending, _cancellation);
         return _run;
@@ -106,7 +114,9 @@ public partial class BatchCutWindow : Window
         {
             timer.Stop();
             _cancellation = null;
+            _activeJob = null;
             cancellation.Dispose();
+            RefreshRunBanner();
             Refresh();
         }
 
@@ -118,6 +128,8 @@ public partial class BatchCutWindow : Window
                 var row = pending[update.JobNumber - 1];
                 var before = Column(row.State);
                 row.Apply(update);
+                if (update.Status == BatchCutStatus.Running)
+                    _activeJob = (update.JobNumber, pending.Length, row);
                 var after = Column(row.State);
                 selectedChanged |= ReferenceEquals(_selected, row);
                 if (after == before) continue;
@@ -126,6 +138,7 @@ public partial class BatchCutWindow : Window
                 _columns[after].Add(row);
                 if (wasSelected) _boxes[after].SelectedItem = row;
             }
+            RefreshRunBanner();
             if (selectedChanged) Refresh();
         }
     }
@@ -134,7 +147,25 @@ public partial class BatchCutWindow : Window
     {
         if (_cancellation is not { IsCancellationRequested: false } cancellation) return;
         cancellation.Cancel();
+        RefreshRunBanner();
         Refresh();
+    }
+
+    private void RefreshRunBanner()
+    {
+        BatchRunStatus? status = null;
+        if (_activeJob is { } active)
+        {
+            var cancelling = _cancellation is { IsCancellationRequested: true };
+            var phase = cancelling ? "Schnitt wird abgebrochen und Arbeitsdateien werden bereinigt …"
+                : active.Row.CurrentPhase ?? "Auftrag wird vorbereitet …";
+            var label = $"Auftrag {active.Number} von {active.Total} · {active.Row.OutputName} · {active.Row.EngineName}";
+            status = new BatchRunStatus($"{label}\n{phase}", cancelling ? null : active.Row.CurrentPercentage);
+        }
+        if (status == _publishedStatus) return;
+        _publishedStatus = status;
+        RunBanner.UpdateStatus(status);
+        RunningStatusChanged?.Invoke(status);
     }
 
     internal async Task CloseFromOwnerAsync()
@@ -201,13 +232,25 @@ public partial class BatchCutWindow : Window
 
     private async void ReviewButton_Click(object sender, RoutedEventArgs e)
     {
-        if (_review is null || _selected?.Result is not { } result) return;
+        if (_reviewInProgress || _review is null || _selected?.Result is not { } result) return;
+        _reviewInProgress = true;
+        Refresh();
+        string? reviewError = null;
         try
         {
             await Task.Run(() => { using var stream = File.OpenRead(result.OutputFilePath); });
             if (!_closingFromOwner) await _review(new CutCompletionViewModel(result), 0);
         }
-        catch (Exception error) { if (!_closingFromOwner) QueueStatus.Text = "Schnittprüfung: " + error.Message; }
+        catch (Exception error) { reviewError = "Schnittprüfung: " + error.Message; }
+        finally
+        {
+            _reviewInProgress = false;
+            if (!_closingFromOwner)
+            {
+                Refresh();
+                if (reviewError is not null) QueueStatus.Text = reviewError;
+            }
+        }
     }
 
     internal bool ApproveReviewed(BatchCutRow row, Func<bool> confirm)
@@ -281,8 +324,9 @@ public partial class BatchCutWindow : Window
         RemoveButton.IsEnabled = !IsRunning && _selected is { State: not BatchCutStatus.Succeeded };
         CancelQueueButton.IsEnabled = _cancellation is { IsCancellationRequested: false };
         CopyButton.IsEnabled = _selected is not null;
-        ReviewButton.IsEnabled = _selected?.Result is not null && _review is not null;
-        ApproveButton.IsEnabled = _selected?.Result is not null;
+        ReviewButton.IsEnabled = !_reviewInProgress && _selected?.Result is not null && _review is not null;
+        ApproveButton.IsEnabled = !_reviewInProgress && _selected?.Result is not null;
+        ReviewActions.Visibility = _selected?.Result is not null ? Visibility.Visible : Visibility.Collapsed;
         RetryButton.IsEnabled = !IsRunning && _selected is { CanRetry: true };
         RetargetButton.IsEnabled = !IsRunning && _selected is { Decision.CanChooseDifferentOutput: true };
         QueueStatus.Text = _cancellation is { IsCancellationRequested: true } ? "Batch wird abgebrochen …"
@@ -328,6 +372,8 @@ internal sealed class BatchCutRow(BatchCutJob job, Func<IProgress<CutProgressUpd
     internal BatchCutStatus State { get; private set; }
     internal CutResult? Result => _outcome?.Result;
     internal BatchCutDecision? Decision => _outcome?.Decision;
+    internal string? CurrentPhase => _latestPhase;
+    internal double? CurrentPercentage { get; private set; }
     internal bool CanRetry => State is BatchCutStatus.Failed or BatchCutStatus.Cancelled || Decision is { CanChooseDifferentOutput: true };
     public string OutputName => Path.GetFileName(Job.Request.OutputFilePath);
     public string TargetDirectory => Path.GetDirectoryName(Job.Request.OutputFilePath)!;
@@ -335,7 +381,7 @@ internal sealed class BatchCutRow(BatchCutJob job, Func<IProgress<CutProgressUpd
     public string StatusText => State switch
     {
         BatchCutStatus.Running => _runningStatus,
-        BatchCutStatus.Succeeded => "Schnitt fertig · ungeprüft",
+        BatchCutStatus.Succeeded => "Schnitt fertig – persönliche Prüfung ausstehend",
         BatchCutStatus.DecisionRequired => "Entscheidung erforderlich",
         BatchCutStatus.Failed => "Fehlgeschlagen",
         BatchCutStatus.Cancelled => "Vom Anwender abgebrochen",
@@ -350,12 +396,22 @@ internal sealed class BatchCutRow(BatchCutJob job, Func<IProgress<CutProgressUpd
         var previous = StatusText;
         State = update.Status;
         _outcome = update.Outcome;
-        if (update.Progress?.Percentage is { } percentage)
-            _runningStatus = $"Läuft · {percentage:0} % im Schritt";
+        if (update.Progress is { Kind: CutProgressKind.Progress } progress)
+        {
+            _latestPhase = progress.Message;
+            CurrentPercentage = progress.Percentage is >= 0 and <= 100 ? progress.Percentage : null;
+            _runningStatus = CurrentPercentage is double measured ? $"Läuft · {measured:0} % im Schritt" : "Läuft …";
+        }
         else if (update.Progress?.Kind == CutProgressKind.Status)
         {
             _latestPhase = update.Progress.Message;
+            CurrentPercentage = null;
             _runningStatus = "Läuft …";
+        }
+        if (update.Status != BatchCutStatus.Running)
+        {
+            CurrentPercentage = null;
+            _latestPhase = "Auftrag beendet …";
         }
         if (StatusText != previous) PropertyChanged?.Invoke(this, new(nameof(StatusText)));
     }
@@ -366,6 +422,7 @@ internal sealed class BatchCutRow(BatchCutJob job, Func<IProgress<CutProgressUpd
         {
             $"Auftrag: {Job.Id}",
             $"Quelle: {Job.Request.OriginalFilePath}",
+            $"Gespeicherte Cutlist: {Job.SavedCutlistPath ?? "–"}",
             $"Ausgabe: {Job.Request.OutputFilePath}",
             $"TEMP: {Job.Request.WorkingDirectory}",
             $"Status: {StatusText}",

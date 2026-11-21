@@ -8,6 +8,7 @@ internal sealed record BatchCutJob(CutEngineKind Engine, CutRequest Request)
 {
     internal Guid Id { get; } = Guid.NewGuid();
     internal CutEditingMode EditingMode { get; init; }
+    internal string? SavedCutlistPath { get; init; }
     internal bool UseOutputDirectoryForTemp { get; init; }
     internal BatchCutDecision? PreparationDecision { get; init; }
 }

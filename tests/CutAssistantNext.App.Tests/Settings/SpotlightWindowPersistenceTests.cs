@@ -77,6 +77,36 @@ public sealed class SpotlightWindowPersistenceTests
     });
 
     [Fact]
+    public void BatchClosePersistsLatestBoundsWhenWindowIsHiddenAndNextInstanceRestoresThem() => OnSta(path =>
+    {
+        BatchCutWindow OpenBatch()
+        {
+            var window = new BatchCutWindow(() => true) { ShowActivated = false, ShowInTaskbar = false };
+            SpotlightWindowPersistence.Attach(window, new(path), saveOnHide: true);
+            window.Show();
+            Pump();
+            return window;
+        }
+
+        var first = OpenBatch();
+        first.Width = 1080; first.Height = 690; first.Left = 97; first.Top = 67;
+        Pump();
+        var expected = NativeWindowGeometry.GetBounds(new WindowInteropHelper(first).Handle)!.Value;
+        first.Close();
+        Pump();
+        Assert.False(first.IsVisible);
+        var saved = new WindowSettingsStore(path).Load()!;
+        AssertRect(expected, new(saved.Left!.Value, saved.Top!.Value, saved.Width, saved.Height));
+        Assert.True(first.CloseFromOwnerAsync().IsCompletedSuccessfully);
+
+        var second = OpenBatch();
+        var monitors = NativeWindowGeometry.GetMonitors();
+        var restored = SpotlightWindowSettings.Restore(saved, monitors, monitors[0].Bounds, 1080, 690, second.MinWidth, second.MinHeight);
+        AssertRect(restored.Bounds, NativeWindowGeometry.GetBounds(new WindowInteropHelper(second).Handle)!.Value);
+        Assert.True(second.CloseFromOwnerAsync().IsCompletedSuccessfully);
+    });
+
+    [Fact]
     public void EveryAvailableMonitorPreservesNativePosition() => OnSta(path =>
     {
         foreach (var monitor in NativeWindowGeometry.GetMonitors())

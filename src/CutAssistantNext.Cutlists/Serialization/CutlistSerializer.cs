@@ -196,7 +196,7 @@ public static class CutlistSerializer
     private static string FormatSeconds(
         TimeSpan value)
     {
-        return value.TotalSeconds.ToString(
+        return (value.Ticks / (decimal)TimeSpan.TicksPerSecond).ToString(
             "0.##########",
             CultureInfo.InvariantCulture);
     }

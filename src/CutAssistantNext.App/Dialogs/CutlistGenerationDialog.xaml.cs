@@ -21,6 +21,14 @@ public partial class CutlistGenerationDialog : Window
             viewModel;
     }
     internal event EventHandler? SaveRequested;
+    internal event EventHandler? SaveAsRequested;
+
+    internal void PrepareForBatch()
+    {
+        Title = "Cutlist für Batch-CAN speichern";
+        SaveContext.Text = "Speichern Sie zuerst den aktuellen Schnittstand. Erst danach wird der Auftrag in Batch-CAN eingereiht.";
+        SaveAsButton.Visibility = Visibility.Visible;
+    }
 
     private void RatingButton_Checked(
         object sender,
@@ -77,7 +85,11 @@ public partial class CutlistGenerationDialog : Window
 
     private void SaveButton_Click(
         object sender,
-        RoutedEventArgs e)
+        RoutedEventArgs e) => RequestSave(SaveRequested);
+
+    private void SaveAsButton_Click(object sender, RoutedEventArgs e) => RequestSave(SaveAsRequested);
+
+    private void RequestSave(EventHandler? requested)
     {
         if (DataContext is not CutlistGenerationViewModel viewModel)
         {
@@ -96,7 +108,7 @@ public partial class CutlistGenerationDialog : Window
             return;
         }
 
-        SaveRequested?.Invoke(
+        requested?.Invoke(
             this,
             EventArgs.Empty);
     }

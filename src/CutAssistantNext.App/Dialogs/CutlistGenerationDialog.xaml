@@ -23,9 +23,10 @@
                        Foreground="#111827"
                        Text="Cutlist erzeugen" />
 
-            <TextBlock Margin="0,5,0,0"
+            <TextBlock x:Name="SaveContext" Margin="0,5,0,0"
                        FontSize="14"
                        Foreground="#6B7280"
+                       TextWrapping="Wrap"
                        Text="Namensdaten und Cutlist-Informationen bearbeiten" />
         </StackPanel>
 
@@ -339,6 +340,9 @@
                     Padding="14,0"
                     Click="SaveButton_Click"
                     Content="Cutlist speichern" />
+
+            <Button x:Name="SaveAsButton" Height="36" Margin="0,0,10,0" Padding="14,0"
+                    Visibility="Collapsed" Click="SaveAsButton_Click" Content="Speichern unter …" />
 
             <Button MinWidth="110"
                     Height="36"

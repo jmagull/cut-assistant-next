@@ -1866,6 +1866,20 @@ public partial class MainWindow : Window
             return;
         }
 
+        CutPlan cutPlan;
+        try { cutPlan = CutlistSaveGuard.CreateSnapshot(_cutPlanViewModel); }
+        catch (InvalidOperationException error) when (_cutPlanViewModel.PendingStart.HasValue)
+        {
+            MessageBox.Show(this, error.Message, CutlistSaveGuard.Title, MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+
+        if (ConfirmKeepSelection()) ShowCutlistSaveDialog(this, analysis, cutPlan);
+    }
+
+    private string? ShowCutlistSaveDialog(Window owner, MediaAnalysisResult analysis, CutPlan cutPlan,
+        CutEngineKind? batchEngine = null)
+    {
         var fileName =
             _viewModel.FileName;
 
@@ -1899,30 +1913,22 @@ public partial class MainWindow : Window
         if (!string.IsNullOrWhiteSpace(_lastCutAudioNotice))
             cutlistViewModel.ApplyQuickText(_lastCutAudioNotice);
         cutlistViewModel.UseOtrCan =
-            CutlistIntendedApplicationResolver.PreferredEngine(
+            (batchEngine ?? CutlistIntendedApplicationResolver.PreferredEngine(
                 _viewModel.FilePath,
                 _loadedIntendedCutApplicationName,
                 _lastSuccessfulCutMediaPath,
-                _lastSuccessfulCutEngine) == CutEngineKind.OtrCan;
-
-        CutPlan cutPlan;
-        try { cutPlan = CutlistSaveGuard.CreateSnapshot(_cutPlanViewModel); }
-        catch (InvalidOperationException error) when (_cutPlanViewModel.PendingStart.HasValue)
-        {
-            MessageBox.Show(this, error.Message, CutlistSaveGuard.Title, MessageBoxButton.OK, MessageBoxImage.Information);
-            return;
-        }
-
-        if (!ConfirmKeepSelection()) return;
+                _lastSuccessfulCutEngine)) == CutEngineKind.OtrCan;
 
         var dialog =
             new CutlistGenerationDialog(
                 cutlistViewModel)
             {
-                Owner = this
+                Owner = owner
             };
+        if (batchEngine is not null) dialog.PrepareForBatch();
 
         var saveInProgress = false;
+        string? savedPath = null;
         dialog.Closing += (_, e) =>
         {
             // Keep the original and upload association stable until this save has finished.
@@ -1932,112 +1938,129 @@ public partial class MainWindow : Window
             }
         };
 
-        dialog.SaveRequested +=
-            async (_, _) =>
-            {
-                if (saveInProgress || !dialog.IsEnabled)
-                {
-                    return;
-                }
-
-                saveInProgress = true;
-                dialog.IsEnabled = false;
-                try
-                {
-                    var originalFileName = Path.GetFileName(fileName);
-                    var applicationVersion =
-                        typeof(MainWindow)
-                            .Assembly
-                            .GetName()
-                            .Version?
-                            .ToString(3)
-                        ?? throw new InvalidOperationException(
-                            "Die Anwendungsversion konnte nicht ermittelt werden.");
-
-                    var intendedCutApplication =
-                        cutlistViewModel.UseOtrCan
-                            ? await CutlistIntendedApplicationResolver.ForOtrCanAsync(
-                                new OtrCanSettingsStore().Load())
-                            : CutApplicationSettingsMapper.ToCutApplicationInfo(
-                                cutApplicationSettings);
-
-                    var document =
-                        cutlistViewModel.CreateDocument(
-                            cutPlan,
-                            originalFileName,
-                            applicationVersion,
-                            analysis,
-                            intendedCutApplication);
-                    var namingState = cutlistViewModel.CreateNamingState();
-
-                    var target = await Task.Run(() => CutlistOutputTargetResolver.Resolve(
-                        new VideoFolderSettingsStore().Load().OwnCutlistsDirectory,
-                        originalFileName));
-
-                    var overwriteConfirmed = false;
-                    if (target.Exists)
-                    {
-                        overwriteConfirmed = MessageBox.Show(
-                            dialog,
-                            $"Die Cutlist existiert bereits:{Environment.NewLine}{target.FilePath}" +
-                            $"{Environment.NewLine}{Environment.NewLine}Möchtest Du diese Cutlist überschreiben?",
-                            "Cutlist überschreiben",
-                            MessageBoxButton.YesNo,
-                            MessageBoxImage.Warning,
-                            MessageBoxResult.No) == MessageBoxResult.Yes;
-                        if (!overwriteConfirmed)
-                        {
-                            return;
-                        }
-                    }
-
-                    await Task.Run(() => CutlistFileWriter.WriteSafely(
-                        target.FilePath,
-                        document,
-                        overwriteExisting: overwriteConfirmed));
-
-                    _lastSavedCutlistFilePath = target.FilePath;
-                    _loadedIntendedCutApplicationName = document.General.IntendedCutApplicationName;
-                    _cutNamingState = namingState;
-
-                    MessageBox.Show(
-                        dialog,
-                        "Die Cutlist wurde erfolgreich gespeichert.",
-                        "Cutlist speichern",
-                        MessageBoxButton.OK,
-                        MessageBoxImage.Information);
-
-                    saveInProgress = false;
-                    dialog.Close();
-                }
-                catch (Exception exception)
-                {
-                    var message = exception.Message;
-                    if (exception is IOException or UnauthorizedAccessException &&
-                        !message.Contains("Einstellungen", StringComparison.Ordinal))
-                    {
-                        message += Environment.NewLine +
-                            "Bitte überprüfe das Verzeichnis für eigene Cutlists unter Einstellungen.";
-                    }
-
-                    MessageBox.Show(
-                        dialog,
-                        message,
-                        "Cutlist konnte nicht gespeichert werden",
-                        MessageBoxButton.OK,
-                        MessageBoxImage.Error);
-                }
-                finally
-                {
-                    saveInProgress = false;
-                    if (dialog.IsVisible)
-                    {
-                        dialog.IsEnabled = true;
-                    }
-                }
-            };
-
+        dialog.SaveRequested += async (_, _) => await SaveAsync(saveAs: false);
+        dialog.SaveAsRequested += async (_, _) => await SaveAsync(saveAs: true);
         dialog.ShowDialog();
+        return savedPath;
+
+        async Task SaveAsync(bool saveAs)
+        {
+            if (saveInProgress || !dialog.IsEnabled)
+            {
+                return;
+            }
+
+            saveInProgress = true;
+            dialog.IsEnabled = false;
+            try
+            {
+                var originalFileName = Path.GetFileName(fileName);
+                var applicationVersion =
+                    typeof(MainWindow)
+                        .Assembly
+                        .GetName()
+                        .Version?
+                        .ToString(3)
+                    ?? throw new InvalidOperationException(
+                        "Die Anwendungsversion konnte nicht ermittelt werden.");
+
+                var intendedCutApplication =
+                    cutlistViewModel.UseOtrCan
+                        ? await CutlistIntendedApplicationResolver.ForOtrCanAsync(
+                            new OtrCanSettingsStore().Load())
+                        : CutApplicationSettingsMapper.ToCutApplicationInfo(
+                            cutApplicationSettings);
+
+                var document =
+                    cutlistViewModel.CreateDocument(
+                        cutPlan,
+                        originalFileName,
+                        applicationVersion,
+                        analysis,
+                        intendedCutApplication);
+                var namingState = cutlistViewModel.CreateNamingState();
+
+                var ownDirectory = new VideoFolderSettingsStore().Load().OwnCutlistsDirectory;
+                CutlistOutputTarget target;
+                if (saveAs)
+                {
+                    var picker = new SaveFileDialog
+                    {
+                        Title = "Cutlist speichern unter", Filter = "Cutlist-Dateien (*.cutlist)|*.cutlist",
+                        DefaultExt = ".cutlist", AddExtension = true, OverwritePrompt = false,
+                        InitialDirectory = ownDirectory, FileName = CutlistFileName.FromOriginal(originalFileName),
+                    };
+                    if (picker.ShowDialog(dialog) != true) return;
+                    target = await Task.Run(() => CutlistOutputTargetResolver.ResolveSaveAs(picker.FileName));
+                }
+                else
+                {
+                    target = await Task.Run(() => CutlistOutputTargetResolver.Resolve(ownDirectory, originalFileName));
+                }
+
+                var overwriteConfirmed = false;
+                if (target.Exists)
+                {
+                    overwriteConfirmed = MessageBox.Show(
+                        dialog,
+                        $"Die Cutlist existiert bereits:{Environment.NewLine}{target.FilePath}" +
+                        $"{Environment.NewLine}{Environment.NewLine}Möchtest Du diese Cutlist überschreiben?",
+                        "Cutlist überschreiben",
+                        MessageBoxButton.YesNo,
+                        MessageBoxImage.Warning,
+                        MessageBoxResult.No) == MessageBoxResult.Yes;
+                    if (!overwriteConfirmed)
+                    {
+                        return;
+                    }
+                }
+
+                await Task.Run(() => CutlistFileWriter.WriteSafely(
+                    target.FilePath,
+                    document,
+                    overwriteExisting: overwriteConfirmed));
+
+                savedPath = target.FilePath;
+                _lastSavedCutlistFilePath = target.FilePath;
+                _loadedIntendedCutApplicationName = document.General.IntendedCutApplicationName;
+                _cutNamingState = namingState;
+
+                if (batchEngine is null) MessageBox.Show(
+                    dialog,
+                    "Die Cutlist wurde erfolgreich gespeichert.",
+                    "Cutlist speichern",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Information);
+
+                saveInProgress = false;
+                dialog.Close();
+            }
+            catch (Exception exception)
+            {
+                var message = exception.Message;
+                if (exception is IOException or UnauthorizedAccessException &&
+                    !message.Contains("Einstellungen", StringComparison.Ordinal))
+                {
+                    message += Environment.NewLine +
+                        "Bitte überprüfe das Verzeichnis für eigene Cutlists unter Einstellungen.";
+                }
+
+                MessageBox.Show(
+                    dialog,
+                    message,
+                    "Cutlist konnte nicht gespeichert werden",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Error);
+            }
+            finally
+            {
+                saveInProgress = false;
+                if (dialog.IsVisible)
+                {
+                    dialog.IsEnabled = true;
+                }
+            }
+        }
     }
 
     private async void UploadCutlistButton_Click(

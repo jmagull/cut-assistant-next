@@ -16,7 +16,20 @@ internal static class CutlistOutputTargetResolver
     {
         var directory = ConfiguredOutputDirectory.Require(configuredDirectory, DirectoryHelp);
         var fileName = CutlistFileName.FromOriginal(originalFileName);
+        return ResolvePath(directory, fileName);
+    }
 
+    internal static CutlistOutputTarget ResolveSaveAs(string filePath)
+    {
+        if (!Path.IsPathFullyQualified(filePath) ||
+            !Path.GetExtension(filePath).Equals(".cutlist", StringComparison.OrdinalIgnoreCase))
+            throw new ArgumentException("Bitte einen vollständigen Dateinamen mit der Endung .cutlist wählen.");
+        var directory = ConfiguredOutputDirectory.Require(Path.GetDirectoryName(filePath), DirectoryHelp);
+        return ResolvePath(directory, Path.GetFileName(filePath));
+    }
+
+    private static CutlistOutputTarget ResolvePath(string directory, string fileName)
+    {
         var outputPath = Path.Combine(directory, fileName);
         bool exists;
         try

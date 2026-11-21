@@ -14,7 +14,7 @@ internal sealed class SpotlightWindowPersistence
     private WindowSettings? _closingSettings;
     private bool _wasMaximized;
 
-    private SpotlightWindowPersistence(Window window, WindowSettingsStore store)
+    private SpotlightWindowPersistence(Window window, WindowSettingsStore store, bool saveOnHide)
     {
         _window = window;
         _store = store;
@@ -22,10 +22,11 @@ internal sealed class SpotlightWindowPersistence
         window.StateChanged += StateChanged;
         window.Closing += Closing;
         window.Closed += Closed;
+        if (saveOnHide) window.IsVisibleChanged += VisibilityChanged;
     }
 
-    internal static void Attach(Window window, WindowSettingsStore? store = null) =>
-        _ = new SpotlightWindowPersistence(window, store ?? new(SpotlightWindowSettings.GetSettingsFilePath()));
+    internal static void Attach(Window window, WindowSettingsStore? store = null, bool saveOnHide = false) =>
+        _ = new SpotlightWindowPersistence(window, store ?? new(SpotlightWindowSettings.GetSettingsFilePath()), saveOnHide);
 
     private void SourceInitialized(object? sender, EventArgs e)
     {
@@ -56,16 +57,28 @@ internal sealed class SpotlightWindowPersistence
         _closingSettings = NativeWindowGeometry.Capture(new WindowInteropHelper(_window).Handle, _wasMaximized);
     }
 
+    private void VisibilityChanged(object sender, DependencyPropertyChangedEventArgs e)
+    {
+        if (_window.IsLoaded && e.NewValue is false)
+            Save(NativeWindowGeometry.Capture(new WindowInteropHelper(_window).Handle, _wasMaximized));
+    }
+
     private void Closed(object? sender, EventArgs e)
     {
         _window.SourceInitialized -= SourceInitialized;
         _window.StateChanged -= StateChanged;
         _window.Closing -= Closing;
         _window.Closed -= Closed;
+        _window.IsVisibleChanged -= VisibilityChanged;
         // Spotlight may cancel Closing for asynchronous cleanup or an unsaved-work prompt.
         // Only an actual Closed event commits the last captured normal geometry.
-        if (_closingSettings is { } settings && !_store.Save(settings))
-            Trace.TraceWarning("Spotlight-Fensterposition konnte nicht gespeichert werden.");
+        Save(_closingSettings);
+    }
+
+    private void Save(WindowSettings? settings)
+    {
+        if (settings is not null && !_store.Save(settings))
+            Trace.TraceWarning("Werkzeugfensterposition konnte nicht gespeichert werden: {0}", _window.Title);
     }
 }
 

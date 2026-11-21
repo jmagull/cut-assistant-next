@@ -6,6 +6,7 @@ using CutAssistantNext.App.Services.Cutting;
 using CutAssistantNext.App.Settings;
 using CutAssistantNext.App.ViewModels;
 using CutAssistantNext.Core.Cutting;
+using CutAssistantNext.Core.Editing;
 using CutAssistantNext.Core.Media;
 using CutAssistantNext.Cutlists.Editing;
 using CutAssistantNext.Media.Cutting;
@@ -18,11 +19,8 @@ public partial class MainWindow
 
     private void BatchCutMenuItem_Click(object sender, RoutedEventArgs e) => ShowBatchCutWindow();
 
-    private bool ConfirmBatchDeparture() => _batchCutWindow is not { HasOpenJobs: true } ||
-        MessageBox.Show(this,
-            "Batch-CAN enthält noch Aufträge. Beim Beenden wird ein laufender Schnitt kontrolliert abgebrochen und die Übersicht verworfen. Fertige Filmdateien bleiben erhalten. CAN beenden?",
-            "Batch-CAN – offene Aufträge", MessageBoxButton.YesNo, MessageBoxImage.Warning,
-            MessageBoxResult.No) == MessageBoxResult.Yes;
+    internal bool ConfirmBatchDeparture(Func<bool>? confirm = null) => _batchCutWindow is not { HasOpenJobs: true } ||
+        (confirm?.Invoke() ?? (new BatchExitDialog { Owner = this }).ShowDialog() == true);
 
     private BatchCutWindow GetBatchCutWindow()
     {
@@ -30,8 +28,10 @@ public partial class MainWindow
         var window = new BatchCutWindow(() =>
             !_shutdownStarted && !_cutOutputOpening && !_audioTrackCopyInProgress && !_joinInProgress,
             _cutReviewController.ReviewAsync) { Owner = this };
+        window.RunningStatusChanged += MainBatchBanner.UpdateStatus;
         SpotlightWindowPersistence.Attach(window, new WindowSettingsStore(Path.Combine(
-            Path.GetDirectoryName(WindowSettingsStore.GetDefaultSettingsFilePath())!, "batch-window-settings.json")));
+            Path.GetDirectoryName(WindowSettingsStore.GetDefaultSettingsFilePath())!, "batch-window-settings.json")),
+            saveOnHide: true);
         return _batchCutWindow = window;
     }
 
@@ -52,14 +52,7 @@ public partial class MainWindow
         var plan = CutlistSaveGuard.CreateSnapshot(_cutPlanViewModel);
         var mode = _cutPlanViewModel.IsKeepMode ? CutEditingMode.Keep : CutEditingMode.Remove;
         var framesPerSecond = CutMediaAnalysisValidator.GetFramesPerSecond(analysis);
-        BatchCutDecision? decision = null;
-        if (ConfiguredCutEngineFactory.RequiresPreparation(engineKind, analysis) || VideoPreparation.ConvertsMp3(engineKind, analysis))
-            decision = new("Die Quelle benötigt eine bestätigungspflichtige Video- oder Tonvorbereitung.",
-                ["Die Vorbereitung und den Schnitt im Einzelschnitt prüfen und ausdrücklich bestätigen."]);
-        else if (engineKind == CutEngineKind.Mp4Box &&
-            CutlistImportReview.NeedsTailProbe(CutlistKeepSegmentBuilder.Build(plan), CutlistImportReview.GetVideoEnd(analysis, plan.MediaDuration)))
-            decision = new("Der letzte Behaltebereich beginnt sehr nah am Videoende und muss vor MP4Box geprüft werden.",
-                ["Die Endbereichsprüfung im MP4Box-Einzelschnitt ausführen oder den Schnittplan korrigieren und neu einreihen."]);
+        var decision = GetBatchPreparationDecision(engineKind, analysis, plan);
 
         var preparation = await Task.Run(() =>
         {
@@ -67,15 +60,21 @@ public partial class MainWindow
             var target = MovieOutputTargetResolver.Resolve(folders.CutVideosDirectory, outputName, source, allowBlockedTarget: true);
             return (target.FilePath, WorkingDirectory: folders.ResolveWorkingDirectory(target.FilePath),
                 CreateEngine: CaptureBatchEngine(engineKind, otrCan), target.Exists,
-                TempAtOutput: folders.WorkingDirectoryMode == CutWorkingDirectoryMode.OutputDirectory);
+                TempAtOutput: folders.WorkingDirectoryMode == CutWorkingDirectoryMode.OutputDirectory, folders.OwnCutlistsDirectory);
         });
         if (!CanQueueCurrentCut()) return false;
 
         var request = CutRequestFactory.Create(source, preparation.FilePath, plan, framesPerSecond)
             .WithWorkingDirectory(preparation.WorkingDirectory);
+        var savedCutlist = await BatchCutlistRequirement.EnsureSavedAsync(source, analysis.FileSizeBytes, plan,
+            _lastSavedCutlistFilePath, preparation.OwnCutlistsDirectory,
+            () => CanQueueCurrentCut() ? ShowCutlistSaveDialog(dialog, analysis, plan, engineKind) : null);
+        if (savedCutlist is null || !CanQueueCurrentCut()) return false;
+
         var job = new BatchCutJob(engineKind, request)
         {
             EditingMode = mode, PreparationDecision = decision, UseOutputDirectoryForTemp = preparation.TempAtOutput,
+            SavedCutlistPath = savedCutlist,
         };
         GetBatchCutWindow().Enqueue(job, preparation.CreateEngine,
             preparation.Exists ? BatchCutDecision.OutputExists(request.OutputFilePath) : decision);
@@ -83,6 +82,20 @@ public partial class MainWindow
 
         bool CanQueueCurrentCut() => dialog.IsVisible && !_shutdownStarted &&
             ReferenceEquals(analysis, _viewModel.AnalysisResult) && StringComparer.OrdinalIgnoreCase.Equals(source, _viewModel.FilePath);
+    }
+
+    internal static BatchCutDecision? GetBatchPreparationDecision(CutEngineKind kind, MediaAnalysisResult analysis, CutPlan plan)
+    {
+        if (ConfiguredCutEngineFactory.RequiresPreparation(kind, analysis) || VideoPreparation.ConvertsMp3(kind, analysis))
+            return new("Nicht für den Batch-Betrieb geeignet\n\n" +
+                "Dieser Film benötigt eine bestätigungspflichtige Video- oder Tonvorbereitung.\n" +
+                "CAN stellt den Auftrag zur Sicherheit zurück. Es liegt kein Programmfehler vor.",
+                ["Bitte den Film im normalen CAN-Einzelschnitt selbst schneiden."]);
+        if (kind == CutEngineKind.Mp4Box &&
+            CutlistImportReview.NeedsTailProbe(CutlistKeepSegmentBuilder.Build(plan), CutlistImportReview.GetVideoEnd(analysis, plan.MediaDuration)))
+            return new("Der letzte Behaltebereich beginnt sehr nah am Videoende und muss vor MP4Box geprüft werden.",
+                ["Die Endbereichsprüfung im MP4Box-Einzelschnitt ausführen oder den Schnittplan korrigieren und neu einreihen."]);
+        return null;
     }
 
     private Func<IProgress<CutProgressUpdate>, ICutEngine> CaptureBatchEngine(CutEngineKind kind, OtrCanSettings otrCan)

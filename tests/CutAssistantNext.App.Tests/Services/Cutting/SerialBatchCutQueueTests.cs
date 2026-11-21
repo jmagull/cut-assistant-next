@@ -172,6 +172,35 @@ public sealed class SerialBatchCutQueueTests : IDisposable
     }
 
     [Fact]
+    public async Task AviRequiringPreparationGivesAnIndividualCutInstructionAndDoesNotBlockNextJob()
+    {
+        var duration = TimeSpan.FromSeconds(10);
+        var avi = new MediaAnalysisResult("avi", "AVI", null, duration,
+            [new(0, "h264", null, 720, 576, null, null, 25, null)], []);
+        var first = Job("avi") with
+        {
+            Engine = CutEngineKind.OtrCan,
+            PreparationDecision = MainWindow.GetBatchPreparationDecision(CutEngineKind.OtrCan, avi, new(duration)),
+        };
+        var second = Job("next");
+        var queue = new SerialBatchCutQueue((job, _) =>
+        {
+            Assert.Same(second, job);
+            return new TestEngine((_, _, _) => Task.CompletedTask);
+        });
+
+        var outcomes = await queue.RunAsync([first, second]);
+
+        Assert.Equal(BatchCutStatus.DecisionRequired, outcomes[0].Status);
+        Assert.Null(outcomes[0].Error);
+        var decision = Assert.IsType<BatchCutDecision>(outcomes[0].Decision);
+        Assert.Contains("Nicht für den Batch-Betrieb geeignet", decision.Diagnosis);
+        Assert.Contains("bestätigungspflichtige Video- oder Tonvorbereitung", decision.Diagnosis);
+        Assert.Equal("Bitte den Film im normalen CAN-Einzelschnitt selbst schneiden.", Assert.Single(decision.Options));
+        Assert.Equal(BatchCutStatus.Succeeded, outcomes[1].Status);
+    }
+
+    [Fact]
     public async Task DeletedCutlistDoesNotAffectTheResolvedCutRequest()
     {
         Directory.CreateDirectory(_root);

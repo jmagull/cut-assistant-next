@@ -1,0 +1,20 @@
+<Window x:Class="CutAssistantNext.App.Dialogs.BatchExitDialog"
+        x:ClassModifier="internal"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Batch-CAN – offene Aufträge" Width="660" SizeToContent="Height"
+        ResizeMode="NoResize" WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
+        Background="#F4F6F8">
+    <StackPanel Margin="22">
+        <TextBlock Text="Achtung – offene Batch-Aufträge!" FontSize="20" FontWeight="Bold" Foreground="#B91C1C" />
+        <TextBlock Margin="0,10,0,0" TextWrapping="Wrap"
+                   Text="Wenn Sie Cut Assistant Next jetzt beenden, geht die aktuelle Batch-Warteschlange verloren. Noch nicht gestartete Aufträge werden nicht automatisch wiederhergestellt." />
+        <TextBlock Margin="0,8,0,0" TextWrapping="Wrap"
+                   Text="Ein laufender Schnitt wird kontrolliert abgebrochen. Ihre gespeicherten Cutlists und vollständig fertiggestellten Filme bleiben erhalten." />
+        <TextBlock Margin="0,12,0,12" FontWeight="SemiBold" Text="Möchten Sie CAN wirklich beenden?" />
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+            <Button Content="Nein, CAN geöffnet lassen" IsCancel="True" IsDefault="True" Padding="12,7" Margin="0,0,8,0" />
+            <Button Content="Ja, Batch beenden und CAN schließen" Padding="12,7" Click="Confirm_Click" />
+        </StackPanel>
+    </StackPanel>
+</Window>

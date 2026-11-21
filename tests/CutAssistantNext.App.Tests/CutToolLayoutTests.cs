@@ -110,11 +110,13 @@ public sealed class CutToolLayoutTests
             Assert.Contains("Der Zielname ist bereits belegt", protocol.Text);
             Assert.Equal("vorhandenes Ziel", File.ReadAllText(decision.Request.OutputFilePath));
             review.SelectedIndex = 0;
-            Assert.Contains("ungeprüft", protocol.Text);
+            Assert.Contains("Schnitt fertig – persönliche Prüfung ausstehend", protocol.Text);
+            Assert.Equal(Visibility.Visible, Get<StackPanel>(window, "ReviewActions").Visibility);
             Assert.Contains(second.Request.OutputFilePath, protocol.Text);
             Assert.Contains("otr-can-Protokoll", protocol.Text);
             Assert.DoesNotContain("Quelle fehlt", protocol.Text);
-            Get<Button>(window, "ReviewButton").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            window.Dispatcher.BeginInvoke(new Action(() =>
+                Get<Button>(window, "ReviewButton").RaiseEvent(new RoutedEventArgs(Button.ClickEvent))));
             RunOnDispatcher(() => reviewOpened.Task);
             Assert.Equal(second.Request.OutputFilePath, reviewOpened.Task.Result.OutputFilePath);
             var completed = Assert.IsType<BatchCutRow>(review.SelectedItem);
@@ -122,6 +124,7 @@ public sealed class CutToolLayoutTests
             Assert.Single(review.Items);
             Assert.True(window.ApproveReviewed(completed, () => true));
             Assert.Empty(review.Items);
+            Assert.False(window.ApproveReviewed(completed, () => throw new InvalidOperationException()));
             Assert.Equal("geprüfte Ausgabe", File.ReadAllText(second.Request.OutputFilePath));
         }
         finally
@@ -192,6 +195,74 @@ public sealed class CutToolLayoutTests
         Dispatcher.PushFrame(frame);
         task.GetAwaiter().GetResult();
     }
+
+    [Fact]
+    public void MainAndBatchBannersShowCurrentPhaseEvenWhenBatchWindowIsHidden() => OnUiThread(host =>
+    {
+        host.ShowActivated = false;
+        host.ShowInTaskbar = false;
+        host.Show();
+        Get<MenuItem>(host, "BatchCutMenuItem").RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+        var window = Field<BatchCutWindow>(host, "_batchCutWindow");
+        var mainBanner = Get<BatchRunBanner>(host, "MainBatchBanner");
+        var batchBanner = Get<BatchRunBanner>(window, "RunBanner");
+        var mainBar = (ProgressBar)mainBanner.FindName("BatchProgress");
+        var batchBar = (ProgressBar)batchBanner.FindName("BatchProgress");
+        var measured = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var finish = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        window.RunningStatusChanged += status =>
+        {
+            if (status?.Percentage == 42 && status.Detail.Contains("Auftrag 2 von 2", StringComparison.Ordinal))
+                measured.TrySetResult();
+        };
+        var source = Path.GetTempFileName();
+        var first = Job("first", CutEngineKind.Mp4Box);
+        var second = Job("second", CutEngineKind.OtrCan);
+        try
+        {
+            window.Enqueue(first, _ => new BatchTestEngine((_, _, _) => throw new IOException("Testfehler")));
+            window.Enqueue(second, _ => new BatchTestEngine(async (request, progress, token) =>
+            {
+                progress?.Report(new(CutProgressKind.Progress, "Segmente verarbeiten") { Percentage = 42 });
+                await finish.Task.WaitAsync(token);
+                File.WriteAllText(request.OutputFilePath, "Ergebnis");
+            }));
+            Assert.Equal(Visibility.Collapsed, mainBanner.Visibility);
+            var run = Dispatcher.CurrentDispatcher.Invoke(window.StartWaitingAsync);
+            Assert.Equal(Visibility.Visible, mainBanner.Visibility);
+            Assert.Equal(Visibility.Visible, batchBanner.Visibility);
+            Assert.True(mainBar.IsIndeterminate);
+            Assert.True(batchBar.IsIndeterminate);
+            window.Close();
+            Pump();
+            Assert.False(window.IsVisible);
+            Assert.False(host.ConfirmBatchDeparture(() => false));
+            Assert.True(window.IsRunning);
+            RunOnDispatcher(() => measured.Task);
+            var detail = Assert.IsType<TextBlock>(mainBanner.FindName("BatchDetail")).Text;
+            Assert.Contains(Path.GetFileName(second.Request.OutputFilePath), detail);
+            Assert.Contains("otr-can", detail, StringComparison.OrdinalIgnoreCase);
+            Assert.Contains("Segmente verarbeiten", detail);
+            Assert.False(mainBar.IsIndeterminate);
+            Assert.Equal(42, mainBar.Value);
+            Assert.Equal(mainBar.Value, batchBar.Value);
+            finish.TrySetResult();
+            RunOnDispatcher(() => run);
+            Assert.Equal(Visibility.Collapsed, mainBanner.Visibility);
+            Assert.Equal(Visibility.Collapsed, batchBanner.Visibility);
+        }
+        finally
+        {
+            RunOnDispatcher(window.CloseFromOwnerAsync);
+            typeof(MainWindow).GetField("_batchCutWindow", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(host, null);
+            File.Delete(first.Request.OutputFilePath);
+            File.Delete(second.Request.OutputFilePath);
+            File.Delete(source);
+        }
+
+        BatchCutJob Job(string name, CutEngineKind kind) => new(kind,
+            new CutRequest(source, source + "." + name + ".mp4", [new(TimeSpan.Zero, TimeSpan.FromSeconds(1))], 25));
+    });
 
     private sealed class BatchTestEngine(Func<CutRequest, IProgress<CutProgressUpdate>?, CancellationToken, Task> run) : ICutEngine
     {
