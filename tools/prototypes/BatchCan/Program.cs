@@ -23,12 +23,12 @@ var ffprobe = Path.GetFullPath(args[6]);
 var mp4Box = Path.GetFullPath(args[2]);
 var nativeTools = new OtrCanToolPaths(Path.GetFullPath(args[3]), Path.GetFullPath(args[4]),
     Path.GetFullPath(args[5]), ffprobe);
-var queue = new SerialBatchCutQueue((kind, progress) => kind switch
+var queue = new SerialBatchCutQueue((job, progress) => job.Engine switch
 {
     CutEngineKind.Mp4Box => new Mp4BoxCutService(new Mp4BoxRunner(mp4Box, progress: progress),
         new FfprobeCutOutputAnalyzer(ffprobe)),
     CutEngineKind.OtrCan => new OtrCanCutService(nativeTools),
-    _ => throw new ArgumentOutOfRangeException(nameof(kind)),
+    _ => throw new ArgumentOutOfRangeException(nameof(job)),
 });
 
 using var cancellation = new CancellationTokenSource();

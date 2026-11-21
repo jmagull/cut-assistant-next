@@ -17,14 +17,19 @@ internal sealed class ConfiguredCutEngineFactory
         Func<OtrCanSettings, ICutEngine>? otrCanFactory = null,
         Func<AacEmergencyOffer, CancellationToken, Task<AacEmergencyChoice?>>? confirmAudioFallback = null,
         Func<OtrCanAudioFailureException, CancellationToken, Task<bool>>? confirmMp4BoxFallback = null,
-        Func<AudioRecoveryOffer, CancellationToken, Task<AudioRecoveryChoice>>? chooseAudioRecovery = null)
+        Func<AudioRecoveryOffer, CancellationToken, Task<AudioRecoveryChoice>>? chooseAudioRecovery = null,
+        FfmpegSettings? ffmpegSettings = null)
     {
         ArgumentNullException.ThrowIfNull(mp4BoxFactory);
         _mp4BoxFactory = mp4BoxFactory;
-        _otrCanFactory = otrCanFactory ?? (native => CreateOtrCan(native, chooseAudioRecovery is null ? confirmAudioFallback : null));
+        _otrCanFactory = otrCanFactory ?? (native => CreateOtrCan(native,
+            chooseAudioRecovery is null ? confirmAudioFallback : null, ffmpegSettings));
+        _ffmpegSettings = ffmpegSettings;
         _confirmMp4BoxFallback = confirmMp4BoxFallback;
         _chooseAudioRecovery = chooseAudioRecovery;
     }
+
+    private readonly FfmpegSettings? _ffmpegSettings;
 
     public ICutEngine Create(IProgress<CutProgressUpdate>? progress = null) =>
         _mp4BoxFactory.Create(progress);
@@ -44,7 +49,7 @@ internal sealed class ConfiguredCutEngineFactory
         async Task<ICutEngine> Alternative(IProgress<CutProgressUpdate>? reporter, CancellationToken token)
         {
             var alternative = await _mp4BoxFactory.CreateCheckedAsync(reporter, token).ConfigureAwait(false);
-            var ffmpeg = new FfmpegSettingsStore().Load() ?? FfmpegSettings.CreateDefault();
+            var ffmpeg = _ffmpegSettings ?? new FfmpegSettingsStore().Load() ?? FfmpegSettings.CreateDefault();
             var resolver = new ToolPathResolver();
             var ffmpegPath = resolver.Resolve(BundledToolKind.Ffmpeg, ffmpeg.FfmpegExecutablePath);
             var ffprobePath = resolver.Resolve(BundledToolKind.Ffprobe, ffmpeg.FfprobeExecutablePath);
@@ -54,7 +59,7 @@ internal sealed class ConfiguredCutEngineFactory
         }
         if (_chooseAudioRecovery is not null)
         {
-            var (native, ffmpeg, paths) = ResolveNative(settings);
+            var (native, ffmpeg, paths) = ResolveNative(settings, _ffmpegSettings);
             return new OtrCanMp4BoxFallbackCutService(normal, Alternative, _chooseAudioRecovery,
                 new AacGapRepairService(paths), _mp4BoxFactory.CheckAvailabilityAsync,
                 new OtrCanAudioTrackRecovery(paths, indices => CreateCheckedOtrCan(native, ffmpeg, paths, verifiedIndices: indices)));
@@ -69,10 +74,11 @@ internal sealed class ConfiguredCutEngineFactory
         analysis.VideoStreams.Count == 1 && analysis.VideoStreams[0].Index == 0 &&
         analysis.VideoStreams[0].CodecName == "h264";
 
-    private static (OtrCanSettings Settings, FfmpegSettings Ffmpeg, OtrCanToolPaths Paths) ResolveNative(OtrCanSettings native)
+    private static (OtrCanSettings Settings, FfmpegSettings Ffmpeg, OtrCanToolPaths Paths) ResolveNative(
+        OtrCanSettings native, FfmpegSettings? ffmpegSettings = null)
     {
         native = AudioDevelopmentEngine.Resolve(native, AppContext.BaseDirectory);
-        var ffmpeg = new FfmpegSettingsStore().Load() ?? FfmpegSettings.CreateDefault();
+        var ffmpeg = ffmpegSettings ?? new FfmpegSettingsStore().Load() ?? FfmpegSettings.CreateDefault();
         var resolver = new ToolPathResolver();
         var paths = new OtrCanToolPaths(native.ExecutablePath, native.FfmsIndexExecutablePath,
             resolver.Resolve(BundledToolKind.Ffmpeg, ffmpeg.FfmpegExecutablePath),
@@ -81,9 +87,9 @@ internal sealed class ConfiguredCutEngineFactory
     }
 
     private static ICutEngine CreateOtrCan(OtrCanSettings settings,
-        Func<AacEmergencyOffer, CancellationToken, Task<AacEmergencyChoice?>>? confirm)
+        Func<AacEmergencyOffer, CancellationToken, Task<AacEmergencyChoice?>>? confirm, FfmpegSettings? ffmpegSettings = null)
     {
-        var (native, ffmpeg, paths) = ResolveNative(settings);
+        var (native, ffmpeg, paths) = ResolveNative(settings, ffmpegSettings);
         var normal = CreateCheckedOtrCan(native, ffmpeg, paths);
         return confirm is null ? normal : new OtrCanAacEmergencyCutService(normal,
             selected => CreateCheckedOtrCan(native, ffmpeg, paths, legacyIndex: selected),

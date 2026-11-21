@@ -1,23 +1,55 @@
 using System.IO;
 using CutAssistantNext.Core.Cutting;
+using CutAssistantNext.App.ViewModels;
 
 namespace CutAssistantNext.App.Services.Cutting;
 
-internal sealed record BatchCutJob(CutEngineKind Engine, CutRequest Request);
+internal sealed record BatchCutJob(CutEngineKind Engine, CutRequest Request)
+{
+    internal Guid Id { get; } = Guid.NewGuid();
+    internal CutEditingMode EditingMode { get; init; }
+    internal bool UseOutputDirectoryForTemp { get; init; }
+    internal BatchCutDecision? PreparationDecision { get; init; }
+}
 
-internal enum BatchCutStatus { NotStarted, Running, Succeeded, Failed, Cancelled }
+internal enum BatchCutStatus { NotStarted, Running, Succeeded, DecisionRequired, Failed, Cancelled }
 
-internal sealed record BatchCutUpdate(int JobNumber, BatchCutStatus Status, CutProgressUpdate? Progress = null);
+internal sealed record BatchCutUpdate(int JobNumber, BatchCutStatus Status, CutProgressUpdate? Progress = null,
+    BatchCutOutcome? Outcome = null);
 
 internal sealed record BatchCutOutcome(
     BatchCutJob Job,
     BatchCutStatus Status,
     CutResult? Result,
     Exception? Error,
-    IReadOnlyList<CutProgressUpdate> Protocol);
+    IReadOnlyList<CutProgressUpdate> Protocol,
+    BatchCutDecision? Decision = null);
+
+internal sealed record BatchCutDecision(string Diagnosis, IReadOnlyList<string> Options, bool CanChooseDifferentOutput = false)
+{
+    internal static BatchCutDecision OutputExists(string path) =>
+        new($"Der Zielname ist bereits belegt: {path}",
+            ["Eine andere Ausgabedatei wählen.", "Die vorhandene Datei separat prüfen oder verschieben und den Auftrag erneut einreihen."],
+            CanChooseDifferentOutput: true);
+
+    internal static BatchCutDecision? FromAudioOffer(AudioRecoveryOffer offer)
+    {
+        var options = new List<string>();
+        if (offer.Mp4BoxAvailable) options.Add("Im Einzelschnitt einen vollständigen Neustart mit MP4Box bestätigen.");
+        if (offer.Repair.IsAvailable) options.Add("Im Einzelschnitt die experimentelle AAC-Reparatur erneut prüfen und bestätigen.");
+        if (offer.TrackRecovery?.Restart is not null) options.Add("Im Einzelschnitt die geprüften Resttonspuren wählen.");
+        return options.Count == 0 ? null : new(offer.Diagnosis, options.AsReadOnly());
+    }
+}
+
+internal sealed class BatchCutDecisionException(BatchCutDecision decision, Exception? inner = null)
+    : Exception(decision.Diagnosis, inner)
+{
+    internal BatchCutDecision Decision { get; } = decision;
+}
 
 /// <summary>Runs a prepared list serially, with a fresh engine and a separate protocol for each job.</summary>
-internal sealed class SerialBatchCutQueue(Func<CutEngineKind, IProgress<CutProgressUpdate>, ICutEngine> createEngine)
+internal sealed class SerialBatchCutQueue(Func<BatchCutJob, IProgress<CutProgressUpdate>, ICutEngine> createEngine)
 {
     public async Task<IReadOnlyList<BatchCutOutcome>> RunAsync(
         IEnumerable<BatchCutJob> jobs,
@@ -41,16 +73,23 @@ internal sealed class SerialBatchCutQueue(Func<CutEngineKind, IProgress<CutProgr
             var protocol = new JobProtocol(number, progress);
             CutResult? result = null;
             Exception? error = null;
+            BatchCutDecision? decision = null;
             BatchCutStatus status;
             try
             {
                 cancellationToken.ThrowIfCancellationRequested();
                 var request = job.Request;
+                if (!File.Exists(request.OriginalFilePath))
+                    throw new FileNotFoundException($"Der Quellfilm ist nicht erreichbar: {request.OriginalFilePath}", request.OriginalFilePath);
+                if (!File.Exists(request.SourceFilePath))
+                    throw new FileNotFoundException($"Die Arbeitsdatei ist nicht erreichbar: {request.SourceFilePath}", request.SourceFilePath);
                 if (request.OverwriteExistingOutput || File.Exists(request.OutputFilePath) ||
                     Directory.Exists(request.OutputFilePath))
-                    throw new IOException($"Der Batch-Auftrag kann die Ausgabe nicht überschreiben: {request.OutputFilePath}");
+                    throw new BatchCutDecisionException(BatchCutDecision.OutputExists(request.OutputFilePath));
+                if (job.PreparationDecision is { } preparation)
+                    throw new BatchCutDecisionException(preparation);
 
-                var engine = createEngine(job.Engine, protocol);
+                var engine = createEngine(job, protocol);
                 result = await engine.RunWithResultAsync(request, protocol, cancellationToken).ConfigureAwait(false);
                 status = BatchCutStatus.Succeeded;
             }
@@ -58,18 +97,38 @@ internal sealed class SerialBatchCutQueue(Func<CutEngineKind, IProgress<CutProgr
             {
                 status = BatchCutStatus.Cancelled;
             }
+            catch (BatchCutDecisionException pendingDecision)
+            {
+                decision = pendingDecision.Decision;
+                if (pendingDecision.InnerException is { } diagnosis)
+                    protocol.Report(new(CutProgressKind.Output, diagnosis.ToString()));
+                status = BatchCutStatus.DecisionRequired;
+            }
+            catch (IOException failure) when (IsOutputCollision(failure, job.Request.OutputFilePath))
+            {
+                decision = BatchCutDecision.OutputExists(job.Request.OutputFilePath);
+                protocol.Report(new(CutProgressKind.Output, failure.ToString()));
+                status = BatchCutStatus.DecisionRequired;
+            }
             catch (Exception failure)
             {
                 error = failure;
                 status = BatchCutStatus.Failed;
             }
 
-            outcomes.Add(new(job, status, result, error, protocol.Snapshot()));
-            progress?.Report(new(number, status));
+            var outcome = new BatchCutOutcome(job, status, result, error, protocol.Snapshot(), decision);
+            outcomes.Add(outcome);
+            progress?.Report(new(number, status, Outcome: outcome));
         }
 
         return outcomes.AsReadOnly();
     }
+
+    private static bool IsOutputCollision(IOException failure, string path) =>
+        (File.Exists(path) || Directory.Exists(path)) &&
+        ((failure.HResult & 0xffff) is 80 or 183 ||
+         failure.Message.StartsWith("Die Zieldatei existiert bereits:", StringComparison.Ordinal) ||
+         failure.Message == "Die Ausgabedatei existiert bereits.");
 
     private sealed class JobProtocol(int jobNumber, IProgress<BatchCutUpdate>? progress) : IProgress<CutProgressUpdate>
     {

@@ -1,12 +1,27 @@
 using System.IO;
 using CutAssistantNext.App.Services.Cutting;
 using CutAssistantNext.Core.Cutting;
+using CutAssistantNext.Core.Media;
+using CutAssistantNext.Cutlists.Editing;
+using CutAssistantNext.Cutlists.Serialization;
 
 namespace CutAssistantNext.App.Tests.Services.Cutting;
 
-public sealed class SerialBatchCutQueueTests
+public sealed class SerialBatchCutQueueTests : IDisposable
 {
     private readonly string _root = Path.Combine(Path.GetTempPath(), $"can-batch-{Guid.NewGuid():N}");
+
+    public SerialBatchCutQueueTests()
+    {
+        Directory.CreateDirectory(_root);
+        File.WriteAllText(Path.Combine(_root, "input.mp4"), "Schnittquelle");
+    }
+
+    public void Dispose()
+    {
+        File.Delete(Path.Combine(_root, "input.mp4"));
+        Directory.Delete(_root);
+    }
 
     [Fact]
     public async Task WaitsForFirstJobAndKeepsTheRequestsPresentAtStart()
@@ -18,9 +33,9 @@ public sealed class SerialBatchCutQueueTests
         var second = Job("second", sourceSegments) with { Engine = CutEngineKind.OtrCan };
         var jobs = new[] { first, second };
         var started = new List<CutEngineKind>();
-        var queue = new SerialBatchCutQueue((kind, _) =>
+        var queue = new SerialBatchCutQueue((job, _) =>
         {
-            started.Add(kind);
+            started.Add(job.Engine);
             return new TestEngine(async (request, log, _) =>
             {
                 log?.Report(new(CutProgressKind.Output, Path.GetFileName(request.OutputFilePath)));
@@ -60,9 +75,9 @@ public sealed class SerialBatchCutQueueTests
         var second = Job("good") with { Engine = CutEngineKind.OtrCan };
         var failure = new IOException("First job failed.");
         var events = new List<BatchCutUpdate>();
-        var queue = new SerialBatchCutQueue((kind, _) => new TestEngine((request, log, _) =>
+        var queue = new SerialBatchCutQueue((job, _) => new TestEngine((request, log, _) =>
         {
-            Assert.Equal(request == first.Request ? CutEngineKind.Mp4Box : CutEngineKind.OtrCan, kind);
+            Assert.Equal(request == first.Request ? CutEngineKind.Mp4Box : CutEngineKind.OtrCan, job.Engine);
             log?.Report(new(CutProgressKind.Output, Path.GetFileName(request.OutputFilePath)));
             return request == first.Request ? Task.FromException(failure) : Task.CompletedTask;
         }));
@@ -100,7 +115,7 @@ public sealed class SerialBatchCutQueueTests
     }
 
     [Fact]
-    public async Task ExistingDestinationAndOverwriteFlagAreRejectedBeforeEngineCreation()
+    public async Task ExistingDestinationAndOverwriteFlagRequireAnExplicitDecisionWithoutStartingAnEngine()
     {
         var first = Job("present");
         var second = Job("absent", overwrite: true);
@@ -118,8 +133,9 @@ public sealed class SerialBatchCutQueueTests
             Assert.Equal(0, calls);
             Assert.All(outcomes, outcome =>
             {
-                Assert.Equal(BatchCutStatus.Failed, outcome.Status);
-                Assert.IsType<IOException>(outcome.Error);
+                Assert.Equal(BatchCutStatus.DecisionRequired, outcome.Status);
+                Assert.Null(outcome.Error);
+                Assert.True(outcome.Decision!.CanChooseDifferentOutput);
             });
             Assert.Equal("unchanged", File.ReadAllText(first.Request.OutputFilePath));
             Assert.False(File.Exists(second.Request.OutputFilePath));
@@ -127,8 +143,94 @@ public sealed class SerialBatchCutQueueTests
         finally
         {
             File.Delete(first.Request.OutputFilePath);
-            Directory.Delete(_root);
         }
+    }
+
+    [Fact]
+    public async Task AacGapWithAvailableAlternativesStopsThatJobAndContinuesWithTheNext()
+    {
+        var first = Job("gap") with { Engine = CutEngineKind.OtrCan };
+        var second = Job("next");
+        var diagnostic = new OtrCanAudioDiagnostic(1, "source_coverage_gap", 1, "aac", 48000,
+            96000, 95488, [new("internal_gap", 1, 4096, 4608, 512)], "");
+        var media = new MediaAnalysisResult("mp4", "MP4", null, TimeSpan.FromSeconds(2), [],
+            [new(1, "aac", null, 48000, 2, "stereo")]);
+        var failure = new OtrCanAudioFailureException(media, media, new InvalidOperationException("AAC gap"), diagnostic);
+        await using var repair = new AacGapRepairOffer("AAC", (_, _, _) =>
+            throw new InvalidOperationException("Reparatur darf nicht automatisch starten."));
+        var decision = BatchCutDecision.FromAudioOffer(new(failure, repair));
+        Assert.NotNull(decision);
+        var queue = new SerialBatchCutQueue((job, _) => new TestEngine((_, _, _) => job == first
+            ? Task.FromException(new BatchCutDecisionException(decision, failure))
+            : Task.CompletedTask));
+        var outcomes = await queue.RunAsync([first, second]);
+        Assert.Equal(BatchCutStatus.DecisionRequired, outcomes[0].Status);
+        Assert.Null(outcomes[0].Error);
+        Assert.Contains("AAC gap", Assert.Single(outcomes[0].Protocol).Message);
+        Assert.Equal(2, outcomes[0].Decision!.Options.Count);
+        Assert.Equal(BatchCutStatus.Succeeded, outcomes[1].Status);
+    }
+
+    [Fact]
+    public async Task DeletedCutlistDoesNotAffectTheResolvedCutRequest()
+    {
+        Directory.CreateDirectory(_root);
+        var cutlist = Path.Combine(_root, "source.cutlist");
+        try
+        {
+            await File.WriteAllTextAsync(cutlist, """
+                [General]
+                NoOfCuts=1
+                FramesPerSecond=25
+                [Cut0]
+                Start=1
+                Duration=2
+                [Info]
+                RatingByAuthor=0
+                """);
+            var document = CutlistParser.Parse(await File.ReadAllTextAsync(cutlist));
+            var plan = CutlistCutPlanBuilder.Build(document, TimeSpan.FromSeconds(5));
+            var cut = Job("snapshot");
+            var snapshot = CutRequestFactory.Create(cut.Request.OriginalFilePath, cut.Request.OutputFilePath, plan, 25);
+            File.Delete(cutlist);
+            var queue = new SerialBatchCutQueue((_, _) => new TestEngine((request, _, _) =>
+            {
+                var segment = Assert.Single(request.KeepSegments);
+                Assert.Equal(TimeSpan.FromSeconds(1), segment.Start);
+                Assert.Equal(TimeSpan.FromSeconds(3), segment.End);
+                return Task.CompletedTask;
+            }));
+            Assert.Equal(BatchCutStatus.Succeeded, Assert.Single(await queue.RunAsync([cut with { Request = snapshot }])).Status);
+        }
+        finally
+        {
+            File.Delete(cutlist);
+        }
+    }
+
+    [Fact]
+    public async Task MissingSourceIsTechnicalEvenIfOutputExistsAndDoesNotStopOtherJobs()
+    {
+        var template = Job("missing");
+        var missing = new CutRequest(Path.Combine(_root, "deleted.mp4"), template.Request.OutputFilePath,
+            template.Request.KeepSegments);
+        File.WriteAllText(missing.OutputFilePath, "unverändert");
+        try
+        {
+            var next = Job("next");
+            var queue = new SerialBatchCutQueue((job, _) =>
+            {
+                Assert.Same(next, job);
+                return new TestEngine((_, _, _) => Task.CompletedTask);
+            });
+            var outcomes = await queue.RunAsync([template with { Request = missing }, next]);
+            Assert.Equal(BatchCutStatus.Failed, outcomes[0].Status);
+            Assert.IsType<FileNotFoundException>(outcomes[0].Error);
+            Assert.Null(outcomes[0].Decision);
+            Assert.Equal(BatchCutStatus.Succeeded, outcomes[1].Status);
+            Assert.Equal("unverändert", File.ReadAllText(missing.OutputFilePath));
+        }
+        finally { File.Delete(missing.OutputFilePath); }
     }
 
     private BatchCutJob Job(string name, KeepSegment[]? segments = null, bool overwrite = false) =>

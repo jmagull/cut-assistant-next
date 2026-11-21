@@ -61,7 +61,7 @@ internal sealed class ConfiguredMp4BoxCutServiceFactory
     }
 
     public Mp4BoxCutService Create(
-        IProgress<CutProgressUpdate>? progress)
+        IProgress<CutProgressUpdate>? progress, ICutOutputAnalyzer? outputAnalyzer = null)
     {
         var settings =
             _settingsProvider()
@@ -78,7 +78,7 @@ internal sealed class ConfiguredMp4BoxCutServiceFactory
                 progress);
 
         return new Mp4BoxCutService(
-            runner, new ConfiguredCutOutputAnalyzer(),
+            runner, outputAnalyzer ?? new ConfiguredCutOutputAnalyzer(),
             token => new ToolFunctionChecks().EnsureMp4BoxNoKnownFailureAsync(executablePath, token));
     }
 

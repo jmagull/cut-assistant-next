@@ -208,6 +208,7 @@ public partial class MainWindow : Window
 
         StopSecondsJump();
         if (!await ConfirmRatingDepartureAsync()) return;
+        if (!ConfirmBatchDeparture()) return;
 
         _shutdownStarted = true;
         _isClosed = true;
@@ -221,6 +222,7 @@ public partial class MainWindow : Window
         PreviewKeyDown -= MainWindow_PreviewKeyDown;
 
 
+        if (_batchCutWindow is not null) await _batchCutWindow.CloseFromOwnerAsync();
         await CloseSpotlightSafelyAsync();
         await _cutReviewController.CloseAsync();
         _playerFrameSearch.Dispose();
@@ -1242,6 +1244,12 @@ public partial class MainWindow : Window
     private async Task ShowCutOutputAsync(CutEngineKind engineKind)
     {
         if (_cutOutputOpening || _shutdownStarted) return;
+        if (_batchCutWindow is { IsRunning: true })
+        {
+            MessageBox.Show(this, "Bitte warte, bis der laufende Batch beendet ist.",
+                "Schneiden", MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
         var analysis =
             _viewModel.AnalysisResult;
 
@@ -1275,14 +1283,7 @@ public partial class MainWindow : Window
         finally { _cutOutputOpening = false; }
         if (_shutdownStarted || !ReferenceEquals(analysis, _viewModel.AnalysisResult)) return;
         var requiresPreparation = ConfiguredCutEngineFactory.RequiresPreparation(engineKind, analysis);
-        if ((requiresPreparation || VideoPreparation.ConvertsMp3(engineKind, analysis)) && MessageBox.Show(
-                this,
-                VideoPreparation.ConfirmationText(engineKind, analysis),
-                engineKind == CutEngineKind.OtrCan ? "Experimentelle otr-can-Verarbeitung" : "Experimentelle Video-Vorbereitung", MessageBoxButton.YesNo,
-                MessageBoxImage.Question, MessageBoxResult.No) != MessageBoxResult.Yes)
-        {
-            return;
-        }
+        var needsPreparationConfirmation = requiresPreparation || VideoPreparation.ConvertsMp3(engineKind, analysis);
         var namingSettings =
             new NamingSettingsLoader().Load();
 
@@ -1321,6 +1322,12 @@ public partial class MainWindow : Window
                 {
                     return;
                 }
+
+                if (needsPreparationConfirmation && MessageBox.Show(dialog,
+                    VideoPreparation.ConfirmationText(engineKind, analysis),
+                    engineKind == CutEngineKind.OtrCan ? "Experimentelle otr-can-Verarbeitung" : "Experimentelle Video-Vorbereitung",
+                    MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) != MessageBoxResult.Yes)
+                    return;
 
                 dialog.IsEnabled = false;
                 Mp4BoxProgressDialog? progressDialog = null;
@@ -1610,7 +1617,28 @@ public partial class MainWindow : Window
                 }
             };
 
+        var addedToBatch = false;
+        dialog.EnqueueRequested += async (_, _) =>
+        {
+            if (!dialog.IsEnabled) return;
+            dialog.IsEnabled = false;
+            try
+            {
+                addedToBatch = await EnqueueBatchCutAsync(dialog, analysis, engineKind, selection, viewModel.OutputMovieName);
+                if (addedToBatch) dialog.Close();
+            }
+            catch (Exception error)
+            {
+                if (dialog.IsVisible)
+                    MessageBox.Show(dialog, error.Message, "Batch-CAN", MessageBoxButton.OK, MessageBoxImage.Information);
+            }
+            finally
+            {
+                if (dialog.IsVisible) dialog.IsEnabled = true;
+            }
+        };
         dialog.ShowDialog();
+        if (addedToBatch && !_shutdownStarted) ShowBatchCutWindow();
     }
 
     private async void LoadServerCutlistButton_Click(

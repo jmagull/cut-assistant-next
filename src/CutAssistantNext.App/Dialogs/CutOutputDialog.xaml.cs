@@ -20,6 +20,10 @@ public partial class CutOutputDialog : Window
     }
 
     internal event EventHandler? CutRequested;
+    internal event EventHandler? EnqueueRequested;
+
+    private void EnqueueCutButton_Click(object sender, RoutedEventArgs e) =>
+        EnqueueRequested?.Invoke(this, EventArgs.Empty);
 
     private void CutButton_Click(
         object sender,

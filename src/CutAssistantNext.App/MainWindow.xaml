@@ -96,6 +96,7 @@
 
             <MenuItem Header="Werkzeuge">
                 <MenuItem x:Name="SpotlightMenuItem" Header="Spotlight-CAN – Visuelle Werbesuche" Click="SpotlightMenuItem_Click" />
+                <MenuItem x:Name="BatchCutMenuItem" Header="Batch-CAN" Click="BatchCutMenuItem_Click" />
             </MenuItem>
 
             <MenuItem Header="Hilfe">

@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.IO;
 using System.Reflection;
 using System.Runtime.ExceptionServices;
 using System.Windows;
@@ -11,6 +12,7 @@ using System.Windows.Media.Imaging;
 using CutAssistantNext.App.Controls;
 using CutAssistantNext.App.Settings;
 using CutAssistantNext.App.Dialogs;
+using CutAssistantNext.App.Services.Cutting;
 using CutAssistantNext.Core.Cutting;
 using CutAssistantNext.Core.Media;
 using CutAssistantNext.Cutlists.Editing;
@@ -23,6 +25,180 @@ namespace CutAssistantNext.App.Tests;
 [Collection("WpfUi")]
 public sealed class CutToolLayoutTests
 {
+    [Fact]
+    public void BatchCanIsSecondInToolsAndOpensItsOwnWindow() => OnUiThread(window =>
+    {
+        var spotlight = Get<MenuItem>(window, "SpotlightMenuItem");
+        var batch = Get<MenuItem>(window, "BatchCutMenuItem");
+        var tools = Assert.IsType<MenuItem>(ItemsControl.ItemsControlFromItemContainer(batch));
+        Assert.Equal("Werkzeuge", tools.Header);
+        Assert.Same(spotlight, tools.Items[0]);
+        Assert.Same(batch, tools.Items[1]);
+
+        window.ShowActivated = false;
+        window.ShowInTaskbar = false;
+        window.Show();
+        batch.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+        var batchWindow = Field<BatchCutWindow>(window, "_batchCutWindow");
+        Assert.True(batchWindow.IsVisible);
+        Assert.Equal("Batch-CAN – Schnittaufträge", batchWindow.Title);
+        batchWindow.Close();
+        Pump();
+        Assert.False(batchWindow.IsVisible);
+        batch.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+        Assert.Same(batchWindow, Field<BatchCutWindow>(window, "_batchCutWindow"));
+        Assert.True(batchWindow.IsVisible);
+    });
+
+    [Fact]
+    public void BatchWindowShowsEachResultAndKeepsLogsWithTheRightJob() => OnUiThread(_ =>
+    {
+        var reviewOpened = new TaskCompletionSource<CutCompletionViewModel>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var window = new BatchCutWindow(() => true, (completion, index) =>
+        {
+            Assert.Equal(0, index);
+            reviewOpened.TrySetResult(completion);
+            return Task.CompletedTask;
+        });
+        var root = Path.Combine(Path.GetTempPath(), $"can-batch-ui-{Guid.NewGuid():N}");
+        var first = Job("first", CutEngineKind.Mp4Box);
+        var second = Job("second", CutEngineKind.OtrCan);
+        var decision = Job("decision", CutEngineKind.Mp4Box);
+        Directory.CreateDirectory(root);
+        foreach (var job in new[] { first, second, decision })
+            File.WriteAllText(job.Request.OriginalFilePath, "Schnittquelle");
+        File.WriteAllText(decision.Request.OutputFilePath, "vorhandenes Ziel");
+        try
+        {
+            window.Enqueue(first, _ => new BatchTestEngine((_, progress, _) =>
+            {
+                progress?.Report(new(CutProgressKind.Output, "MP4Box-Protokoll"));
+                return Task.FromException(new IOException("Quelle fehlt"));
+            }));
+            Assert.Throws<IOException>(() => window.Enqueue(first, _ => throw new InvalidOperationException()));
+            window.Enqueue(decision, _ => throw new InvalidOperationException("Dieser Motor darf nicht starten."));
+            window.Enqueue(second, _ => new BatchTestEngine((request, progress, _) =>
+            {
+                progress?.Report(new(CutProgressKind.Output, "otr-can-Protokoll"));
+                File.WriteAllText(request.OutputFilePath, "geprüfte Ausgabe");
+                return Task.CompletedTask;
+            }));
+
+            var cutting = Get<ListBox>(window, "CutJobs");
+            var review = Get<ListBox>(window, "ReviewJobs");
+            var decisions = Get<ListBox>(window, "DecisionJobs");
+            var failed = Get<ListBox>(window, "FailedJobs");
+            Assert.Equal(3, cutting.Items.Count);
+            Assert.True(Get<Button>(window, "StartQueueButton").IsEnabled);
+            RunOnDispatcher(window.StartWaitingAsync);
+            Assert.False(Get<Button>(window, "StartQueueButton").IsEnabled);
+            Assert.Empty(cutting.Items);
+            Assert.Single(review.Items);
+            Assert.Single(decisions.Items);
+            Assert.Single(failed.Items);
+            Assert.Equal(3, new[] { review, decisions, failed }.SelectMany(box => box.Items.Cast<BatchCutRow>())
+                .Select(row => row.Job.Id).Distinct().Count());
+
+            var protocol = Get<TextBox>(window, "ProtocolBox");
+            failed.SelectedIndex = 0;
+            Assert.Contains("Fehlgeschlagen", protocol.Text);
+            Assert.Contains("Quelle fehlt", protocol.Text);
+            Assert.Contains("MP4Box-Protokoll", protocol.Text);
+            Assert.DoesNotContain("otr-can-Protokoll", protocol.Text);
+            decisions.SelectedIndex = 0;
+            Assert.Contains("Entscheidung erforderlich", protocol.Text);
+            Assert.Contains("Der Zielname ist bereits belegt", protocol.Text);
+            Assert.Equal("vorhandenes Ziel", File.ReadAllText(decision.Request.OutputFilePath));
+            review.SelectedIndex = 0;
+            Assert.Contains("ungeprüft", protocol.Text);
+            Assert.Contains(second.Request.OutputFilePath, protocol.Text);
+            Assert.Contains("otr-can-Protokoll", protocol.Text);
+            Assert.DoesNotContain("Quelle fehlt", protocol.Text);
+            Get<Button>(window, "ReviewButton").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            RunOnDispatcher(() => reviewOpened.Task);
+            Assert.Equal(second.Request.OutputFilePath, reviewOpened.Task.Result.OutputFilePath);
+            var completed = Assert.IsType<BatchCutRow>(review.SelectedItem);
+            Assert.False(window.ApproveReviewed(completed, () => false));
+            Assert.Single(review.Items);
+            Assert.True(window.ApproveReviewed(completed, () => true));
+            Assert.Empty(review.Items);
+            Assert.Equal("geprüfte Ausgabe", File.ReadAllText(second.Request.OutputFilePath));
+        }
+        finally
+        {
+            RunOnDispatcher(window.CloseFromOwnerAsync);
+            File.Delete(second.Request.OutputFilePath);
+            File.Delete(decision.Request.OutputFilePath);
+            foreach (var job in new[] { first, second, decision })
+                File.Delete(job.Request.OriginalFilePath);
+            Directory.Delete(root);
+        }
+
+        BatchCutJob Job(string name, CutEngineKind kind) => new(kind,
+            new CutRequest(Path.Combine(root, $"{name}.input.mp4"), Path.Combine(root, $"{name}.mp4"),
+                [new(TimeSpan.Zero, TimeSpan.FromSeconds(2))], 25, workingDirectory: root));
+    });
+
+    [Fact]
+    public void ClosingBatchWindowKeepsRunningAndOwnerShutdownCancelsWithoutStartingNext() => OnUiThread(host =>
+    {
+        var window = new BatchCutWindow(() => true) { ShowActivated = false, ShowInTaskbar = false };
+        var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var root = Path.Combine(Path.GetTempPath(), $"can-batch-close-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(root);
+        var source = Path.Combine(root, "source.mp4");
+        File.WriteAllText(source, "Schnittquelle");
+        BatchCutJob Job(string name) => new(CutEngineKind.Mp4Box,
+            new CutRequest(source, Path.Combine(root, name + ".mp4"),
+                [new(TimeSpan.Zero, TimeSpan.FromSeconds(1))], 25));
+        var called = false;
+        window.Enqueue(Job("one"), _ => new BatchTestEngine((_, _, token) =>
+        {
+            entered.TrySetResult();
+            return Task.Delay(Timeout.Infinite, token);
+        }));
+        window.Enqueue(Job("two"), _ => { called = true; throw new InvalidOperationException(); });
+        window.Show();
+        try
+        {
+            _ = window.Dispatcher.Invoke(window.StartWaitingAsync);
+            RunOnDispatcher(() => entered.Task);
+            window.Close();
+            Pump();
+            Assert.False(window.IsVisible);
+            Assert.True(window.IsRunning);
+            Assert.True(window.HasOpenJobs);
+        }
+        finally
+        {
+            RunOnDispatcher(window.CloseFromOwnerAsync);
+            File.Delete(source);
+            Directory.Delete(root);
+        }
+        Assert.False(called);
+        var cancelled = Assert.IsType<BatchCutRow>(Assert.Single(Get<ListBox>(window, "FailedJobs").Items));
+        Assert.Equal("Vom Anwender abgebrochen", cancelled.StatusText);
+        var pending = Assert.IsType<BatchCutRow>(Assert.Single(Get<ListBox>(window, "CutJobs").Items));
+        Assert.Equal("Nicht gestartet", pending.StatusText);
+    });
+
+    private static void RunOnDispatcher(Func<Task> action)
+    {
+        var dispatcher = Dispatcher.CurrentDispatcher;
+        var frame = new DispatcherFrame();
+        var task = dispatcher.Invoke(action).WaitAsync(TimeSpan.FromSeconds(10));
+        _ = task.ContinueWith(_ => dispatcher.BeginInvoke(new Action(() => frame.Continue = false)),
+            TaskScheduler.Default);
+        Dispatcher.PushFrame(frame);
+        task.GetAwaiter().GetResult();
+    }
+
+    private sealed class BatchTestEngine(Func<CutRequest, IProgress<CutProgressUpdate>?, CancellationToken, Task> run) : ICutEngine
+    {
+        public Task RunAsync(CutRequest request, IProgress<CutProgressUpdate>? progress = null, CancellationToken cancellationToken = default) =>
+            run(request, progress, cancellationToken);
+    }
+
     [Fact]
     public void FourCutTooltipsFollowConfiguredKeysInEveryLayoutAndMode() => OnUiThread(window =>
     {
@@ -390,7 +566,7 @@ public sealed class CutToolLayoutTests
         Assert.Equal(column, Grid.GetColumn(control));
     }
 
-    private static T Get<T>(MainWindow window, string name) => (T)window.FindName(name);
+    private static T Get<T>(Window window, string name) => (T)window.FindName(name);
     private static T Field<T>(object target, string name) => (T)target.GetType()
         .GetField(name, BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(target)!;
 

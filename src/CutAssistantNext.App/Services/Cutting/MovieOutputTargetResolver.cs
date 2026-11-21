@@ -15,7 +15,7 @@ internal static class MovieOutputTargetResolver
     internal static MovieOutputTarget Resolve(
         string? configuredDirectory,
         string movieName,
-        string originalFilePath)
+        string originalFilePath, bool allowBlockedTarget = false)
     {
         var fileName = OutputFileNameBuilder.BuildExactMovieFileName(movieName);
         ArgumentException.ThrowIfNullOrWhiteSpace(originalFilePath);
@@ -34,12 +34,12 @@ internal static class MovieOutputTargetResolver
             try
             {
                 var attributes = File.GetAttributes(outputPath);
-                if ((attributes & FileAttributes.Directory) != 0)
+                if (!allowBlockedTarget && (attributes & FileAttributes.Directory) != 0)
                 {
                     throw new IOException("Unter diesem Ausgabedateinamen existiert bereits ein Ordner.");
                 }
 
-                if ((attributes & FileAttributes.ReadOnly) != 0)
+                if (!allowBlockedTarget && (attributes & FileAttributes.ReadOnly) != 0)
                 {
                     throw new IOException("Die vorhandene Ausgabedatei ist schreibgeschützt. Bitte einen anderen Namen wählen.");
                 }
