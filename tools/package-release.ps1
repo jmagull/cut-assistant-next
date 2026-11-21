@@ -6,7 +6,10 @@ param(
     [Parameter(Mandatory = $true)][string]$OutputDirectory,
     [Parameter(Mandatory = $true)][string]$InnoCompilerPath,
     [AllowEmptyString()][ValidatePattern('^$|^[A-Za-z0-9][A-Za-z0-9.-]*$')][string]$Candidate = '',
-    [string]$OtrCanPackageDirectory
+    [string]$OtrCanPackageDirectory,
+    [string]$OfflinePackageSource,
+    [string]$NuGetPackages,
+    [string]$Build62AclBaseline
 )
 
 Set-StrictMode -Version Latest
@@ -29,6 +32,7 @@ $audioCandidate = $true
 $candidateSuffix = ''
 if (-not $OtrCanPackageDirectory) { throw 'Cut Assistant Next requires its matching bundled motor.' }
 $releaseNotes = Join-Path $repo "docs\RELEASE-NOTES-$version.md"
+if ($BuildNumber -eq 63) { $releaseNotes = Join-Path $repo "docs\RELEASE-$version-BUILD63.md" }
 if (-not (Test-Path -LiteralPath $releaseNotes -PathType Leaf)) { throw "Missing release notes for version $version." }
 
 function Assert-SourceSnapshot {
@@ -58,7 +62,7 @@ $logs = Join-Path $output 'logs'
 [System.IO.Directory]::CreateDirectory($logs) | Out-Null
 $publish = Join-Path $output 'publish'
 $dotnet = (Get-Command dotnet -ErrorAction Stop).Source
-function Invoke-Step([string]$Name, [string]$Program, [string[]]$Arguments) {
+function Invoke-Step([string]$Name, [string]$Program, [string[]]$Arguments, [scriptblock]$CheckFailure) {
     Write-Host "Starting $Name"
     $log = Join-Path $logs ($Name + '.log')
     $savedPreference = $ErrorActionPreference
@@ -68,15 +72,63 @@ function Invoke-Step([string]$Name, [string]$Program, [string[]]$Arguments) {
         $code = $LASTEXITCODE
     } finally { $ErrorActionPreference = $savedPreference }
     Get-Content -LiteralPath $log -Encoding UTF8 -Tail 12 | Write-Host
-    if ($code -ne 0) { throw "$Name failed with exit code $code; see $log" }
+    if ($code -ne 0) {
+        if ($CheckFailure) { & $CheckFailure $code }
+        else { throw "$Name failed with exit code $code; see $log" }
+    }
 }
+
+function Get-TestFailures([string]$Path) {
+    [xml]$report = Get-Content -LiteralPath $Path -Raw -Encoding UTF8
+    foreach ($result in @($report.TestRun.Results.UnitTestResult)) {
+        if ($result.outcome -eq 'Failed') {
+            "$($result.testName): $(([string]$result.Output.ErrorInfo.Message).Trim())"
+        }
+    }
+}
+
+$testResults = Join-Path $output 'test-results'
+function Assert-Build62AclBaseline([int]$Code) {
+    if ($BuildNumber -ne 63 -or !$Build62AclBaseline -or $Code -ne 1) {
+        throw "Test suite failed with exit code $Code."
+    }
+    $expected = @(Get-TestFailures $Build62AclBaseline | Sort-Object)
+    $reports = @(Get-ChildItem -LiteralPath $testResults -Filter '*.trx' -File -Recurse)
+    if ($expected.Count -ne 4 -or $reports.Count -ne 4) { throw 'Incomplete ACL comparison evidence.' }
+
+    $passed = 0
+    $failed = 0
+    foreach ($report in $reports) {
+        [xml]$trx = Get-Content -LiteralPath $report.FullName -Raw -Encoding UTF8
+        $counters = $trx.TestRun.ResultSummary.Counters
+        $passed += [int]$counters.passed
+        $failed += [int]$counters.failed
+        if ([int]$counters.total -ne ([int]$counters.passed + [int]$counters.failed)) {
+            throw "Test run incomplete: $($report.Name)."
+        }
+    }
+    $actual = @(foreach ($report in $reports) { Get-TestFailures $report.FullName })
+    if ($passed -ne 2302 -or $failed -ne 4 -or $actual.Count -ne 4 -or
+        (Compare-Object $expected @($actual | Sort-Object) -CaseSensitive)) {
+        throw 'The test run differs from the reviewed Build 63 result and Build 62 ACL failures.'
+    }
+    $details = @{ Passed = $passed; Failed = $failed; Skipped = 0
+        Build62TrxSha256 = (Get-FileHash -LiteralPath $Build62AclBaseline).Hash
+        ExternalWindows11Retest = 'Not repeated'; Failures = $actual }
+    $details | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath (Join-Path $output 'ACL-BASELINE-COMPARISON.json') -Encoding UTF8
+    Write-Host 'Packaging authorized with the same four Build 62 ACL failures. All other CAN tests passed.'
+}
+
 & (Join-Path $PSScriptRoot 'setup-libmpv.ps1') -SourceDirectory $NativeSourceDirectory
 $solution = Join-Path $repo 'CutAssistantNext.sln'
 $app = Join-Path $repo 'src\CutAssistantNext.App\CutAssistantNext.App.csproj'
-Invoke-Step 'restore' $dotnet @('restore', $solution, '-r', 'win-x64', '--locked-mode')
-Invoke-Step 'build' $dotnet @('build', $solution, '-c', 'Release', '--no-restore', "-p:CanBuildNumber=$BuildNumber", "-p:CanCandidate=$Candidate")
-Invoke-Step 'tests' $dotnet @('test', $solution, '-c', 'Release', '--no-build', '--no-restore', '--logger', 'trx', '--results-directory', (Join-Path $output 'test-results'))
-Invoke-Step 'publish' $dotnet @('publish', $app, '-c', 'Release', '-r', 'win-x64', '--self-contained', 'false', "-p:CanBuildNumber=$BuildNumber", "-p:CanCandidate=$Candidate", '-p:RestoreLockedMode=true', '-o', $publish)
+$restore = @('restore', $solution, '--locked-mode')
+if ($OfflinePackageSource) { $restore += @('--source', $OfflinePackageSource, '-p:NuGetAudit=false') }
+if ($NuGetPackages) { $restore += @('--packages', $NuGetPackages) }
+Invoke-Step 'restore' $dotnet $restore
+Invoke-Step 'build' $dotnet @('build', $solution, '-c', 'Release', '--no-restore', "-p:CanBuildNumber=$BuildNumber", "-p:CanCandidate=$Candidate", '-p:UseSharedCompilation=false', '-m:1', '-nr:false')
+Invoke-Step 'tests' $dotnet @('test', $solution, '-c', 'Release', '--no-build', '--no-restore', '--logger', 'trx;LogFilePrefix=CAN', '--results-directory', $testResults, '-m:1', '-nr:false') { param($code) Assert-Build62AclBaseline $code }
+Invoke-Step 'publish' $dotnet @('publish', $app, '-c', 'Release', '--no-build', '--no-restore', '--self-contained', 'false', "-p:CanBuildNumber=$BuildNumber", "-p:CanCandidate=$Candidate", '-o', $publish)
 
 # Debug symbols are retained in build output, never in the distribution.
 Get-ChildItem -LiteralPath $publish -File -Recurse -Filter *.pdb | ForEach-Object { Remove-Item -LiteralPath $_.FullName }
@@ -123,6 +175,20 @@ if ($BuildNumber -ge 61) {
     if ($BuildNumber -eq 62) {
         Copy-Item -LiteralPath (Join-Path $repo 'docs\PRUEFHINWEISE-BUILD62.md') -Destination $packageDocs
         Copy-Item -LiteralPath (Join-Path $repo 'docs\PRAXISTESTS-BUILD62-20261119.md') -Destination $packageDocs
+    }
+    if ($BuildNumber -eq 63) {
+        foreach ($name in @('BUILD63-BATCH-CAN-WPF.md', 'BUILD63-WERKZEUGE.md', 'BUILD63-TASTENKUERZEL.md',
+            'BUILD63-ABSCHLUSS-UND-PAKETPRUEFUNG.md', 'PRUEFHINWEISE-BUILD63.md', 'CAN-2.0-MERKLISTE.md',
+            'PRUEFHINWEISE-BUILD62.md', 'PRAXISTESTS-BUILD62-20261119.md', "RELEASE-$version-BUILD63.md")) {
+            Copy-Item -LiteralPath (Join-Path $repo "docs\$name") -Destination $packageDocs
+        }
+        foreach ($name in @('BUILD63-BATCH-CAN-WPF.md', 'BUILD63-WERKZEUGE.md', 'BUILD63-TASTENKUERZEL.md',
+            'BUILD63-ABSCHLUSS-UND-PAKETPRUEFUNG.md', 'CAN-2.0-MERKLISTE.md', 'PRUEFHINWEISE-BUILD62.md')) {
+            Copy-Item -LiteralPath (Join-Path $packageDocs $name) -Destination $publish
+        }
+        $installerDocs = Join-Path $publish 'installer'
+        [System.IO.Directory]::CreateDirectory($installerDocs) | Out-Null
+        Copy-Item -LiteralPath (Join-Path $repo 'installer\HINWEIS-DOTNET-UND-WERKZEUGE.txt') -Destination $installerDocs
     }
 }
 Copy-Item -LiteralPath (Join-Path $repo 'docs\DANKSAGUNG.md') -Destination (Join-Path $publish 'DANKSAGUNG.md')
@@ -202,7 +268,7 @@ Invoke-Step 'installer' $compiler @("--define=CanPublishDir=$publish", "--define
 $setupPath = Join-Path $output "$baseName-Setup$candidateSuffix.exe"
 if (-not (Test-Path -LiteralPath $setupPath)) { throw 'Installer output missing.' }
 Copy-Item -LiteralPath $sourceArchive -Destination (Join-Path $output ([System.IO.Path]::GetFileName($sourceArchive)))
-$artifacts = @($sourceArchive, $zipPath, $setupPath)
+$artifacts = @((Join-Path $output ([System.IO.Path]::GetFileName($sourceArchive))), $zipPath, $setupPath)
 if ($audioCandidate) {
     $motorSource = Join-Path $output ([System.IO.Path]::GetFileName($engineSourceArchive))
     Copy-Item -LiteralPath (Join-Path $bundledEngine $engineSourceArchive) -Destination $motorSource

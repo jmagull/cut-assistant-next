@@ -2,15 +2,19 @@
 
 Cut Assistant Next ist ein Windows-Programm zum Abspielen von Videos, Bearbeiten klassischer Cutlists und Schneiden mit MP4Box oder otr-can. Die Oberfläche verwendet WPF, die Wiedergabe mpv/libmpv – ohne DirectShow und ohne zusätzliche Windows-Codec-Pakete.
 
-## Cut Assistant Next 1.0.3 Build 63 – lokale Prüffassung
+## Cut Assistant Next 1.0.3 Build 63
 
-Batch-CAN verarbeitet vorbereitete Aufträge nacheinander mit MP4Box oder otr-can. Die vier Schnittfunktionen zeigen die tatsächlich belegten Tastenkürzel. Die persönliche Batch-Prüfung unter Windows 11 und die technische Paketprüfung sind dokumentiert. Die aktuelle stabile GitHub-Ausgabe ist Build 62. [Batch-CAN-Bedienung](docs/BUILD63-BATCH-CAN-WPF.md) · [Abschluss- und Paketprüfbericht](docs/BUILD63-ABSCHLUSS-UND-PAKETPRUEFUNG.md)
+Die lokale Paketfassung hat die Dateiversion **1.0.3.63**. Batch-CAN verarbeitet gespeicherte Schnittaufträge nacheinander mit MP4Box oder otr-can. Im vierteiligen Batch-Fenster kannst du Fortschritt, Entscheidungen, Fehler und fertige Filme verfolgen. Vier dynamische Tooltips zeigen die tatsächlich belegten Tastenkürzel der Schnittgrenzen. Die stabile GitHub-Ausgabe ist Build 62.
+
+Unter Windows 11 x64 benötigst du die **.NET 10 Desktop Runtime x64** und für otr-can das **Visual C++ v14 Redistributable x64**. Das Setup installiert **Cut Assistant Next**. Für den Portable-Betrieb entpackst du das gesamte ZIP in einen eigenen Ordner und öffnest `CutAssistantNext.App.exe`. Beide Varianten verwenden dieselben Einstellungen des Windows-Benutzers.
+
+libmpv und otr-can sind enthalten. FFmpeg, ffprobe, FFMS2 und GPAC/MP4Box richtest du separat ein. [Nutzeranleitung](docs/NUTZERANLEITUNG.md) · [Batch-CAN](docs/BUILD63-BATCH-CAN-WPF.md) · [Werkzeuge](docs/BUILD63-WERKZEUGE.md) · [Tastenkürzel](docs/BUILD63-TASTENKUERZEL.md) · [Release Notes](docs/RELEASE-NOTES-1.0.3.md)
 
 ## Cut Assistant Next 1.0.3 Build 62 – damalige lokale Prüffassung
 
-Build 62 ergänzt die neue Schnittbutton-Anordnung ausschließlich in Power-User 1, vier frei belegbare Schnittmarken-Tastenkürzel, einen gemeinsamen temporären Arbeitsordner mit Speicherplatzprüfung für beide Motoren und ein vollständiges scrollbareres Schnittprotokoll mit sichtbaren Fehlern. Die stabile Veröffentlichung bleibt Build 61. Keine automatische Installation oder Veröffentlichung.
+Build 62 ergänzte die neue Schnittbutton-Anordnung in Power-User 1, vier frei belegbare Schnittmarken-Tastenkürzel, einen gemeinsamen temporären Arbeitsordner mit Speicherplatzprüfung für beide Motoren und ein scrollbares Schnittprotokoll mit sichtbaren Fehlern. [Stabile Veröffentlichung vom 21.11.2026](https://github.com/jmagull/cut-assistant-next/releases/tag/v1.0.3-build62)
 
-**Ergänzungen vom 19.11.:** A/E/Umschalt+A/Umschalt+E als konfliktgeschützte Werkseinstellungen. Die TEMP-Einstellungen zeigen Pfad, Datenträgerkapazität, freien Platz und die im Hintergrund berechnete Ordnergröße mit Aktualisieren. [Bestandene persönliche Teilprüfungen](docs/PRAXISTESTS-BUILD62-20261119.md); die Nachprüfung der Ergänzungen und die Gesamtabnahme bleiben offen.
+**Ergänzungen vom 19.11.2026** A/E/Umschalt+A/Umschalt+E als konfliktgeschützte Werkseinstellungen. Die TEMP-Einstellungen zeigen Pfad, Datenträgerkapazität, freien Platz und die im Hintergrund berechnete Ordnergröße mit Aktualisieren. [Damals geprüfte Funktionen](docs/PRAXISTESTS-BUILD62-20261119.md)
 
 [Bedienung und persönliche Prüfrunde](docs/PRUEFHINWEISE-BUILD62.md). Technische Ergebnisse und Paketprüfsummen stehen im Paketbericht der Prüffassung. Die folgenden Abschnitte bewahren frühere Entwicklungs- und Abnahmestände.
 

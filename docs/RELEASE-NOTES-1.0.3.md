@@ -1,3 +1,7 @@
+# Cut Assistant Next 1.0.3 – Versionshinweise
+
+[Release Notes für Build 63](RELEASE-1.0.3-BUILD63.md)
+
 # Cut Assistant Next 1.0.3 Build 62 – lokale Prüffassung
 
 19.11.2026. Ausgangsbasis: Build 61 (`4a599f3fcc9a5434123ce11059a6d789dd37deaf`).

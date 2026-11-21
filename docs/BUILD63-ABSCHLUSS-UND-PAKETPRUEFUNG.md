@@ -1,10 +1,10 @@
 # Cut Assistant Next 1.0.3 Build 63 – Abschluss und Paketprüfung
 
-Stand vom 21.11.2026. Lokale Windows-11-Prüffassung im Zweig `codex/build63-next` mit Dateiversion **1.0.3.63**. Die stabile Veröffentlichung ist Build 62. Die Veröffentlichung von Build 63 erfordert eine separate Freigabe.
+Stand vom 21.11.2026. Lokale Windows-11-Prüffassung im Zweig `codex/build63-next` mit Dateiversion **1.0.3.63**. Die stabile Veröffentlichung ist Build 62. Die Veröffentlichung von Build 63 erfordert eine separate Freigabe. Dieser Bericht enthält die Ergebnisse der ersten Portable-Prüffassung. Der abschließende Paketbericht liegt bei den drei endgültigen Paketen.
 
 ## Persönliche Praxistests unter Windows 11
 
-Der Anwender prüfte den Funktionsstand `4c37499` mit echten Filmen und beiden Schnittmotoren. Die Abschlussfassung ergänzt die kompakte Protokollanzeige. Ihre persönliche Prüfung steht separat aus.
+Der Anwender prüfte den Funktionsstand `4c37499` mit echten Filmen und beiden Schnittmotoren. Die darauf basierende Portable-Prüffassung `37d3492` startete unter Windows 11 und absolvierte zwei weitere MP4Box-Schnitte. Die Größe des Batch-Fensters wurde nach vollständigem Neustart wiederhergestellt.
 
 | Prüfbereich | Persönliches Ergebnis |
 | --- | --- |
@@ -61,9 +61,8 @@ Nachweise im Paketordner sind `SHA256SUMS.txt`, `PORTABLE-FILES.sha256` und `PAK
 
 ## Offene persönliche Prüfungen
 
-1. Die Portable-Prüffassung vollständig entpacken, starten und die kompakte Kopiermeldung im Batch-Protokoll mit einem realen Auftrag prüfen.
-2. Batch-Fenster verschieben und seine Größe ändern, CAN vollständig schließen und neu starten. Position, Größe und gegebenenfalls Maximierung auf dem verwendeten Monitoraufbau vergleichen.
-3. Bei laufendem Testauftrag **Nein, CAN geöffnet lassen** wählen. Danach in einem separaten Versuch **Ja, Batch beenden und CAN schließen** wählen. Nach dem Neustart die leere Liste, die weiterhin ladbare Cutlist und eine bereits fertige Ausgabe prüfen.
-4. Den Speicherdialog abbrechen und den Ablauf nach einer geänderten Schnittgrenze prüfen, falls diese beiden automatisiert getesteten Fälle auch persönlich bestätigt werden sollen. Das Ergebnis des zusätzlich eingereihten otr-can-Schnitts für **Doc S02E22** ist noch offen.
+1. Die endgültigen Pakete prüfen. Zur Setup-Abnahme gehören Neuinstallation, Upgrade mit vorhandenen Belegungen und Deinstallation in einer separaten Windows-11-Umgebung.
+2. Bei laufendem Testauftrag **Nein, CAN geöffnet lassen** wählen. Danach separat **Ja, Batch beenden und CAN schließen** wählen. Nach dem Neustart die leere Liste, die weiterhin ladbare Cutlist und eine bereits fertige Ausgabe prüfen.
+3. Den Speicherdialog abbrechen und den Ablauf nach einer geänderten Schnittgrenze prüfen, falls diese beiden automatisiert getesteten Fälle auch persönlich bestätigt werden sollen. Das Ergebnis des zusätzlich eingereihten otr-can-Schnitts für **Doc S02E22** steht aus.
 
 Allgemeine E-AC-3-Unterstützung für otr-can und Namensmaske II mit Experten-Skriptsprache sind getrennte zukünftige Arbeitspakete. [Entwicklungsmerkliste](CAN-2.0-MERKLISTE.md)
