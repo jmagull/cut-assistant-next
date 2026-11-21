@@ -122,7 +122,7 @@ function Assert-Build62AclBaseline([int]$Code) {
 & (Join-Path $PSScriptRoot 'setup-libmpv.ps1') -SourceDirectory $NativeSourceDirectory
 $solution = Join-Path $repo 'CutAssistantNext.sln'
 $app = Join-Path $repo 'src\CutAssistantNext.App\CutAssistantNext.App.csproj'
-$restore = @('restore', $solution, '--locked-mode')
+$restore = @('restore', $solution, '-r', 'win-x64', '--locked-mode', '-m:1', '-nr:false')
 if ($OfflinePackageSource) { $restore += @('--source', $OfflinePackageSource, '-p:NuGetAudit=false') }
 if ($NuGetPackages) { $restore += @('--packages', $NuGetPackages) }
 Invoke-Step 'restore' $dotnet $restore
