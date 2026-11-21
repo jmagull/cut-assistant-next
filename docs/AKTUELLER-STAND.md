@@ -1,5 +1,9 @@
 # Aktueller Projektstand
 
+## Cut Assistant Next 1.0.3 Build 63 – technische Abschlussprüfung
+
+Stand 21.11.2026. Der Entwicklungszweig `codex/build63-next` enthält die lokale Prüffassung **1.0.3.63**. Acht Filme aus dem Neun-Aufträge-Batch wurden unter Windows 11 geschnitten, persönlich geprüft und freigegeben. Der neunte Auftrag wurde zur Entscheidung zurückgestellt. Die Abschlussfassung ergänzt die kompakte Fortschrittsanzeige im Batch-Protokoll. Build 62 ist die stabile GitHub-Ausgabe. [Entwicklungsbericht](BUILD63-BATCH-CAN-WPF.md) · [Abschluss- und Paketprüfbericht](BUILD63-ABSCHLUSS-UND-PAKETPRUEFUNG.md) · [Merkliste für CAN 2.0](CAN-2.0-MERKLISTE.md)
+
 ## Cut Assistant Next 1.0.3 Build 58 – vorbereiteter Release-Kandidat
 
 Die lokale Prüffassung hat die Dateiversion **1.0.3.58** und ist für die abschließende Paketfreigabe vorbereitet. Die öffentliche GitHub-Latest-Version ist weiterhin [Build 54](https://github.com/jmagull/cut-assistant-next/releases/tag/v1.0.3-build54).

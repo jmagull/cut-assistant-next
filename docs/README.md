@@ -1,5 +1,9 @@
 # Dokumentation – Cut Assistant Next
 
+## Build 63 – Batch-CAN
+
+[Praxistests und Bedienung](BUILD63-BATCH-CAN-WPF.md) · [Technischer Abschluss und Portable-Paketprüfung](BUILD63-ABSCHLUSS-UND-PAKETPRUEFUNG.md) · [Entwicklungsmerkliste für CAN 2.0](CAN-2.0-MERKLISTE.md). Der Build-63-Stand dient der lokalen Windows-11-Prüfung. Die stabile GitHub-Version ist Build 62.
+
 ## Build 61 – Abschlussstand vom 18.11.2026
 
 Build 61 enthält die EAC3-Dialogkorrektur und die abgeschlossene Tastaturkorrektur für A bis Z, Ä/Ö/Ü und Buchstabe + Pfeiltaste. Die persönliche Funktions- und Installationsabnahme unter Windows 11 ist abgeschlossen. Version 1.0.3, Build 61 und Dateiversion 1.0.3.61 bleiben konsistent. [Abnahmenachweis](ABNAHME-BUILD61-20261118.md). Die technische Abschlussprüfung und neue Paketnachweise stehen im finalen Paketbericht. Veröffentlichung bedarf einer gesonderten Freigabe. Die folgenden datierten Einträge bewahren ihre historischen Ergebnisse.

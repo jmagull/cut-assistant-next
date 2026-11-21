@@ -440,7 +440,23 @@ internal sealed class BatchCutRow(BatchCutJob job, Func<IProgress<CutProgressUpd
                 lines.AddRange(decision.Options.Select(option => "• " + option));
             }
             if (_outcome.Result?.Notice is { } notice) lines.Add(notice);
-            lines.AddRange(_outcome.Protocol.Select(update => update.Message));
+            var protocol = _outcome.Protocol;
+            for (var index = 0; index < protocol.Count; index++)
+            {
+                var update = protocol[index];
+                if (update.Kind == CutProgressKind.Progress)
+                {
+                    if (index + 1 < protocol.Count && protocol[index + 1] is
+                        { Kind: CutProgressKind.Progress } next && next.Message == update.Message)
+                        continue;
+                    if (update.Percentage is double percentage && percentage is >= 0 and <= 100)
+                    {
+                        lines.Add($"{update.Message} ({percentage:0.#} %)");
+                        continue;
+                    }
+                }
+                lines.Add(update.Message);
+            }
         }
         if (previousProtocol is not null)
         {

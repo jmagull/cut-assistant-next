@@ -16,6 +16,9 @@ using CutAssistantNext.App.Services.Cutting;
 using CutAssistantNext.Core.Cutting;
 using CutAssistantNext.Core.Media;
 using CutAssistantNext.Cutlists.Editing;
+using CutAssistantNext.Cutlists.IO;
+using CutAssistantNext.Cutlists.Metadata;
+using CutAssistantNext.Cutlists.Model;
 using CutAssistantNext.Cutlists.Serialization;
 using CutAssistantNext.App.ViewModels;
 using CutAssistantNext.Media.Playback;
@@ -53,6 +56,8 @@ public sealed class CutToolLayoutTests
     [Fact]
     public void BatchWindowShowsEachResultAndKeepsLogsWithTheRightJob() => OnUiThread(_ =>
     {
+        const string copyPhase = "Geprüfte Ausgabe ins Zielverzeichnis kopieren";
+        const string diagnostic = "Dateiübernahme: technische Diagnose";
         var reviewOpened = new TaskCompletionSource<CutCompletionViewModel>(TaskCreationOptions.RunContinuationsAsynchronously);
         var window = new BatchCutWindow(() => true, (completion, index) =>
         {
@@ -80,6 +85,14 @@ public sealed class CutToolLayoutTests
             window.Enqueue(second, _ => new BatchTestEngine((request, progress, _) =>
             {
                 progress?.Report(new(CutProgressKind.Output, "otr-can-Protokoll"));
+                foreach (var percentage in new[] { 1, 24, 63 })
+                    progress?.Report(new(CutProgressKind.Progress, copyPhase) { Percentage = percentage });
+                progress?.Report(new(CutProgressKind.Output, diagnostic));
+                progress?.Report(new(CutProgressKind.Output, diagnostic));
+                progress?.Report(new(CutProgressKind.Progress, copyPhase) { Percentage = 91 });
+                progress?.Report(new(CutProgressKind.Progress, copyPhase) { Percentage = 100 });
+                progress?.Report(new(CutProgressKind.Progress, "Ohne Messwert"));
+                progress?.Report(new(CutProgressKind.Progress, "Ohne Messwert"));
                 File.WriteAllText(request.OutputFilePath, "geprüfte Ausgabe");
                 return Task.CompletedTask;
             }));
@@ -115,6 +128,11 @@ public sealed class CutToolLayoutTests
             Assert.Contains(second.Request.OutputFilePath, protocol.Text);
             Assert.Contains("otr-can-Protokoll", protocol.Text);
             Assert.DoesNotContain("Quelle fehlt", protocol.Text);
+            Assert.Equal(
+                [$"{copyPhase} (63 %)", diagnostic, diagnostic, $"{copyPhase} (100 %)", "Ohne Messwert"],
+                protocol.Text.Split(Environment.NewLine)
+                    .Where(line => line.StartsWith(copyPhase, StringComparison.Ordinal) ||
+                        line == diagnostic || line == "Ohne Messwert"));
             window.Dispatcher.BeginInvoke(new Action(() =>
                 Get<Button>(window, "ReviewButton").RaiseEvent(new RoutedEventArgs(Button.ClickEvent))));
             RunOnDispatcher(() => reviewOpened.Task);
@@ -150,20 +168,35 @@ public sealed class CutToolLayoutTests
         var root = Path.Combine(Path.GetTempPath(), $"can-batch-close-{Guid.NewGuid():N}");
         Directory.CreateDirectory(root);
         var source = Path.Combine(root, "source.mp4");
+        var savedCutlist = source + ".cutlist";
         File.WriteAllText(source, "Schnittquelle");
+        var cutlist = new CutlistDocument(
+            new CutlistGeneralMetadata { ApplyToFile = "source.mp4", NoOfCuts = 1 },
+            [new(TimeSpan.Zero, TimeSpan.FromSeconds(1))], new CutlistInfoMetadata());
+        CutlistFileWriter.WriteSafely(savedCutlist, cutlist);
+        var cutlistBytes = File.ReadAllBytes(savedCutlist);
         BatchCutJob Job(string name) => new(CutEngineKind.Mp4Box,
             new CutRequest(source, Path.Combine(root, name + ".mp4"),
-                [new(TimeSpan.Zero, TimeSpan.FromSeconds(1))], 25));
+                [new(TimeSpan.Zero, TimeSpan.FromSeconds(1))], 25))
+            { SavedCutlistPath = savedCutlist };
+        var completed = Job("completed");
         var called = false;
-        window.Enqueue(Job("one"), _ => new BatchTestEngine((_, _, token) =>
-        {
-            entered.TrySetResult();
-            return Task.Delay(Timeout.Infinite, token);
-        }));
-        window.Enqueue(Job("two"), _ => { called = true; throw new InvalidOperationException(); });
         window.Show();
+        var closed = false;
         try
         {
+            window.Enqueue(completed, _ => new BatchTestEngine((request, _, _) =>
+            {
+                File.WriteAllText(request.OutputFilePath, "Fertiger Film");
+                return Task.CompletedTask;
+            }));
+            RunOnDispatcher(window.StartWaitingAsync);
+            window.Enqueue(Job("one"), _ => new BatchTestEngine((_, _, token) =>
+            {
+                entered.TrySetResult();
+                return Task.Delay(Timeout.Infinite, token);
+            }));
+            window.Enqueue(Job("two"), _ => { called = true; throw new InvalidOperationException(); });
             _ = window.Dispatcher.Invoke(window.StartWaitingAsync);
             RunOnDispatcher(() => entered.Task);
             window.Close();
@@ -171,18 +204,30 @@ public sealed class CutToolLayoutTests
             Assert.False(window.IsVisible);
             Assert.True(window.IsRunning);
             Assert.True(window.HasOpenJobs);
+
+            RunOnDispatcher(window.CloseFromOwnerAsync);
+            closed = true;
+            Assert.False(called);
+            var cancelled = Assert.IsType<BatchCutRow>(Assert.Single(Get<ListBox>(window, "FailedJobs").Items));
+            Assert.Equal("Vom Anwender abgebrochen", cancelled.StatusText);
+            var pending = Assert.IsType<BatchCutRow>(Assert.Single(Get<ListBox>(window, "CutJobs").Items));
+            Assert.Equal("Nicht gestartet", pending.StatusText);
+            Assert.Equal("Fertiger Film", File.ReadAllText(completed.Request.OutputFilePath));
+            Assert.Equal(cutlistBytes, File.ReadAllBytes(savedCutlist));
+            Assert.Equal(TimeSpan.FromSeconds(1), Assert.Single(CutlistFileReader.Read(savedCutlist).Cuts).Duration);
+
+            var reopened = new BatchCutWindow(() => true);
+            try { Assert.False(reopened.HasOpenJobs); }
+            finally { RunOnDispatcher(reopened.CloseFromOwnerAsync); }
         }
         finally
         {
-            RunOnDispatcher(window.CloseFromOwnerAsync);
+            if (!closed) RunOnDispatcher(window.CloseFromOwnerAsync);
+            File.Delete(completed.Request.OutputFilePath);
+            File.Delete(savedCutlist);
             File.Delete(source);
             Directory.Delete(root);
         }
-        Assert.False(called);
-        var cancelled = Assert.IsType<BatchCutRow>(Assert.Single(Get<ListBox>(window, "FailedJobs").Items));
-        Assert.Equal("Vom Anwender abgebrochen", cancelled.StatusText);
-        var pending = Assert.IsType<BatchCutRow>(Assert.Single(Get<ListBox>(window, "CutJobs").Items));
-        Assert.Equal("Nicht gestartet", pending.StatusText);
     });
 
     private static void RunOnDispatcher(Func<Task> action)

@@ -2,7 +2,11 @@
 
 Cut Assistant Next ist ein Windows-Programm zum Abspielen von Videos, Bearbeiten klassischer Cutlists und Schneiden mit MP4Box oder otr-can. Die Oberfläche verwendet WPF, die Wiedergabe mpv/libmpv – ohne DirectShow und ohne zusätzliche Windows-Codec-Pakete.
 
-## Cut Assistant Next 1.0.3 Build 62 – lokale Prüffassung
+## Cut Assistant Next 1.0.3 Build 63 – lokale Prüffassung
+
+Batch-CAN verarbeitet vorbereitete Aufträge nacheinander mit MP4Box oder otr-can. Die vier Schnittfunktionen zeigen die tatsächlich belegten Tastenkürzel. Die persönliche Batch-Prüfung unter Windows 11 und die technische Paketprüfung sind dokumentiert. Die aktuelle stabile GitHub-Ausgabe ist Build 62. [Batch-CAN-Bedienung](docs/BUILD63-BATCH-CAN-WPF.md) · [Abschluss- und Paketprüfbericht](docs/BUILD63-ABSCHLUSS-UND-PAKETPRUEFUNG.md)
+
+## Cut Assistant Next 1.0.3 Build 62 – damalige lokale Prüffassung
 
 Build 62 ergänzt die neue Schnittbutton-Anordnung ausschließlich in Power-User 1, vier frei belegbare Schnittmarken-Tastenkürzel, einen gemeinsamen temporären Arbeitsordner mit Speicherplatzprüfung für beide Motoren und ein vollständiges scrollbareres Schnittprotokoll mit sichtbaren Fehlern. Die stabile Veröffentlichung bleibt Build 61. Keine automatische Installation oder Veröffentlichung.
 

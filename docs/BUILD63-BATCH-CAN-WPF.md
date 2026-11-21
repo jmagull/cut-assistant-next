@@ -2,12 +2,14 @@
 
 Lokale Prüffassung **1.0.3.63** im Entwicklungszweig `codex/build63-next`. Die veröffentlichte Version 1.0.3 Build 62 und ihre Pakete bleiben unverändert. Die dynamischen Shortcut-Tooltips wurden am 21.11.2026 bereits persönlich abgenommen.
 
+[Technischer Abschluss und Portable-Paketprüfung](BUILD63-ABSCHLUSS-UND-PAKETPRUEFUNG.md) · [Merkliste für CAN 2.0](CAN-2.0-MERKLISTE.md)
+
 ## Benutzung
 
 1. Film und Schnittbereiche in CAN wie gewohnt vorbereiten. MP4Box oder otr-can wählen, den Ausgabenamen prüfen und im Schnittdialog **In Batch** drücken. CAN verwendet eine vorhandene lokale Cutlist direkt, wenn sie zum Quellfilm und zu allen aktuellen Schnittbereichen passt. Andernfalls öffnet sich der Cutlist-Dialog. **Speichern** verwendet den eingestellten Ordner für eigene Cutlists. Mit **Speichern unter …** kann ein anderer Pfad gewählt werden. Offen gebliebene Schnittmarken verhindern das Einreihen. Die Warteschlange erhält den Auftrag nach erfolgreichem Speichern und startet ihn erst auf **Batch starten**.
 2. Weitere Filme auf dieselbe Weise vorbereiten. Im Menü **Werkzeuge → Batch-CAN**, direkt nach Spotlight-CAN, lässt sich die Warteschlange jederzeit wieder öffnen.
 3. Mit **Batch starten** werden die wartenden Aufträge der Reihe nach geschnitten. Der rote Hinweis **BATCH LÄUFT – BITTE CAN NICHT BEENDEN!** zeigt in beiden Fenstern den aktuellen Auftrag, den Film, den Motor und die Arbeitsphase. Ein Prozentwert erscheint bei gemessenem Fortschritt des Arbeitsschritts. Andernfalls zeigt der Balken eine laufende Aktivität. **Batch abbrechen** beendet den laufenden Auftrag kontrolliert. Die noch übrigen Aufträge bleiben als **Nicht gestartet** erhalten und können später gestartet werden.
-4. Den gewünschten Auftrag auswählen, um Quelle, Ziel, Arbeitsordner, Status und Protokoll einzusehen. **Protokoll kopieren** übernimmt diesen Text in die Zwischenablage.
+4. Den gewünschten Auftrag auswählen, um Quelle, Ziel, Arbeitsordner, Status und Protokoll einzusehen. Aufeinanderfolgende gleiche Fortschrittsmeldungen erscheinen einmal mit dem letzten Messwert, sofern vorhanden. Diagnosen und Fehler erscheinen vollständig. **Protokoll kopieren** übernimmt den angezeigten Text in die Zwischenablage.
 
 | Spalte | Was dort landet |
 | --- | --- |
@@ -43,7 +45,9 @@ Die lokalen TRX-Berichte stehen in `.build/batch-refine-results-final`, die Schn
 
 Der vorherige Stand wurde mit **Geister der Weihnacht – Königin des Winters** (MP4Box) und **Ghosts 2x09** (otr-can) erfolgreich geschnitten. Beide Ausgaben gelangten in die Spalte **Prüfen**. Kontrollplayer und getrennte Freigabe wurden erfolgreich bedient. **Ein Kronprinz zu Weihnachten** erforderte als AVI eine Entscheidung. Die Warteschlange verarbeitete die weiteren Aufträge.
 
-Für die überarbeitete Prüffassung sind diese Schritte vorgesehen.
+Im anschließenden Neun-Aufträge-Batch auf Commit `4c37499` schnitt CAN acht Filme mit MP4Box und otr-can erfolgreich. Alle acht wurden persönlich geprüft und freigegeben. Ein otr-can-Auftrag mit E-AC-3-Befund ging in **Entscheidung erforderlich**. Die übrigen Aufträge liefen weiter. Beim bereits belegten Ziel für **Doc S02E22 – Leben, Tod und Liebe** blieb die MP4Box-Ausgabe erhalten. **Anderes Ziel …** und erneutes Einreihen wurden bestätigt. Der zusätzliche otr-can-Schnitt mit neuem Ziel war bei der Übergabe gestartet.
+
+Die vier Spalten, die Cutlist-Speicherpflicht und die unveränderte Wiederverwendung, der Bewertungsdialog für fremde Cutlists, der protokollierte Cutlist-Pfad und die rote Laufanzeige sind persönlich bestätigt. Die Beendigungswarnung wurde sichtbar geprüft. Die vollständige Liste der noch offenen persönlichen Prüfungen steht im Abschlussbericht. Die folgenden Schritte dokumentieren den vollständigen Bedienablauf.
 
 1. Einen Film ohne passende Cutlist vorbereiten. **In Batch** wählen, den Speicherdialog abbrechen und die leere Warteschlange prüfen. Erneut versuchen und speichern. Dieselben Bereiche mit einem neuen Ausgabeziel einreihen. CAN verwendet die Cutlist ohne Rückfrage. Nach dem Ändern einer Grenze **Speichern unter …** mit eigenem Namen prüfen.
 2. Zwei Aufträge starten. Das Batch-Fenster am X schließen, den roten Hinweis im Hauptfenster prüfen und Batch-CAN wieder öffnen. CAN beenden und **Nein, CAN geöffnet lassen** wählen. Der laufende Batch bleibt erhalten. Bei einem separaten Versuch nach **Ja, Batch beenden und CAN schließen** neu starten. Die Cutlists und abgeschlossenen Ausgaben bleiben verfügbar, die Liste beginnt leer.
