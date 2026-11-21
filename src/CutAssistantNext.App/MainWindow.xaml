@@ -591,6 +591,7 @@
                 <WrapPanel x:Name="CutMarkersPanel" Grid.Row="1">
                     <Button x:Name="VideoStartButton" MinWidth="110"
                             Height="36"
+                            ToolTipService.ShowOnDisabled="True"
                             Padding="12,0"
                             IsEnabled="{Binding CanSetStart}"
                             Click="SetCutStartAtBeginningButton_Click"
@@ -598,6 +599,7 @@
 
                     <Button x:Name="CutStartButton" MinWidth="170"
                             Height="36"
+                            ToolTipService.ShowOnDisabled="True"
                             Margin="6,0,0,0"
                             Padding="14,0"
                             IsEnabled="{Binding CanSetStart}"
@@ -606,6 +608,7 @@
 
                     <Button x:Name="CutEndButton" MinWidth="170"
                             Height="36"
+                            ToolTipService.ShowOnDisabled="True"
                             Margin="10,0,0,0"
                             Padding="14,0"
                             IsEnabled="{Binding CanSetEnd}"
@@ -614,6 +617,7 @@
 
                     <Button x:Name="VideoEndButton" MinWidth="110"
                             Height="36"
+                            ToolTipService.ShowOnDisabled="True"
                             Margin="6,0,0,0"
                             Padding="12,0"
                             IsEnabled="{Binding CanSetEnd}"

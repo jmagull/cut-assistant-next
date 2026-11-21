@@ -190,6 +190,10 @@ public partial class MainWindow
         JumpForwardButton.ToolTip = Caption(PlaybackShortcut.SecondsForward);
         StepBackwardButton.ToolTip = Caption(PlaybackShortcut.FrameBackward);
         StepForwardButton.ToolTip = Caption(PlaybackShortcut.FrameForward);
+        CutStartButton.ToolTip = Caption(PlaybackShortcut.CutStart);
+        CutEndButton.ToolTip = Caption(PlaybackShortcut.CutEnd);
+        VideoStartButton.ToolTip = Caption(PlaybackShortcut.VideoStart);
+        VideoEndButton.ToolTip = Caption(PlaybackShortcut.VideoEnd);
         _keyframeNavigation.UpdateShortcutCaptions(Caption(PlaybackShortcut.KeyframeBackward), Caption(PlaybackShortcut.KeyframeForward));
         _viewModel.UpdateFrameLoupeCaption(_shortcuts[PlaybackShortcut.FrameLoupe] == new ShortcutGesture(Key.F, ModifierKeys.Shift)
             ? "Frame-Lupe öffnen (Shift+F)" : Caption(PlaybackShortcut.FrameLoupe));

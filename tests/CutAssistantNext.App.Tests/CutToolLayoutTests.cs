@@ -4,6 +4,7 @@ using System.Runtime.ExceptionServices;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
+using System.Windows.Input;
 using System.Windows.Threading;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
@@ -22,6 +23,57 @@ namespace CutAssistantNext.App.Tests;
 [Collection("WpfUi")]
 public sealed class CutToolLayoutTests
 {
+    [Fact]
+    public void FourCutTooltipsFollowConfiguredKeysInEveryLayoutAndMode() => OnUiThread(window =>
+    {
+        var shortcuts = new PlaybackShortcuts();
+        typeof(MainWindow).GetField("_shortcuts", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(window, shortcuts);
+        var refresh = typeof(MainWindow).GetMethod("UpdateShortcutTooltips", BindingFlags.Instance | BindingFlags.NonPublic)!;
+        var plan = Field<CutPlanViewModel>(window, "_cutPlanViewModel");
+        (PlaybackShortcut Action, string ButtonName, string Caption, string DefaultKey, ShortcutGesture Custom, string CustomKey)[] bindings =
+        {
+            (PlaybackShortcut.CutStart, "CutStartButton", "Schnittanfang setzen", "A", new(Key.Q), "Q"),
+            (PlaybackShortcut.CutEnd, "CutEndButton", "Schnittende setzen", "E", new(Key.W), "W"),
+            (PlaybackShortcut.VideoStart, "VideoStartButton", "Videoanfang setzen", "Umschalt + A", new(Key.R, ModifierKeys.Shift), "Umschalt + R"),
+            (PlaybackShortcut.VideoEnd, "VideoEndButton", "Videoende setzen", "Umschalt + E", new(Key.T, ModifierKeys.Control), "Strg + T"),
+        };
+
+        refresh.Invoke(window, null);
+        foreach (var binding in bindings)
+            Assert.Equal($"{binding.Caption} ({binding.DefaultKey})", Get<Button>(window, binding.ButtonName).ToolTip);
+
+        foreach (var binding in bindings)
+            Assert.Null(shortcuts.Assign(binding.Action, binding.Custom));
+        refresh.Invoke(window, null);
+        foreach (var mode in new[] { CutEditingMode.Remove, CutEditingMode.Keep })
+        {
+            plan.Initialize(TimeSpan.FromSeconds(12), mode);
+            foreach (var layout in new[] { InterfaceLayout.Standard, InterfaceLayout.PowerUser, InterfaceLayout.PowerUser2 })
+            {
+                window.ApplyCutToolLayout(layout);
+                Pump();
+                foreach (var binding in bindings)
+                {
+                    var button = Get<Button>(window, binding.ButtonName);
+                    Assert.Equal($"{binding.Caption} ({binding.CustomKey})", button.ToolTip);
+                    Assert.True(ToolTipService.GetShowOnDisabled(button));
+                }
+            }
+        }
+
+        foreach (var binding in bindings)
+            Assert.Null(shortcuts.Assign(binding.Action, new ShortcutGesture(Key.None)));
+        refresh.Invoke(window, null);
+        foreach (var binding in bindings)
+        {
+            Assert.Equal(binding.Caption, Get<Button>(window, binding.ButtonName).ToolTip);
+            Assert.Null(shortcuts.Reset(binding.Action));
+        }
+        refresh.Invoke(window, null);
+        foreach (var binding in bindings)
+            Assert.Equal($"{binding.Caption} ({binding.DefaultKey})", Get<Button>(window, binding.ButtonName).ToolTip);
+    });
+
     [Fact]
     public void ProtocolWindowKeepsAllLinesScrollableAndFailureVisible() => OnUiThread(_ =>
     {
