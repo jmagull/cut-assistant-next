@@ -54,7 +54,7 @@ Im MP4Box- und otr-can-Dialog den **Ausgabedateinamen** direkt überschreiben. D
 
 Unter **Cutlist erzeugen** das Feld **Vorgeschlagener Filmname (frei editierbar)** überschreiben. Beim Speichern wird dieser Titel als SuggestedMovieName in die Cutlist geschrieben und beim Wiederladen übernommen. Metadatenänderungen überschreiben einen manuellen oder geladenen Namen nicht. Nur **Aus obigen Eingaben neu erzeugen** ersetzt ihn bewusst durch die aktuelle Maske. Danach ist erneute Bearbeitung möglich. Leere oder unter Windows ungültige Namen werden beim Speichern abgewiesen.
 
-Das Umbenennen verändert weder die Quelldatei noch OriginalName, ApplyToFile oder Schnittbereiche. Persönliche Namensprüfung einschließlich tatsächlicher Dateinamen, Wiederladen und Neugenerierung steht noch aus.
+Beim Umbenennen bleiben die Quelldatei, OriginalName, ApplyToFile und die Schnittbereiche erhalten.
 
 ### Werkzeuge prüfen
 

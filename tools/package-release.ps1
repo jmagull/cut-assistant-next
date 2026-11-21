@@ -181,7 +181,7 @@ if ($BuildNumber -ge 61) {
     if ($BuildNumber -eq 63) {
         foreach ($name in @('BUILD63-BATCH-CAN-WPF.md', 'BUILD63-WERKZEUGE.md', 'BUILD63-TASTENKUERZEL.md',
             'BUILD63-ABSCHLUSS-UND-PAKETPRUEFUNG.md', 'PRUEFHINWEISE-BUILD63.md', 'CAN-2.0-MERKLISTE.md',
-            'PRUEFHINWEISE-BUILD62.md', 'PRAXISTESTS-BUILD62-20261119.md', "RELEASE-$version-BUILD63.md")) {
+            'PRUEFHINWEISE-BUILD62.md', 'PRAXISTESTS-BUILD62-20261119.md', 'BUILD63-PAKETIERUNG.md', "RELEASE-$version-BUILD63.md")) {
             Copy-Item -LiteralPath (Join-Path $repo "docs\$name") -Destination $packageDocs
         }
         foreach ($name in @('BUILD63-BATCH-CAN-WPF.md', 'BUILD63-WERKZEUGE.md', 'BUILD63-TASTENKUERZEL.md',

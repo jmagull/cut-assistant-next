@@ -20,7 +20,7 @@ Build 62 ergänzte die neue Schnittbutton-Anordnung in Power-User 1, vier frei b
 
 ## Cut Assistant Next 1.0.3 Build 61 - damaliger Releasekandidat
 
-Stand 18.11.2026. Ausschließlich zur lokalen Prüfung; keine Veröffentlichungsfreigabe. Die stabile öffentliche Ausgabe bleibt Build 60.
+Der Abschnitt dokumentiert den lokalen Prüfstand vom 18.11.2026 vor der Veröffentlichung von Build 61.
 
 - **Tastatur und Navigation:** persönliche Tastenkürzel mit Konfliktprüfung und Speicherung. A bis Z sowie Ä, Ö und Ü sind auf deutscher Tastatur einzeln belegbar. Für Sekundensprünge lässt sich auch ein Buchstabe mit einer Pfeiltaste kombinieren, etwa U + ← oder U + →. In Eingabefeldern hat die Texteingabe Vorrang. Sekunden-, Keyframe- und Einzelbildsprünge wiederholen bei gehaltener Taste oder Maus. Startverzögerung und Wiederholabstand sind unter Darstellung und Schnittbearbeitung einstellbar.
 - **Fortlaufender Schnittshuffle:** von Anfang zu Ende und weiter zum nächsten Bereich; rückwärts entsprechend. Schnittliste und Timeline folgen der ausgewählten Grenze, auch nach Einzelbildkorrekturen. An den äußeren Grenzen endet die Folge.
@@ -35,7 +35,7 @@ Die persönliche Funktions- und Installationsabnahme unter Windows 11 ist am 18.
 
 [EAC3-Benutzerführung und Grenzen](docs/EAC3-DIALOG-BUILD61.md). Die allgemeine Motor-Empfehlung bei EAC3 und der separate 40-ms-Rasterbefund bleiben unverändert.
 
-## Cut Assistant Next 1.0.3 Build 60 – aktuelle stabile Version
+## Cut Assistant Next 1.0.3 Build 60 – frühere Veröffentlichung
 
 Dateiversion **1.0.3.60**. Setup und Portable-ZIP wurden unter Windows 11 auf dem Arbeitsrechner beziehungsweise in der VM persönlich geprüft.
 
@@ -165,7 +165,7 @@ Für den veröffentlichten Build-48-Paketsatz bleiben Klebecenter, MP4Box, otr-c
 
 Die folgenden Einträge bewahren den jeweiligen damaligen Stand. Spätere persönliche Bestätigungen und der aktuelle Veröffentlichungsstatus stehen im Überblick oben und in den verlinkten Berichten.
 
-**Aktuelle stabile Version: CAN 1.0.0 · Build 32.** Seit **20.10.2026** wieder als **Latest** angeboten: [Setup](https://github.com/jmagull/cut-assistant-next/releases/download/v1.0.0/CutAssistantNext-1.0.0-Build32-win-x64-Setup.exe), [Portable-ZIP](https://github.com/jmagull/cut-assistant-next/releases/download/v1.0.0/CutAssistantNext-1.0.0-Build32-win-x64.zip), [alle Downloads einschließlich Quellen und Prüfsummen](https://github.com/jmagull/cut-assistant-next/releases/tag/v1.0.0). **CAN 1.0.1 · Build 34 wurde auf Nutzerwunsch vorübergehend aus der öffentlichen Veröffentlichung genommen und als Entwurf erhalten.** [Rücknahmenachweis](docs/RELEASE-WITHDRAWAL-1.0.1-20261020.md). **Offener kritischer Befund:** kompletter Rechnerstillstand beim erneuten otr-can-Schnitt einer großen Mad-Max-/Furiosa-Datei; Erneut auch unter 2-GiB-/25-Prozent-Ressourcengrenzen aufgetreten; weitere Realfilm-Schnitttests gestoppt. Ursache noch nicht nachgewiesen. [Diagnosestand](docs/OTR-CAN-MAD-MAX-SYSTEMFREEZE-20261020.md). Die Rückkehr zu Build 32 ist kein nachgewiesener Schutz für diesen konkreten Fall. Die folgenden Einträge dokumentieren auch frühere Entwicklungs-, Abnahme- und Veröffentlichungsstände.
+**Stand 20.10.2026** CAN 1.0.0 · Build 32 wurde damals wieder als **Latest** angeboten. [Setup](https://github.com/jmagull/cut-assistant-next/releases/download/v1.0.0/CutAssistantNext-1.0.0-Build32-win-x64-Setup.exe), [Portable-ZIP](https://github.com/jmagull/cut-assistant-next/releases/download/v1.0.0/CutAssistantNext-1.0.0-Build32-win-x64.zip), [alle Downloads einschließlich Quellen und Prüfsummen](https://github.com/jmagull/cut-assistant-next/releases/tag/v1.0.0). **CAN 1.0.1 · Build 34 wurde auf Nutzerwunsch vorübergehend aus der öffentlichen Veröffentlichung genommen und als Entwurf erhalten.** [Rücknahmenachweis](docs/RELEASE-WITHDRAWAL-1.0.1-20261020.md). **Offener kritischer Befund:** kompletter Rechnerstillstand beim erneuten otr-can-Schnitt einer großen Mad-Max-/Furiosa-Datei; Erneut auch unter 2-GiB-/25-Prozent-Ressourcengrenzen aufgetreten; weitere Realfilm-Schnitttests gestoppt. Ursache noch nicht nachgewiesen. [Diagnosestand](docs/OTR-CAN-MAD-MAX-SYSTEMFREEZE-20261020.md). Die Rückkehr zu Build 32 ist kein nachgewiesener Schutz für diesen konkreten Fall. Die folgenden Einträge dokumentieren auch frühere Entwicklungs-, Abnahme- und Veröffentlichungsstände.
 
 **Neuer lokaler Paketsatz: CAN 1.0.2 · Build 38** (26.10.2026). Neue bewusste Tonspurauswahl für weitere bereits geschnittene Filmteile: zusätzliche MP4-Kopie ohne Neukodierung, strenge Prüfung einschließlich exakter Wiedergabezeiten. 1446 Entwicklungstests, zehn native Fälle und echter John-Wick-Teil-1-AAC-Test erfolgreich. Setup, Portable und Quellen getrennt von Build 37 technisch geprüft: 1446 Pakettests, zusätzlich 1174 Tests gegen finale Produktbibliotheken und zehn native Fälle. Persönliche Paket-/Dialogabnahme offen; keine Veröffentlichung ohne Freigabe. [Paketbericht](docs/RELEASE-1.0.2-BUILD38-RESULT.md). [Bedienung und Grenzen](docs/TONSPURAUSWAHL-FILMTEILE-20261026.md), [Paketumfang](docs/FREEZE-1.0.2-BUILD38-20261026.md).
 

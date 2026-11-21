@@ -1,0 +1,8 @@
+# Lokale Paketierung von Cut Assistant Next 1.0.3 Build 63
+
+Verwende PowerShell 7, das .NET-10-SDK und Inno Setup 7. Die Paketierung benötigt die vier verifizierten CAN-libmpv-DLLs, das vorhandene otr-can-Paket einschließlich Motorquellen sowie ein verifiziertes Build-62-Quellarchiv als Referenz für den gebundenen Spotlight-Commit.
+
+1. `tools/export-release-source.ps1` exportiert den ausdrücklich angegebenen Git-Commit und prüft die Spotlight-Dateien gegen die Referenz. Ein zweiter Export mit demselben Commit, Referenzarchiv und derselben Werkzeugversion muss denselben SHA-256-Wert ergeben.
+2. Im exportierten Quellbaum erzeugt `tools/package-release.ps1` nach Restore, Build und Test das Setup, das Portable-ZIP und eine Kopie des Quellarchivs. `-Build62AclBaseline` ist optional. Bei Build 63 darf damit ausschließlich der dokumentierte Satz von vier identischen ACL-Fehlschlägen passieren. Alle übrigen Tests müssen erfolgreich sein.
+3. `SHA256SUMS.txt` enthält die Archivprüfsummen. `PUBLISH-FILES.sha256` und `SOURCE-FILES.sha256` enthalten die Dateimanifeste. Der separate Paketbericht dokumentiert die Entpack- und Setup-Prüfung sowie die offenen Installationsprüfungen.
+4. `tools/publish-prepared-release.ps1 -PackageDirectory <Paketordner>` prüft lokal den Commitbezug und alle Upload-Dateien aus `RELEASE-UPLOAD.json`. Erst nach ausdrücklicher Veröffentlichungsfreigabe und einem bestätigten Remote-Tag auf genau diesem Commit kommt `-Publish` zum Einsatz. Dann prüft die Routine den Entwurf anhand des Tags, verifiziert die UTF-8-Release Notes, lädt fehlende Assets hoch, kontrolliert alle GitHub-Digests und vergleicht abschließend die erneut heruntergeladenen Dateien.
