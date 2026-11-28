@@ -6,7 +6,7 @@ using Microsoft.Win32;
 
 namespace CutAssistantNext.App.Dialogs;
 
-internal partial class VideoFolderSettingsDialog : Window
+internal partial class VideoFolderSettingsDialog : GeometryWindow
 {
     private readonly VideoFolderSettingsViewModel _viewModel;
     private readonly VideoFolderSettingsStore _store;
@@ -22,10 +22,6 @@ internal partial class VideoFolderSettingsDialog : Window
         DataContext = viewModel;
         Loaded += async (_, _) => await RefreshStorageAsync();
         _viewModel.PropertyChanged += FolderSettingsChanged;
-        Width = Math.Min(Width, SystemParameters.WorkArea.Width);
-        Height = Math.Min(Height, SystemParameters.WorkArea.Height);
-        MinWidth = Math.Min(MinWidth, Width);
-        MinHeight = Math.Min(MinHeight, Height);
     }
 
     protected override void OnClosed(EventArgs e)

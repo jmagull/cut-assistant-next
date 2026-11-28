@@ -16,10 +16,11 @@ public static class ApplicationVersion
             ?.Value;
 
     public static string NumericVersion => FileVersion.ToString(3);
+    public static string TechnicalVersion => FileVersion.ToString(4);
     internal static string? CandidateName => Candidate;
 
     public static string DisplayName =>
-        $"Cut Assistant Next · {NumericVersion} · Build {FileVersion.Revision}" +
+        $"Cut Assistant Next · {FileVersion.ToString(FileVersion.Build == 0 ? 2 : 3)}" +
         (string.IsNullOrWhiteSpace(Candidate)
             ? string.Empty
             : $" · {Candidate}");

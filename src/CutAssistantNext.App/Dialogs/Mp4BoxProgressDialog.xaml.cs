@@ -7,7 +7,7 @@ using CutAssistantNext.App.Services.Cutting;
 
 namespace CutAssistantNext.App.Dialogs;
 
-public partial class Mp4BoxProgressDialog : Window
+public partial class Mp4BoxProgressDialog : GeometryWindow
 {
     private readonly Mp4BoxProgressViewModel _viewModel;
     private readonly DispatcherTimer _autoCloseTimer;
@@ -33,7 +33,7 @@ public partial class Mp4BoxProgressDialog : Window
             Title = operationTitle;
             OperationHeading.Text = operationTitle;
         }
-        DialogWindowPersistence.Attach(this, CutDialogKind.Progress, windowSettingsStore);
+        CustomGeometryStore = windowSettingsStore;
 
         _viewModel =
             viewModel;

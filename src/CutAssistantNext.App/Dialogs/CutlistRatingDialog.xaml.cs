@@ -8,7 +8,7 @@ namespace CutAssistantNext.App.Dialogs;
 
 internal sealed record CutlistRatingChoice(int Value, string Description);
 
-internal partial class CutlistRatingDialog : Window
+internal partial class CutlistRatingDialog : GeometryWindow
 {
     private readonly UsedCutlistRatingContext _context;
     private readonly CutlistRatingService _service;

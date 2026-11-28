@@ -1,6 +1,7 @@
-<Window x:Class="CutAssistantNext.App.Dialogs.AudioMp4BoxFallbackDialog"
+<windows:GeometryWindow x:Class="CutAssistantNext.App.Dialogs.AudioMp4BoxFallbackDialog"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:windows="clr-namespace:CutAssistantNext.App.Dialogs"
         Title="otr-can – Audioproblem erkannt" Width="760" MinWidth="620"
         SizeToContent="Height" MaxHeight="700" WindowStartupLocation="CenterOwner" Background="#F4F6F8">
     <Grid Margin="22">
@@ -29,6 +30,7 @@
             <Button x:Name="RetryButton" Content="Mit MP4Box erneut schneiden" Padding="12,8" Click="RetryClick" />
             <Button x:Name="RepairButton" Content="AAC-Zeitlücken reparieren (experimentell)" Padding="12,8" Margin="10,0,0,0" Visibility="Collapsed" Click="RepairClick" />
             <Button x:Name="TrackButton" Content="Mit intakter Tonspur erneut schneiden" Padding="12,8" Margin="10,0,0,0" Visibility="Collapsed" Click="TrackClick" />
+            <Button x:Name="Eac3ReencodeButton" Content="E-AC-3 mit otr-can neu kodieren" Padding="12,8" Margin="10,0,0,0" Visibility="Collapsed" Click="Eac3ReencodeClick" />
         </StackPanel>
     </Grid>
-</Window>
+</windows:GeometryWindow>

@@ -5,7 +5,7 @@ using CutAssistantNext.App.Settings;
 
 namespace CutAssistantNext.App.Dialogs;
 
-internal partial class ShortcutSettingsDialog : Window
+internal partial class ShortcutSettingsDialog : GeometryWindow
 {
     private sealed record Row(PlaybackShortcut Action, string Group, string Name, string Standard, string Binding);
     private PlaybackShortcut? _capturing;

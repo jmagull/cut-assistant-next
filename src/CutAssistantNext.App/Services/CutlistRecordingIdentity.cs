@@ -1,0 +1,105 @@
+using System.Globalization;
+using System.IO;
+using System.Text.RegularExpressions;
+
+namespace CutAssistantNext.App.Services;
+
+internal enum CutlistRecordingMatch
+{
+    Unclear,
+    Different,
+    Exact,
+    AlternativeQuality
+}
+
+internal static partial class CutlistRecordingIdentity
+{
+    private const string OtrMarker = "_TVOON_DE";
+    private const string CutlistExtension = ".cutlist";
+    private static readonly char[] InvalidFileNameChars = Path.GetInvalidFileNameChars();
+    private static readonly Format[] Formats =
+    [
+        new(".HQ.avi", "HQ", "avi"), new(".HQ.mp4", "HQ", "mp4"),
+        new(".HD.mp4", "HD", "mp4"), new(".HD.avi", "HD", "avi"),
+        new(".avi", "Standard", "avi"),
+        new(".mpg.HQ.avi", "HQ", "avi"), new(".mpg.HD.avi", "HD", "avi")
+    ];
+
+    [GeneratedRegex(@"^(?<title>.+)_(?<date>[0-9]{2}\.[0-9]{2}\.[0-9]{2})_(?<time>[0-9]{2}-[0-9]{2})_[^_\s]+_(?<minutes>[0-9]+)_TVOON_DE$",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.NonBacktracking, 1000)]
+    private static partial Regex OtrStemPattern();
+
+    internal static IReadOnlyList<(string FileName, string Quality)> OtherQualities(string fileName)
+    {
+        if (ParseOtr(Path.GetFileName(fileName)) is not { } recording) return [];
+        return Formats.Where(format => format.Quality != recording.Format.Quality)
+            .Select(format => (recording.Stem + format.Suffix, format.Quality)).ToArray();
+    }
+
+    internal static string CutlistSourceName(string cutlistFileName) =>
+        cutlistFileName.EndsWith(CutlistExtension, StringComparison.OrdinalIgnoreCase)
+            ? cutlistFileName[..^CutlistExtension.Length] : string.Empty;
+
+    internal static CutlistRecordingMatch Compare(string sourcePath, string? candidatePath) =>
+        Compare(sourcePath, candidatePath, out _);
+
+    internal static CutlistRecordingMatch Compare(string sourcePath, string? candidatePath, out string? candidateQuality)
+    {
+        candidateQuality = null;
+        var source = Path.GetFileName(sourcePath);
+        var candidate = Path.GetFileName(candidatePath);
+        if (!IsFileName(source) || !IsFileName(candidate)) return CutlistRecordingMatch.Unclear;
+
+        if (!IsOtrName(source!) && !IsOtrName(candidate!))
+            return Same(source, candidate) ? CutlistRecordingMatch.Exact : CutlistRecordingMatch.Different;
+
+        var recording = ParseOtr(source);
+        var other = ParseOtr(candidate);
+        if (recording is null || other is null) return CutlistRecordingMatch.Unclear;
+        if (!Same(recording.Stem, other.Stem)) return CutlistRecordingMatch.Different;
+        if (recording.Format.Quality != other.Format.Quality)
+        {
+            candidateQuality = other.Format.Quality;
+            return CutlistRecordingMatch.AlternativeQuality;
+        }
+
+        return recording.Format.Container == other.Format.Container
+            ? CutlistRecordingMatch.Exact : CutlistRecordingMatch.Different;
+    }
+
+    private static bool IsFileName(string? name) =>
+        !string.IsNullOrWhiteSpace(name) && name is not "." and not ".." &&
+        name.IndexOfAny(InvalidFileNameChars) < 0;
+
+    private static bool IsOtrName(string name) =>
+        name.Contains(OtrMarker + ".", StringComparison.OrdinalIgnoreCase) ||
+        name.EndsWith(OtrMarker, StringComparison.OrdinalIgnoreCase);
+
+    private static bool Same(string? a, string? b) => string.Equals(a, b, StringComparison.OrdinalIgnoreCase);
+
+    private static OtrRecording? ParseOtr(string? fileName)
+    {
+        if (!IsFileName(fileName)) return null;
+        foreach (var format in Formats)
+        {
+            if (!fileName!.EndsWith(format.Suffix, StringComparison.OrdinalIgnoreCase)) continue;
+            var stem = fileName[..^format.Suffix.Length];
+            if (!stem.EndsWith(OtrMarker, StringComparison.OrdinalIgnoreCase)) continue;
+
+            var match = OtrStemPattern().Match(stem);
+            if (match.Success && match.Groups["title"].Value.Any(character => character != '_' && !char.IsWhiteSpace(character)) &&
+                DateOnly.TryParseExact("20" + match.Groups["date"].Value, "yyyy.MM.dd", CultureInfo.InvariantCulture,
+                    DateTimeStyles.None, out _) &&
+                TimeOnly.TryParseExact(match.Groups["time"].Value, "HH-mm", CultureInfo.InvariantCulture,
+                    DateTimeStyles.None, out _) &&
+                int.TryParse(match.Groups["minutes"].Value, NumberStyles.None, CultureInfo.InvariantCulture, out var minutes) &&
+                minutes > 0)
+                return new(stem, format);
+        }
+
+        return null;
+    }
+
+    private sealed record OtrRecording(string Stem, Format Format);
+    private sealed record Format(string Suffix, string Quality, string Container);
+}

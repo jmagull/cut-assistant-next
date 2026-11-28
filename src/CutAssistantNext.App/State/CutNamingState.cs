@@ -52,8 +52,20 @@ public sealed class CutNamingState
 
     public bool PreserveSuggestedMovieName { get; }
 
-    // Session-only output choice, independent of the cutlist suggestion and source identity.
+    // The editable output text may include an MP4 extension; the cutlist suggestion is the film name.
     public string? OutputMovieName { get; init; }
+
+    internal CutNamingState UseConfirmedMovieName(string movieName, bool preserve)
+    {
+        var suggestion = movieName.Trim();
+        if (suggestion.EndsWith(".mp4", StringComparison.OrdinalIgnoreCase))
+            suggestion = suggestion[..^4].TrimEnd();
+        if (suggestion.Length == 0) return UseOutputMovieName(movieName);
+        return new CutNamingState(NameTemplate, NameContext, suggestion, preserve)
+        {
+            OutputMovieName = movieName
+        };
+    }
 
     public CutNamingState UseOutputMovieName(string outputMovieName)
     {

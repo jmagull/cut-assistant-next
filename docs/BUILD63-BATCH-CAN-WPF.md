@@ -14,7 +14,7 @@ Lokale Prüffassung **1.0.3.63** im Entwicklungszweig `codex/build63-next`. Die 
 | Spalte | Was dort landet |
 | --- | --- |
 | **Schneiden** | Wartende und laufende Aufträge mit Motor, Ziel und Status. Soweit ein Motor einen gemessenen Fortschritt liefert, steht der Prozentwert für den aktuellen Arbeitsschritt. |
-| **Prüfen** | Technisch fertige Filme mit dem Status **Schnitt fertig – persönliche Prüfung ausstehend**. Die hervorgehobene Schaltfläche **Schnittprüfung öffnen** startet den CAN-Kontrollplayer. Erst **Als geprüft freigeben** mit Bestätigung entfernt den Eintrag aus der Übersicht. Die Filmdatei bleibt erhalten. |
+| **Prüfen** | Technisch fertige Filme mit dem Status **Schnitt fertig – persönliche Prüfung ausstehend**. **Schnittprüfung öffnen** startet den CAN-Kontrollplayer. **Als geprüft freigeben** bestätigt die persönliche Prüfung. In 2.0 bleibt der freigegebene Eintrag mit einer als eigene erkannten Cutlist für den optionalen Upload in der Übersicht. Die Filmdatei bleibt erhalten. |
 | **Entscheidung erforderlich** | Belegtes Ziel, bestätigungspflichtige Vorbereitung oder Audiofehler mit einer konkret verfügbaren Alternative. Die Diagnose und die möglichen Schritte stehen beim Auftrag. Der Batch fährt mit den übrigen Aufträgen fort. |
 | **Fehlgeschlagen** | Technische Probleme mit der Fehlermeldung und dem Protokoll. Ein bewusst beendeter Auftrag trägt hier den eigenen Status **Vom Anwender abgebrochen**. |
 
@@ -23,6 +23,14 @@ Lokale Prüffassung **1.0.3.63** im Entwicklungszweig `codex/build63-next`. Die 
 AAC-Reparatur, bestätigungspflichtiges Umverpacken oder Konvertieren, MP4Box-Ausweichschnitt und die notwendige Prüfung eines sehr kurzen MP4Box-Endbereichs erfolgen im Einzelschnitt mit den dortigen Bestätigungen. Wenn ein Film eine bestätigungspflichtige Video- oder Tonvorbereitung benötigt, zeigt Batch-CAN **Nicht für den Batch-Betrieb geeignet** und verweist auf den normalen CAN-Einzelschnitt. Der nächste Auftrag läuft automatisch weiter.
 
 Das Schließen des Batch-Fensters blendet es aus. Aufträge, Protokolle und Lauf bleiben in derselben CAN-Sitzung erhalten. Bei offenen Aufträgen bietet das Beenden von CAN **Nein, CAN geöffnet lassen** oder **Ja, Batch beenden und CAN schließen** an. Nach Zustimmung wartet CAN auf den kontrollierten Abbruch des laufenden Schnitts. Nach dem Schließen von CAN, einem Absturz oder einem Stromausfall beginnt die nächste Sitzung mit leerer Batch-Liste. Gespeicherte Cutlists können wieder geöffnet und daraus neue Aufträge vorbereitet werden. Vollständig übernommene Filme behalten ihre Zieldatei. Nach einem ungeplanten Abbruch kann ein unterbrochener Schnitt Arbeitsdateien zurücklassen. Eine unfertige Ausgabe wird beim Neustart weder wiederaufgenommen noch als fertig eingestuft. Fensterposition und Größe werden beim Ausblenden gespeichert und beim nächsten Start für die verfügbare Monitorfläche geprüft.
+
+## Abschlusshinweis und Upload in Cut Assistant Next 2.0
+
+Nach dem Lauf bleibt der Batch-Hinweis im Hauptfenster sichtbar. Er nennt die prüfbereiten Ergebnisse, fehlgeschlagene Aufträge, offene Entscheidungen und gegebenenfalls abgebrochene oder nicht gestartete Aufträge. Ein Klick öffnet die Übersicht. **Hinweis ausblenden** bestätigt den Hinweis. Der nächste Lauf ersetzt ihn durch den roten Fortschrittshinweis.
+
+Nach der persönlichen Freigabe kannst du eine in CAN als eigene gespeicherte Cutlist über **Cutlist auf Server hochladen** für den persönlichen Cutlist-Server bestätigen. **Ohne Upload fortfahren** verschiebt diese Entscheidung. Wähle zum Nachholen den freigegebenen Auftrag. Bei einem Uploadfehler bleibt der Film freigegeben und der Upload kann erneut ausgeführt werden. Ein bestätigter Erfolg wird im Benutzerprofil für die bekannte Cutlist-Fassung vermerkt. Fremde Cutlists behalten ihren bestehenden Bewertungsablauf.
+
+Die Zuordnung zum Upload wird beim Einreihen an die geprüfte Cutlist-Fassung gebunden. Speichere für einen Prüfauftrag deine ältere eigene Cutlist einmal mit der aktuellen Fassung in CAN. Eine lokale Datei allein gilt noch nicht als Herkunftsnachweis.
 
 ## Technische Umsetzung
 

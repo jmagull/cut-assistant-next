@@ -8,7 +8,7 @@ using Microsoft.Win32;
 
 namespace CutAssistantNext.App.Dialogs;
 
-public partial class OtrCanSettingsDialog : Window
+public partial class OtrCanSettingsDialog : GeometryWindow
 {
     private readonly OtrCanSettingsViewModel _viewModel;
 

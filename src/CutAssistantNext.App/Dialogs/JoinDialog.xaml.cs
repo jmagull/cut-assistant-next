@@ -11,7 +11,7 @@ using Microsoft.Win32;
 
 namespace CutAssistantNext.App.Dialogs;
 
-public partial class JoinDialog : Window
+public partial class JoinDialog : GeometryWindow
 {
     private readonly string _ffprobe;
     private readonly CancellationTokenSource _cancel = new();

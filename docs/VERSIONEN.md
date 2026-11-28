@@ -1,6 +1,22 @@
 # Versionen und Nachweise
 
-## Cut Assistant Next 1.0.3 Build 54 – stabile Version
+## Cut Assistant Next 2.0 – persönliche Prüffassung
+
+| Bestandteil | Version und Stand |
+| --- | --- |
+| Sichtbare Produktversion | Cut Assistant Next 2.0 |
+| Paket- und Assemblyreihe | 2.0.0 |
+| Technische Dateiversion | 2.0.0.73 |
+| libmpv | 0.41.0, unveränderter geprüfter Vier-DLL-Stack |
+| otr-can | 0.1.7 mit kontrollierter E-AC-3-Verarbeitung |
+| Herkunft | Build 64 mit E-AC-3-Korrektur, Paket 2 / Build 65 mit Script-CAN |
+| Freigabestatus | Lokale Windows-11-Prüffassung |
+
+Die letzte hier als stabil veröffentlichte Ausgabe ist [1.0.3 Build 62](https://github.com/jmagull/cut-assistant-next/releases/tag/v1.0.3-build62). [Release Notes 2.0](RELEASE-NOTES-2.0.md) und [persönliche Abnahme](WINDOWS-11-ABNAHME-2.0.md).
+
+## Historische Versionsstände
+
+### Cut Assistant Next 1.0.3 Build 54 – damals stabile Version
 
 Aktueller gemeinsamer Stand im ursprünglichen Repository **cut-assistant-next**; nach ausdrücklicher persönlicher Freigabe vom **08.11.2026** in `main` übernommen und als stabile [GitHub-Latest-Version](https://github.com/jmagull/cut-assistant-next/releases/tag/v1.0.3-build54) veröffentlicht. Dateiversion **1.0.3.54**, libmpv **0.41.0**, mitgelieferter otr-can **0.1.6-audio-diag.1**. Alte Funktionszweige sind historische Quellen; es gibt eine gemeinsame CAN-Version.
 

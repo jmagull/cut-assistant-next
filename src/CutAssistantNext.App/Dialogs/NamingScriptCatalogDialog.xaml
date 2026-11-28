@@ -1,0 +1,58 @@
+<windows:GeometryWindow x:Class="CutAssistantNext.App.Dialogs.NamingScriptCatalogDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:windows="clr-namespace:CutAssistantNext.App.Dialogs"
+        Title="Script-CAN – Skriptkatalog" Width="860" Height="560" MinWidth="640" MinHeight="420"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False">
+    <Grid Margin="16">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+        <TextBlock x:Name="CatalogWarning" TextWrapping="Wrap" Foreground="DarkRed"/>
+        <Grid Grid.Row="1" Margin="0,8">
+            <Grid.ColumnDefinitions><ColumnDefinition Width="2*"/><ColumnDefinition Width="3*"/></Grid.ColumnDefinitions>
+            <ListBox x:Name="Scripts" SelectionChanged="SelectionChanged" AutomationProperties.Name="Script-CAN – Mitgelieferte und eigene Skripte"
+                     HorizontalContentAlignment="Stretch" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                <ListBox.ItemTemplate>
+                    <DataTemplate><TextBlock Text="{Binding Name}" TextWrapping="Wrap"/></DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+            <ScrollViewer Grid.Column="1" Margin="14,0,0,0" VerticalScrollBarVisibility="Auto">
+                <StackPanel>
+                    <TextBlock x:Name="Description" TextWrapping="Wrap" Margin="0,0,0,12"/>
+                    <TextBlock x:Name="OriginalLabel" Text="Ursprünglicher Aufnahmename" FontWeight="SemiBold"/>
+                    <TextBox x:Name="Original" IsReadOnly="True" TextWrapping="Wrap" Margin="0,4,0,12"/>
+                    <TextBlock Text="Vorschau" FontWeight="SemiBold"/>
+                    <TextBox x:Name="Preview" IsReadOnly="True" TextWrapping="Wrap" Margin="0,4,0,8"
+                             AutomationProperties.Name="Namensvorschau"/>
+                    <TextBlock x:Name="PreviewError" TextWrapping="Wrap" Foreground="DarkRed"/>
+                    <WrapPanel Margin="0,6,0,0">
+                        <Button x:Name="ShowSource" Content="Skript anzeigen" Padding="10,4"
+                                Margin="0,0,8,6" Click="ShowSource_Click"/>
+                        <Button x:Name="CopyExample" Content="Als eigenes Skript bearbeiten …" Padding="10,4"
+                                Margin="0,0,0,6" Click="Duplicate_Click" Visibility="Collapsed"/>
+                    </WrapPanel>
+                    <TextBox x:Name="Source" IsReadOnly="True" TextWrapping="Wrap" FontFamily="Consolas"
+                             AutomationProperties.Name="Skripttext (schreibgeschützt)" Padding="6"
+                             MinHeight="85" MaxHeight="240" VerticalScrollBarVisibility="Auto" Visibility="Collapsed"/>
+                </StackPanel>
+            </ScrollViewer>
+        </Grid>
+        <Expander Grid.Row="2" x:Name="ManagementActions" Header="Script-CAN – Skriptverwaltung" Margin="0,0,0,10">
+            <WrapPanel Margin="0,8,0,0">
+                <Button Content="Neu …" Padding="12,4" Margin="0,0,8,0" Click="New_Click"/>
+                <Button x:Name="Edit" Content="Bearbeiten …" Padding="12,4" Margin="0,0,8,0" Click="Edit_Click"/>
+                <Button x:Name="Duplicate" Content="Duplizieren …" Padding="12,4" Margin="0,0,8,0" Click="Duplicate_Click"/>
+                <Button x:Name="Delete" Content="Löschen …" Padding="12,4" Click="Delete_Click"/>
+            </WrapPanel>
+        </Expander>
+        <StackPanel Grid.Row="3" Orientation="Horizontal" HorizontalAlignment="Right">
+            <Button x:Name="Apply" Content="Übernehmen" IsDefault="True" IsEnabled="False"
+                    Padding="14,6" Margin="0,0,8,0" Click="Apply_Click"/>
+            <Button x:Name="Dismiss" Content="Abbrechen" IsCancel="True" Padding="14,6"/>
+        </StackPanel>
+    </Grid>
+</windows:GeometryWindow>

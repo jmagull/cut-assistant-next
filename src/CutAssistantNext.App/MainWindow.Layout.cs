@@ -13,21 +13,43 @@ public partial class MainWindow
     private double _cutColumnWidth = 460;
     private double _power2MarkerWidth;
     private bool _layoutUpdateQueued;
+    private LayoutMeasurement? _scrollbarFallback;
+
+    private readonly record struct LayoutMeasurement(Size ScrollViewerSize, double ViewportHeight,
+        InterfaceLayout PreferredLayout, double MarkerWidth);
 
     private void InitializeAppearance()
     {
         InitializeCutToolLayout();
+        ApplyCutToolLayout(InterfaceLayout.Standard);
+        _activeLayout = InterfaceLayout.Standard;
         var settings = new AppearanceSettingsStore().Load();
         _preferredLayout = settings.Layout;
         _secondsJump.Configure(settings);
-        MainContentScrollViewer.SizeChanged += (_, _) => ApplyInterfaceLayout();
+        Loaded += (_, _) => QueueInterfaceLayout();
+        StateChanged += (_, _) => QueueInterfaceLayout();
+        DpiChanged += (_, _) =>
+        {
+            _scrollbarFallback = null;
+            QueueInterfaceLayout();
+        };
+        MainContentScrollViewer.SizeChanged += (_, _) => QueueInterfaceLayout();
+        MainContentScrollViewer.ScrollChanged += MainContentViewportChanged;
         Power2ToolStrip.RequiredMarkerWidthChanged += (_, _) =>
         {
+            if (_activeLayout != InterfaceLayout.PowerUser2)
+                return;
             _power2MarkerWidth = Power2ToolStrip.RequiredMarkerWidth;
             QueueInterfaceLayout();
         };
         Power2EditingDock.SizeChanged += (_, _) => QueueInterfaceLayout();
-        ApplyInterfaceLayout();
+    }
+
+    private void MainContentViewportChanged(object sender, ScrollChangedEventArgs e)
+    {
+        if (ReferenceEquals(e.OriginalSource, MainContentScrollViewer) &&
+            (e.ViewportWidthChange != 0 || e.ViewportHeightChange != 0))
+            QueueInterfaceLayout();
     }
 
     private void QueueInterfaceLayout()
@@ -47,14 +69,18 @@ public partial class MainWindow
         if (dialog.ShowDialog() != true) return;
         _preferredLayout = dialog.Selection.Layout;
         _secondsJump.Configure(dialog.Selection);
-        ApplyInterfaceLayout();
+        _scrollbarFallback = null;
+        QueueInterfaceLayout();
     }
 
     internal void ApplyInterfaceLayout()
     {
         // Resizing keeps the HwndHost in the same visual tree and preserves its HWND.
-        var availableWidth = _preferredLayout == InterfaceLayout.PowerUser2 && MainContentScrollViewer.ViewportWidth > 0
-            ? MainContentScrollViewer.ViewportWidth : MainContentScrollViewer.ActualWidth;
+        var availableWidth = MainContentScrollViewer.ViewportWidth;
+        var height = MainContentScrollViewer.ViewportHeight;
+        if (!double.IsFinite(availableWidth) || availableWidth <= 0 || !double.IsFinite(height) || height <= 0)
+            return;
+
         var power = _preferredLayout != InterfaceLayout.Standard && availableWidth >= 1100;
         var cutWidth = _activeLayout is InterfaceLayout.PowerUser or InterfaceLayout.PowerUser2
             ? CutColumn.Width.Value : _cutColumnWidth;
@@ -62,9 +88,27 @@ public partial class MainWindow
         if (_preferredLayout == InterfaceLayout.PowerUser2 && power &&
             _power2MarkerWidth > availableWidth - cutWidth - 8 - PlayerSection.Padding.Left - PlayerSection.Padding.Right)
             power = false;
+        var measurement = new LayoutMeasurement(MainContentScrollViewer.RenderSize, height,
+            _preferredLayout, _power2MarkerWidth);
+        if (_scrollbarFallback != measurement || MainContentScrollViewer.VerticalScrollBarVisibility != ScrollBarVisibility.Auto)
+            _scrollbarFallback = null;
+        if (MainContentScrollViewer.VerticalScrollBarVisibility == ScrollBarVisibility.Auto)
+        {
+            // A Standard viewport widened by removing the scrollbar cannot make the same
+            // Power-User attempt fit if its own scrollbar already made it too narrow.
+            if (!power && _activeLayout == _preferredLayout && _preferredLayout != InterfaceLayout.Standard &&
+                MainContentScrollViewer.ComputedVerticalScrollBarVisibility == Visibility.Visible)
+                _scrollbarFallback = measurement;
+            else if (_scrollbarFallback == measurement &&
+                     MainContentScrollViewer.ComputedVerticalScrollBarVisibility != Visibility.Visible)
+                power = false;
+        }
+
         var effective = power ? _preferredLayout : InterfaceLayout.Standard;
-        MainLayoutGrid.Tag = _preferredLayout != InterfaceLayout.Standard && !power
+        var title = _preferredLayout != InterfaceLayout.Standard && !power
             ? "Player · Für die gewünschte Power-User-Anordnung das Fenster verbreitern" : "Player";
+        if (!Equals(MainLayoutGrid.Tag, title))
+            MainLayoutGrid.Tag = title;
         if (_activeLayout != effective)
         {
             if (_activeLayout is InterfaceLayout.PowerUser or InterfaceLayout.PowerUser2 && CutColumn.ActualWidth > 0)
@@ -90,13 +134,18 @@ public partial class MainWindow
         if (power)
         {
             // A previously widened cut column must still fit after resizing the window.
-            CutColumn.Width = new GridLength(Math.Clamp(CutColumn.Width.Value, 430,
+            var clampedWidth = new GridLength(Math.Clamp(CutColumn.Width.Value, 430,
                 Math.Max(430, availableWidth - 618)));
-            PlayerColumn.Width = new GridLength(1, GridUnitType.Star);
+            if (CutColumn.Width != clampedWidth)
+                CutColumn.Width = clampedWidth;
+            var playerWidth = new GridLength(1, GridUnitType.Star);
+            if (PlayerColumn.Width != playerWidth)
+                PlayerColumn.Width = playerWidth;
         }
-        var height = MainContentScrollViewer.ViewportHeight;
         var minimumHeight = effective == InterfaceLayout.PowerUser2 ? 560 : 840;
-        MainLayoutGrid.Height = power && double.IsFinite(height) ? Math.Max(minimumHeight, height) : double.NaN;
+        var layoutHeight = power ? Math.Max(minimumHeight, height) : double.NaN;
+        if (!MainLayoutGrid.Height.Equals(layoutHeight))
+            MainLayoutGrid.Height = layoutHeight;
         UpdateCutToolContentHeight();
     }
 }

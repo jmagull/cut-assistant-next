@@ -117,10 +117,12 @@ internal sealed class OtrCanCutService : ICutEngine
             Report(CutProgressKind.Output, "Verwendeter otr-can-Motor: " + _tools.Engine);
             try
             {
-                await _runner.RunAsync(_tools.Engine,
-                    ["-vv", "cut-can", "--input", request.SourceFilePath, "--output", pending,
-                        "--index", index, "--temp-dir", work, "--cutlist", cutlist,
-                        "--ffmpeg", _tools.Ffmpeg, "--ffprobe", _tools.Ffprobe],
+                List<string> arguments = ["-vv", "cut-can", "--input", request.SourceFilePath, "--output", pending,
+                    "--index", index, "--temp-dir", work, "--cutlist", cutlist,
+                    "--ffmpeg", _tools.Ffmpeg, "--ffprobe", _tools.Ffprobe];
+                if (request.AllowEac3Reencode)
+                    arguments.Add("--allow-eac3-reencode");
+                await _runner.RunAsync(_tools.Engine, arguments,
                     new OtrCanProgressReporter(progress, request.KeepSegments.Count, indexing: false), token).ConfigureAwait(false);
             }
             catch (InvalidOperationException error) when (

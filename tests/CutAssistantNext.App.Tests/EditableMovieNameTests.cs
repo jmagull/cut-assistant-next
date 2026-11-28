@@ -113,7 +113,7 @@ public sealed class EditableMovieNameTests
     [Theory]
     [InlineData("%Name%")]
     [InlineData("%OriginalName%")]
-    public void OutputChoiceSurvivesBothMotorDirectionsAndCutlistEditing(string template)
+    public void LastConfirmedNameSurvivesBothMotorDirectionsAndCutlistEditing(string template)
     {
         var state = new CutNamingState(template, Context).UseSuggestedMovieName("Cutlist-Titel", true);
         var first = new CutOutputViewModel(state) { OutputMovieName = "Eigene Schnittausgabe.mp4" };
@@ -121,10 +121,12 @@ public sealed class EditableMovieNameTests
         second.Name = "Neue Metadaten";
         Assert.Equal("Eigene Schnittausgabe.mp4", second.OutputMovieName);
         var cutlist = new CutlistGenerationViewModel(new(), second.CreateNamingState());
-        cutlist.SuggestedMovieName = "Separater Cutlist-Titel";
+        Assert.Equal("Eigene Schnittausgabe", cutlist.SuggestedMovieName);
+        cutlist.SuggestedMovieName = "Bestätigter Cutlist-Titel";
         var third = new CutOutputViewModel(cutlist.CreateNamingState());
-        Assert.Equal("Eigene Schnittausgabe.mp4", third.OutputMovieName);
-        Assert.Equal("Separater Cutlist-Titel", third.SuggestedMovieName);
+        Assert.Equal("Bestätigter Cutlist-Titel", third.OutputMovieName);
+        Assert.Equal("Bestätigter Cutlist-Titel", third.SuggestedMovieName);
+        Assert.Equal("Neue Metadaten", third.Name);
         third.GenerateSuggestedMovieName();
         Assert.Equal(third.SuggestedMovieName, third.OutputMovieName);
         Assert.False(third.CreateNamingState().PreserveSuggestedMovieName);

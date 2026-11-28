@@ -8,7 +8,7 @@ internal sealed record CutlistImportDocument(CutlistDocument Document, string? L
 
 internal static class CutlistSelectionReader
 {
-    internal static async Task<CutlistImportDocument> ReadAsync(CutlistResultRow row,
+    internal static async Task<CutlistImportDocument> ReadAsync(CutlistResultRow row, string currentFilePath,
         Func<string, string, CancellationToken, Task<byte[]>> download,
         CancellationToken cancellationToken = default)
     {
@@ -33,8 +33,21 @@ internal static class CutlistSelectionReader
             throw new IOException("Die lokale Cutlist wurde seit der Suche geändert oder ist nicht mehr lesbar. Bitte erneut suchen.");
         }
         if (row.Server is null || row.ServerUrl is null) throw new InvalidOperationException("Die Herkunft der Cutlist fehlt.");
+        var offered = CutlistRecordingIdentity.CutlistSourceName(row.CutlistFileName);
+        var expected = row.IsAlternativeQuality ? CutlistRecordingMatch.AlternativeQuality : CutlistRecordingMatch.Exact;
+        if (CutlistRecordingIdentity.Compare(currentFilePath, offered) != expected)
+            throw new InvalidDataException("Der Server-Treffer lässt sich der geladenen Aufnahme nicht eindeutig zuordnen.");
+
         var serverBytes = await download(row.ServerUrl, row.Server.Id, cancellationToken);
         var document = await Task.Run(() => CutlistFileReader.ReadBytes(serverBytes), cancellationToken);
+        var original = document.General.ApplyToFile;
+        var documentMatch = CutlistRecordingIdentity.Compare(offered, original);
+        var mediaMatch = CutlistRecordingIdentity.Compare(currentFilePath, original);
+        if (documentMatch == CutlistRecordingMatch.Unclear || mediaMatch == CutlistRecordingMatch.Unclear)
+            throw new InvalidDataException("Die Herkunft der heruntergeladenen Cutlist ist ungeklärt (ApplyToFile fehlt oder ist ungültig).");
+        if (documentMatch != CutlistRecordingMatch.Exact || mediaMatch != expected)
+            throw new InvalidDataException("Die heruntergeladene Cutlist nennt einen anderen Originaldateinamen als der Server-Treffer oder passt nicht zur geladenen Aufnahme.");
+
         return new CutlistImportDocument(document, null, CutlistRatingSource.Create(
             row.ServerUrl, row.Server.Id, row.Server.Author, row.Server.CutlistFileName));
     }

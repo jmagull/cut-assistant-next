@@ -19,9 +19,16 @@ internal sealed class AacGapRepairService : IAacGapRepair
     private readonly ICutToolRunner runner;
     private readonly IToolProbeRunner probe;
     private readonly Func<string, CancellationToken, Task<MediaAnalysisResult>> analyze;
+    private readonly bool captureConsentEvidence;
     internal AacGapRepairService(OtrCanToolPaths tools, ICutToolRunner? runner = null, IToolProbeRunner? probe = null,
-     Func<string, CancellationToken, Task<MediaAnalysisResult>>? analyze = null)
-    { this.tools = tools; this.runner = runner ?? new CutToolRunner(); this.probe = probe ?? new ToolProbeRunner(); this.analyze = analyze ?? new FfprobeRunner(tools.Ffprobe).RunAsync; }
+     Func<string, CancellationToken, Task<MediaAnalysisResult>>? analyze = null, bool captureConsentEvidence = false)
+    {
+        this.tools = tools;
+        this.runner = runner ?? new CutToolRunner();
+        this.probe = probe ?? new ToolProbeRunner();
+        this.analyze = analyze ?? new FfprobeRunner(tools.Ffprobe).RunAsync;
+        this.captureConsentEvidence = captureConsentEvidence;
+    }
     internal sealed record Identity(string Path, long Bytes, string Sha256);
     internal static long SampleTick(TimeSpan time)
     {
@@ -120,6 +127,10 @@ internal sealed class AacGapRepairService : IAacGapRepair
             var planIdentity = await IdentifyAsync(planPath, token).ConfigureAwait(false);
             progress?.Report(new(CutProgressKind.Output, $"Prüfbarer Reparaturplan: {planPath}; SHA-256 {hash}; {gaps} Quelllücken, {missing} Samplevektoren. Noch keine Reparatur gestartet."));
             var description = $"Tonspur: AAC-LC, Stereo, 48 kHz\nBetroffene Stellen: {gaps}\nFehlende Samples: {missing}\nFehlende Audiodauer: {(decimal)missing / 48:0.00} ms\nReparatur: Für diese Fehlerklasse experimentell verfügbar.";
+            // Exclude temporary paths and indices, which change when a batch retry re-assesses the source.
+            var evidence = captureConsentEvidence
+                ? await CreateConsentEvidenceAsync(sourceIdentity, engineIdentity, keeps, body, token).ConfigureAwait(false)
+                : null;
             return new(description, async (approvedRequest, updates, cancel) =>
             {
                 if (!ReferenceEquals(request, approvedRequest)) throw new InvalidOperationException("Der Schnittauftrag hat sich seit der Bestätigung verändert.");
@@ -170,7 +181,7 @@ internal sealed class AacGapRepairService : IAacGapRepair
                     try { if (File.Exists(pending)) File.Delete(pending); }
                     catch (Exception e) when (e is IOException or UnauthorizedAccessException) { updates?.Report(new(CutProgressKind.Output, "Temporäre Reparaturausgabe konnte nicht entfernt werden: " + e.Message)); }
                 }
-            }, () => { CleanSafely(); return ValueTask.CompletedTask; });
+            }, () => { CleanSafely(); return ValueTask.CompletedTask; }, evidence);
         }
         catch (OperationCanceledException) { CleanSafely(); throw; }
         catch (Exception error) when (error is IOException or InvalidDataException or UnauthorizedAccessException or InvalidOperationException or ArgumentException or KeyNotFoundException or FormatException or JsonException or OverflowException or System.ComponentModel.Win32Exception or TimeoutException)
@@ -180,6 +191,18 @@ internal sealed class AacGapRepairService : IAacGapRepair
             return new(Explain(error));
         }
     }
+    private async Task<string?> CreateConsentEvidenceAsync(Identity source, Identity engine, object keeps,
+        JsonElement plan, CancellationToken token)
+    {
+        if (!plan.TryGetProperty("probe", out var ffprobe) || !plan.TryGetProperty("encoder", out var ffmpeg) ||
+            !plan.TryGetProperty("stream", out var stream) || !plan.TryGetProperty("insertions", out var insertions))
+            return null;
+
+        var indexer = await IdentifyAsync(tools.Indexer, token).ConfigureAwait(false);
+        var stable = new { source, engine, indexer, ffprobe, ffmpeg, stream, keeps, insertions };
+        return Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(stable, Json)));
+    }
+
     private static string Explain(Exception error)
     {
         if (error is InvalidDataException or IOException && !error.Message.Contains("[aac-gap", StringComparison.Ordinal)) return error.Message;

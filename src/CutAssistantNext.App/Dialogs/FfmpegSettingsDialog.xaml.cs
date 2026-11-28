@@ -4,7 +4,7 @@ using Microsoft.Win32;
 
 namespace CutAssistantNext.App.Dialogs;
 
-public partial class FfmpegSettingsDialog : Window
+public partial class FfmpegSettingsDialog : GeometryWindow
 {
     internal FfmpegSettingsDialog(
         FfmpegSettingsViewModel viewModel)

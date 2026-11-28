@@ -5,7 +5,7 @@ using CutAssistantNext.Core;
 
 namespace CutAssistantNext.App.Settings;
 
-internal sealed class WindowSettings
+internal sealed record WindowSettings
 {
     public double Width { get; init; }
 
@@ -16,8 +16,13 @@ internal sealed class WindowSettings
     public double? Top { get; init; }
 
     public double? DpiScale { get; init; }
+    public int? GeometryVersion { get; init; }
+    public string? MonitorName { get; init; }
+    public double? WorkAreaLeft { get; init; }
+    public double? WorkAreaTop { get; init; }
 
     public bool IsMaximized { get; init; }
+    public double? ScriptExpressionFraction { get; init; }
 
     public double? Volume { get; init; }
 
@@ -36,6 +41,7 @@ internal sealed class WindowSettingsStore
         new(encoderShouldEmitUTF8Identifier: false);
 
     private readonly string _settingsFilePath;
+    internal static string? TestDirectory { get; set; }
 
     public WindowSettingsStore()
         : this(GetDefaultSettingsFilePath())
@@ -56,17 +62,10 @@ internal sealed class WindowSettingsStore
     {
         try
         {
-            if (!File.Exists(_settingsFilePath))
-            {
-                return null;
-            }
-
-            var json = File.ReadAllText(
-                _settingsFilePath,
-                Utf8WithoutBom);
-
-            return JsonSerializer.Deserialize<WindowSettings>(
-                json);
+            using var stream = new FileStream(_settingsFilePath, FileMode.Open, FileAccess.Read,
+                FileShare.Read | FileShare.Delete);
+            using var reader = new StreamReader(stream, Utf8WithoutBom);
+            return JsonSerializer.Deserialize<WindowSettings>(reader.ReadToEnd());
         }
         catch
         {
@@ -81,6 +80,7 @@ internal sealed class WindowSettingsStore
     {
         ArgumentNullException.ThrowIfNull(settings);
 
+        var temporaryPath = _settingsFilePath + "." + Guid.NewGuid().ToString("N") + ".tmp";
         try
         {
             var directoryPath =
@@ -99,9 +99,10 @@ internal sealed class WindowSettingsStore
                 });
 
             File.WriteAllText(
-                _settingsFilePath,
+                temporaryPath,
                 json,
                 Utf8WithoutBom);
+            File.Move(temporaryPath, _settingsFilePath, overwrite: true);
 
             return true;
         }
@@ -111,11 +112,17 @@ internal sealed class WindowSettingsStore
             // nicht beeinträchtigen.
             return false;
         }
+        finally
+        {
+            try { File.Delete(temporaryPath); }
+            catch (IOException) { }
+            catch (UnauthorizedAccessException) { }
+        }
     }
 
     internal static string GetDefaultSettingsFilePath()
     {
-        return Path.Combine(
+        return TestDirectory is { } directory ? Path.Combine(directory, SettingsFileName) : Path.Combine(
             Environment.GetFolderPath(
                 Environment.SpecialFolder.LocalApplicationData),
             ApplicationInfo.ProductName,

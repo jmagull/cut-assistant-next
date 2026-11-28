@@ -3,7 +3,7 @@ using CutAssistantNext.App.ViewModels;
 
 namespace CutAssistantNext.App.Dialogs;
 
-public partial class VideoInformationDialog : Window
+public partial class VideoInformationDialog : GeometryWindow
 {
     internal VideoInformationDialog(
         MainWindowViewModel viewModel)

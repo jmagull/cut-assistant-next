@@ -1,0 +1,89 @@
+<windows:GeometryWindow x:Class="CutAssistantNext.App.Dialogs.NamingScriptEditorDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:windows="clr-namespace:CutAssistantNext.App.Dialogs"
+        Title="Script-CAN – Namensskript bearbeiten" Width="970" Height="670" MinWidth="590" MinHeight="390"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False">
+    <Grid Margin="16">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+        <ScrollViewer x:Name="EditorViewport" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <Grid Height="{Binding ViewportHeight, ElementName=EditorViewport}" MinHeight="390">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
+        <StackPanel Margin="0,0,4,0">
+            <Label Content="Skriptname" Target="{Binding ElementName=ScriptName}" Padding="0,0,0,4"/>
+            <TextBox x:Name="ScriptName"/>
+            <Label Content="Beschreibung" Target="{Binding ElementName=Description}" Padding="0,8,0,4"/>
+            <TextBox x:Name="Description"/>
+        </StackPanel>
+        <Grid Grid.Row="1" Margin="0,12,4,10">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="3*"/>
+                <ColumnDefinition Width="2*"/>
+            </Grid.ColumnDefinitions>
+            <Grid Margin="0,0,16,0">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition x:Name="ExpressionRow" Height="2*" MinHeight="68"/>
+                    <RowDefinition Height="8"/>
+                    <RowDefinition x:Name="HelpRow" Height="3*" MinHeight="76"/>
+                </Grid.RowDefinitions>
+                <StackPanel Margin="0,0,0,8">
+                    <Label Content="Mitgelieferte Vorlage" Target="{Binding ElementName=ScriptTemplate}" Padding="0,0,0,4"/>
+                    <DockPanel>
+                        <Button DockPanel.Dock="Right" x:Name="LoadTemplate" Content="Vorlage laden" Padding="8,4"
+                                Margin="8,0,0,0" IsEnabled="False" Click="LoadTemplate_Click"
+                                ToolTip="Ersetzt den Skriptausdruck im Editor durch den vollständigen Beispieltext."/>
+                        <ComboBox x:Name="ScriptTemplate" DisplayMemberPath="Name" SelectionChanged="ScriptTemplate_SelectionChanged"/>
+                    </DockPanel>
+                </StackPanel>
+                <Label Grid.Row="1" Content="Skriptausdruck" Target="{Binding ElementName=Expression}" Padding="0,0,0,4"/>
+                <TextBox Grid.Row="2" x:Name="Expression" AcceptsReturn="True" VerticalScrollBarVisibility="Auto"
+                         TextWrapping="Wrap" FontFamily="Consolas" Padding="6" MinHeight="68"
+                         TextChanged="Expression_TextChanged"/>
+                <GridSplitter Grid.Row="3" Height="8" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
+                              ResizeDirection="Rows" ResizeBehavior="PreviousAndNext" ShowsPreview="True"
+                              Background="{DynamicResource {x:Static SystemColors.ControlDarkBrushKey}}"
+                              AutomationProperties.Name="Aufteilung zwischen Skriptausdruck und Sprachhilfe"/>
+                <GroupBox Grid.Row="4" Header="Sprachhilfe mit Beispielen">
+                    <ScrollViewer x:Name="LanguageHelp" VerticalScrollBarVisibility="Auto">
+                        <TextBlock TextWrapping="Wrap" Padding="6">
+                            <Run FontWeight="SemiBold" Text="Name"/><Run Text=" gibt den eingetragenen Titel zurück."/><LineBreak/>
+                            <Run FontWeight="SemiBold" Text="pad2(Season)"/><Run Text=" macht aus Staffel 2 den Text 02."/><LineBreak/>
+                            <Run FontWeight="SemiBold" Text="join(&quot; - &quot;, Series, EpisodeTitle)"/><Run Text=" verbindet Serie und Folgentitel. Fehlt der Folgentitel, entfällt der Bindestrich."/><LineBreak/>
+                            <Run FontWeight="SemiBold" Text="coalesce(Series, Name)"/><Run Text=" nimmt den Serientitel, falls vorhanden, sonst den Titel."/><LineBreak/>
+                            <Run FontWeight="SemiBold" Text="ifPresent(ReleaseYear, &quot; (&quot; + ReleaseYear + &quot;)&quot;, &quot;&quot;)"/><Run Text=" ergänzt das Jahr in Klammern, wenn es bekannt ist."/><LineBreak/>
+                            <Run FontWeight="SemiBold" Text="date(&quot;dd.MM.yyyy&quot;)"/><Run Text=" zeigt das Ausstrahlungsdatum als 03.11.2026."/><LineBreak/>
+                            <Run FontWeight="SemiBold" Text="replace(OriginalName, &quot;_&quot;, &quot; &quot;)"/><Run Text=" ersetzt Unterstriche durch Leerzeichen."/>
+                        </TextBlock>
+                    </ScrollViewer>
+                </GroupBox>
+            </Grid>
+            <ScrollViewer Grid.Column="1" VerticalScrollBarVisibility="Auto">
+                <StackPanel>
+                    <Label Content="Testdaten" Target="{Binding ElementName=Sample}" Padding="0,0,0,4"/>
+                    <ComboBox x:Name="Sample" DisplayMemberPath="Label" SelectionChanged="Sample_SelectionChanged"/>
+                    <TextBox x:Name="SampleValues" IsReadOnly="True" TextWrapping="Wrap" Margin="0,6,0,10" Padding="6"
+                             AutomationProperties.Name="Verwendete Testdaten"/>
+                    <Button x:Name="TestScript" Content="Skript testen" Padding="12,4" HorizontalAlignment="Left" Click="Test_Click"/>
+                    <Label Content="Ergebnisvorschau" Target="{Binding ElementName=Result}" Padding="0,8,0,4"/>
+                    <TextBox x:Name="Result" IsReadOnly="True" TextWrapping="Wrap" Padding="6"
+                             AutomationProperties.Name="Testergebnis"/>
+                    <TextBlock x:Name="ErrorText" Foreground="DarkRed" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                </StackPanel>
+            </ScrollViewer>
+        </Grid>
+        </Grid>
+        </ScrollViewer>
+        <StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,8,0,0">
+            <Button x:Name="SaveScript" Content="Speichern" Padding="14,6" Margin="0,0,8,0" Click="Save_Click"/>
+            <Button x:Name="CancelScript" Content="Abbrechen" IsCancel="True" Padding="14,6"/>
+        </StackPanel>
+    </Grid>
+</windows:GeometryWindow>

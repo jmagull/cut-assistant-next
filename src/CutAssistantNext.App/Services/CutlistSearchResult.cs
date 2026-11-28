@@ -61,12 +61,12 @@ internal sealed class CutlistSearchResult
             }
 
             var quality =
-                CutlistFileName.Contains(
-                    ".HQ.",
+                CutlistFileName.EndsWith(
+                    $".HQ.{container}.cutlist",
                     StringComparison.OrdinalIgnoreCase)
                     ? " HQ"
-                    : CutlistFileName.Contains(
-                        ".HD.",
+                    : CutlistFileName.EndsWith(
+                        $".HD.{container}.cutlist",
                         StringComparison.OrdinalIgnoreCase)
                         ? " HD"
                         : string.Empty;

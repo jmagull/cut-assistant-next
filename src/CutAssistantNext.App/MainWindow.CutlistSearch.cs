@@ -66,7 +66,8 @@ public partial class MainWindow
                 return;
 
             // The selected document is re-read or downloaded without touching any local cutlist for writing.
-            var imported = await CutlistSelectionReader.ReadAsync(selected, client.DownloadBytesAsync, _mediaInputCancellation.Token);
+            var imported = await CutlistSelectionReader.ReadAsync(selected, context.FilePath, client.DownloadBytesAsync,
+                _mediaInputCancellation.Token);
             if (IsCurrentCutlistContext(context))
                 await LoadCutlistDocument(imported.Document, duration, imported.LocalFilePath, imported.ServerSource);
         }
@@ -91,29 +92,8 @@ public partial class MainWindow
             if (string.IsNullOrWhiteSpace(settings?.PersonalServerUrl)) return new([], "Nicht eingerichtet");
             if (!CutlistServerSettingsValidator.TryValidatePersonalServerUrl(settings.PersonalServerUrl, out _))
                 return new([], "Serveradresse in den Einstellungen ungültig.", true);
-            var url = settings.PersonalServerUrl;
-            var fileName = Path.GetFileName(context.FilePath);
-            var results = await client.SearchAsync(url, fileName, token);
-            var rows = results.Select(result => CutlistResultRow.FromServer(result, url)).ToList();
-            if (!settings.IncludeOtherQualities) return new(rows, $"{rows.Count} Treffer");
-
-            var ids = results.Select(result => result.Id).ToHashSet(StringComparer.Ordinal);
-            var searches = CutlistQualityAlternatives.GetQueries(fileName).Select(async query =>
-            {
-                try { return (query, Results: await client.SearchAsync(url, query.FileName, token), Failed: false); }
-                catch (Exception error) when (!token.IsCancellationRequested &&
-                    error is HttpRequestException or OperationCanceledException or System.Xml.XmlException)
-                { return (query, Results: (IReadOnlyList<CutlistSearchResult>)[], Failed: true); }
-            });
-            var alternatives = await Task.WhenAll(searches);
-            foreach (var (query, found, _) in alternatives)
-                foreach (var result in found)
-                    if (CutlistQualityAlternatives.Matches(result, query.FileName) && ids.Add(result.Id))
-                        rows.Add(CutlistResultRow.FromServer(result, url, query.Quality));
-
-            bool partial = alternatives.Any(item => item.Failed);
-            return new(rows, $"{rows.Count} Treffer ({rows.Count - results.Count} alternativ)" +
-                (partial ? " · Alternative Suche unvollständig" : ""), partial);
+            return await CutlistServerSearch.SearchAsync(client, settings.PersonalServerUrl,
+                Path.GetFileName(context.FilePath), settings.IncludeOtherQualities, token);
         }
 
         Task<CutlistSourceResult> SearchLocalAsync(CancellationToken token) => Task.Run(async () =>

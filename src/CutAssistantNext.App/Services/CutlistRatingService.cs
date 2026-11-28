@@ -78,11 +78,21 @@ internal sealed class CutlistRatingWorkflow(ICutlistRatingStore store)
     {
         var current = Current;
         if (current is null || current.Source.Key == next?.Key) return true;
-        if (await Task.Run(() => store.Get(current.Source.Key)) is not null) return true;
-        return (await ask(current)) switch
+        return await CompleteAsync(current, ask, rate);
+    }
+
+    internal Task<bool> IsPendingAsync(UsedCutlistRatingContext context) =>
+        Task.Run(() => store.Get(context.Source.Key) is null);
+
+    internal async Task<bool> CompleteAsync(UsedCutlistRatingContext context,
+        Func<UsedCutlistRatingContext, Task<CutlistRatingDecision>> ask,
+        Func<UsedCutlistRatingContext, Task<bool>> rate)
+    {
+        if (!await IsPendingAsync(context)) return true;
+        return (await ask(context)) switch
         {
             CutlistRatingDecision.Skip => true,
-            CutlistRatingDecision.Rate => await rate(current),
+            CutlistRatingDecision.Rate => await rate(context),
             _ => false
         };
     }

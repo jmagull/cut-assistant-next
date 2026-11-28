@@ -32,7 +32,7 @@ public sealed class CutlistResumeAndSelectionTests : IDisposable
         var before = await File.ReadAllBytesAsync(path);
         var results = await new LocalCutlistDiscoveryService().SearchAsync(LocalCutlistDiscoveryTests.Context(movie), _root);
         var row = Assert.Single(results.Rows);
-        var imported = await CutlistSelectionReader.ReadAsync(row, NoDownload);
+        var imported = await CutlistSelectionReader.ReadAsync(row, path[..^8], NoDownload);
         Assert.Equal(path, imported.LocalFilePath);
         var resumed = new CutPlanViewModel();
         resumed.LoadCutPlan(CutlistCutPlanBuilder.Build(imported.Document, TimeSpan.FromSeconds(100)));
@@ -73,7 +73,7 @@ public sealed class CutlistResumeAndSelectionTests : IDisposable
         var row = Assert.Single((await new LocalCutlistDiscoveryService().SearchAsync(
             LocalCutlistDiscoveryTests.Context(path[..^8]), _root)).Rows);
         await File.WriteAllBytesAsync(path, LocalCutlistDiscoveryTests.Bytes("andere Fassung"));
-        await Assert.ThrowsAsync<IOException>(() => CutlistSelectionReader.ReadAsync(row, NoDownload));
+        await Assert.ThrowsAsync<IOException>(() => CutlistSelectionReader.ReadAsync(row, path[..^8], NoDownload));
         Assert.Equal(LocalCutlistDiscoveryTests.Bytes("andere Fassung"), await File.ReadAllBytesAsync(path));
     }
 
@@ -83,8 +83,8 @@ public sealed class CutlistResumeAndSelectionTests : IDisposable
         var path = Path.Combine(_root, "Aufnahme.HQ.mp4.cutlist");
         await File.WriteAllBytesAsync(path, LocalCutlistDiscoveryTests.Bytes("eigene Arbeit"));
         var before = await File.ReadAllBytesAsync(path);
-        var server = CutlistResultRow.FromServer(new CutlistSearchResult { Id = "321", Author = "Serverautor" }, "https://example.invalid/");
-        var imported = await CutlistSelectionReader.ReadAsync(server, (url, id, _) =>
+        var server = CutlistResultRow.FromServer(new CutlistSearchResult { Id = "321", Author = "Serverautor", CutlistFileName = Path.GetFileName(path) }, "https://example.invalid/");
+        var imported = await CutlistSelectionReader.ReadAsync(server, path[..^8], (url, id, _) =>
         {
             Assert.Equal("321", id);
             Assert.Equal("https://example.invalid/", url);

@@ -30,7 +30,7 @@ internal sealed class FfmpegToolChecker
         results is [{ IsAvailable: true, BuildIdentity: { } first }, { IsAvailable: true, BuildIdentity: { } second }] &&
         string.Equals(first, second, StringComparison.OrdinalIgnoreCase);
 
-    private async Task<FfmpegToolCheckResult> CheckOneAsync(
+    internal async Task<FfmpegToolCheckResult> CheckOneAsync(
         BundledToolKind kind, string configuredPath, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();

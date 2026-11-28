@@ -5,7 +5,7 @@ using CutAssistantNext.App.ViewModels;
 
 namespace CutAssistantNext.App.Dialogs;
 
-internal partial class AppearanceSettingsDialog : Window
+internal partial class AppearanceSettingsDialog : GeometryWindow
 {
     private readonly AppearanceSettingsStore _store;
     internal AppearanceSettings Selection { get; private set; }

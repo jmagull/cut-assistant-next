@@ -3,7 +3,7 @@ using System.Windows.Navigation;
 
 namespace CutAssistantNext.App.Dialogs;
 
-public partial class CreditsDialog : Window
+public partial class CreditsDialog : GeometryWindow
 {
     private readonly Action<string> _openLink;
 

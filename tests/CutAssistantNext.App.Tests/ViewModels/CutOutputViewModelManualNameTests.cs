@@ -23,7 +23,7 @@ public sealed class CutOutputViewModelManualNameTests
     [InlineData("Ghosts - 4x01 - Patience")]
     [InlineData("Ghostbusters")]
     [InlineData("Ghosts [22.09.2026]")]
-    public void ManualNameIsPreservedAcrossUpperFieldChangesAndNotSavedToCutlistState(string manualName)
+    public void ManualNameIsPreservedAcrossUpperFieldChangesAndSharedWhenConfirmed(string manualName)
     {
         var context = Context();
         var state = new CutNamingState(Template, context);
@@ -38,11 +38,14 @@ public sealed class CutOutputViewModelManualNameTests
 
         Assert.Equal(manualName, model.OutputMovieName);
         Assert.Equal(originalSuggestion, model.SuggestedMovieName);
-        Assert.Equal(originalSuggestion, model.CreateNamingState().SuggestedMovieName);
+        var confirmed = model.CreateNamingState();
+        Assert.Equal(manualName, confirmed.SuggestedMovieName);
+        Assert.Equal(manualName, confirmed.OutputMovieName);
         Assert.Equal(Template, state.NameTemplate);
         Assert.Same(context, state.NameContext);
-        Assert.Equal("19", model.CreateNamingState().NameContext.Day);
-        Assert.Equal("Ghosts_original.HQ.mp4", model.CreateNamingState().NameContext.OriginalName);
+        Assert.Equal("Anderer Titel", confirmed.NameContext.Name);
+        Assert.Equal("19", confirmed.NameContext.Day);
+        Assert.Equal("Ghosts_original.HQ.mp4", confirmed.NameContext.OriginalName);
     }
 
     [Fact]

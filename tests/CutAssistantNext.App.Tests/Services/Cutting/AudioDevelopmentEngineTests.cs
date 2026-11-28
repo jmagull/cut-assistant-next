@@ -79,7 +79,8 @@ public sealed class AudioDevelopmentEngineTests
     public void ApplicationHasOnlyTheRegularProductName()
     {
         Assert.True(string.IsNullOrEmpty(ApplicationVersion.CandidateName));
-        Assert.StartsWith("Cut Assistant Next · 1.0.3 · Build ", ApplicationVersion.DisplayName);
+        Assert.Equal("Cut Assistant Next · 2.0", ApplicationVersion.DisplayName);
+        Assert.Equal("2.0.0", ApplicationVersion.NumericVersion);
         Assert.DoesNotContain("Entwicklung", ApplicationVersion.DisplayName);
         var metadata = System.Diagnostics.FileVersionInfo.GetVersionInfo(typeof(ApplicationVersion).Assembly.Location);
         Assert.Equal("Cut Assistant Next", metadata.ProductName);

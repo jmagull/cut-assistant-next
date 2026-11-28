@@ -18,7 +18,7 @@ internal sealed class ConfiguredCutEngineFactory
         Func<AacEmergencyOffer, CancellationToken, Task<AacEmergencyChoice?>>? confirmAudioFallback = null,
         Func<OtrCanAudioFailureException, CancellationToken, Task<bool>>? confirmMp4BoxFallback = null,
         Func<AudioRecoveryOffer, CancellationToken, Task<AudioRecoveryChoice>>? chooseAudioRecovery = null,
-        FfmpegSettings? ffmpegSettings = null)
+        FfmpegSettings? ffmpegSettings = null, bool captureBatchEvidence = false)
     {
         ArgumentNullException.ThrowIfNull(mp4BoxFactory);
         _mp4BoxFactory = mp4BoxFactory;
@@ -27,9 +27,11 @@ internal sealed class ConfiguredCutEngineFactory
         _ffmpegSettings = ffmpegSettings;
         _confirmMp4BoxFallback = confirmMp4BoxFallback;
         _chooseAudioRecovery = chooseAudioRecovery;
+        _captureBatchEvidence = captureBatchEvidence;
     }
 
     private readonly FfmpegSettings? _ffmpegSettings;
+    private readonly bool _captureBatchEvidence;
 
     public ICutEngine Create(IProgress<CutProgressUpdate>? progress = null) =>
         _mp4BoxFactory.Create(progress);
@@ -48,7 +50,7 @@ internal sealed class ConfiguredCutEngineFactory
         if (_confirmMp4BoxFallback is null && _chooseAudioRecovery is null) return normal;
         async Task<ICutEngine> Alternative(IProgress<CutProgressUpdate>? reporter, CancellationToken token)
         {
-            var alternative = await _mp4BoxFactory.CreateCheckedAsync(reporter, token).ConfigureAwait(false);
+            var alternative = await _mp4BoxFactory.CreateCheckedAsync(reporter, token, toolSettings: _ffmpegSettings).ConfigureAwait(false);
             var ffmpeg = _ffmpegSettings ?? new FfmpegSettingsStore().Load() ?? FfmpegSettings.CreateDefault();
             var resolver = new ToolPathResolver();
             var ffmpegPath = resolver.Resolve(BundledToolKind.Ffmpeg, ffmpeg.FfmpegExecutablePath);
@@ -61,7 +63,7 @@ internal sealed class ConfiguredCutEngineFactory
         {
             var (native, ffmpeg, paths) = ResolveNative(settings, _ffmpegSettings);
             return new OtrCanMp4BoxFallbackCutService(normal, Alternative, _chooseAudioRecovery,
-                new AacGapRepairService(paths), _mp4BoxFactory.CheckAvailabilityAsync,
+                new AacGapRepairService(paths, captureConsentEvidence: _captureBatchEvidence), _mp4BoxFactory.CheckAvailabilityAsync,
                 new OtrCanAudioTrackRecovery(paths, indices => CreateCheckedOtrCan(native, ffmpeg, paths, verifiedIndices: indices)));
         }
         return new OtrCanMp4BoxFallbackCutService(normal, Alternative, _confirmMp4BoxFallback!);

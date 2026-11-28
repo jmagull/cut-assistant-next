@@ -1,6 +1,7 @@
-<Window x:Class="CutAssistantNext.App.Dialogs.FfmpegSettingsDialog"
+<windows:GeometryWindow x:Class="CutAssistantNext.App.Dialogs.FfmpegSettingsDialog"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:windows="clr-namespace:CutAssistantNext.App.Dialogs"
         Title="FFmpeg-Werkzeuge"
         Width="720"
         Height="560"
@@ -126,4 +127,4 @@
                     Content="Abbrechen" />
         </StackPanel>
     </Grid>
-</Window>
+</windows:GeometryWindow>

@@ -51,7 +51,8 @@ public partial class MainWindow
                 return applied;
             });
             _spotlightWindow = new SpotlightWindow(options) { Owner = this };
-            SpotlightWindowPersistence.Attach(_spotlightWindow, windowSettingsStore);
+            WindowGeometryPersistence.Attach(_spotlightWindow,
+            () => windowSettingsStore ?? WindowGeometryCatalog.CreateStore(typeof(SpotlightWindow)));
             await _spotlightWindow.InitializeHostAsync();
             if (!_spotlightWindow.Model.IsReady) throw new InvalidOperationException(_spotlightWindow.Model.Status);
             if (IsCurrentCutlistContext(context)) _spotlightWindow.ShowDialog();

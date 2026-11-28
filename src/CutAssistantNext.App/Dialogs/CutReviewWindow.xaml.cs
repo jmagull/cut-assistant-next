@@ -8,7 +8,7 @@ using CutAssistantNext.Core.Logging;
 
 namespace CutAssistantNext.App.Dialogs;
 
-internal partial class CutReviewWindow : Window
+internal partial class CutReviewWindow : GeometryWindow
 {
     private readonly CutReviewViewModel _viewModel;
     private readonly TaskCompletionSource<nint> _handle = new(TaskCreationOptions.RunContinuationsAsynchronously);

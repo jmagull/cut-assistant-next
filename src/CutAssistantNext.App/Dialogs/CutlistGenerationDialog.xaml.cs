@@ -1,21 +1,27 @@
 using CutAssistantNext.App.Settings;
+using CutAssistantNext.App.Naming;
 using System.Windows;
 using CutAssistantNext.App.ViewModels;
+using CutAssistantNext.Core.Naming;
 using System.Windows.Controls;
 
 namespace CutAssistantNext.App.Dialogs;
 
-public partial class CutlistGenerationDialog : Window
+public partial class CutlistGenerationDialog : GeometryWindow
 {
+    private readonly Func<Window, NamingScriptContext, NamingScriptTarget, string?> _chooseNamingScript;
+
     internal CutlistGenerationDialog(
-        CutlistGenerationViewModel viewModel, WindowSettingsStore? windowSettingsStore = null)
+        CutlistGenerationViewModel viewModel, WindowSettingsStore? windowSettingsStore = null,
+        Func<Window, NamingScriptContext, NamingScriptTarget, string?>? chooseNamingScript = null)
     {
         ArgumentNullException.ThrowIfNull(
             viewModel);
 
+        _chooseNamingScript = chooseNamingScript ?? NamingScriptCatalogDialog.Choose;
         InitializeComponent();
 
-        DialogWindowPersistence.Attach(this, CutDialogKind.CutlistGeneration, windowSettingsStore);
+        CustomGeometryStore = windowSettingsStore;
 
         DataContext =
             viewModel;
@@ -81,6 +87,13 @@ public partial class CutlistGenerationDialog : Window
         }
 
         viewModel.GenerateSuggestedMovieName();
+    }
+
+    private void ChooseNamingScript_Click(object sender, RoutedEventArgs e)
+    {
+        if (DataContext is CutlistGenerationViewModel viewModel &&
+            _chooseNamingScript(this, viewModel.GetNamingScriptContext(), NamingScriptTarget.CutlistMovieName) is { } name)
+            viewModel.ApplyNamingScriptName(name);
     }
 
     private void SaveButton_Click(

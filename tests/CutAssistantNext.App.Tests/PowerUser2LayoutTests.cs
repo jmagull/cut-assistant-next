@@ -217,9 +217,10 @@ public sealed class PowerUser2LayoutTests
     {
         VisualTreeHelper.SetRootDpi(window, new DpiScale(scale, scale));
         var group = Get<StackPanel>(window, "KeyframeButtons");
-        group.SetCurrentValue(UIElement.VisibilityProperty, Visibility.Visible);
+        group.Visibility = Visibility.Visible;
         var originalMargin = group.Margin; var originalAlignment = group.VerticalAlignment;
         Apply(window, InterfaceLayout.PowerUser2, 1900, 900);
+        Assert.Equal(Visibility.Visible, group.Visibility);
         var player = Get<Grid>(window, "PlaybackControls");
         var step = Get<Button>(window, "StepForwardButton");
         var stepBounds = step.TransformToAncestor(player).TransformBounds(new Rect(step.RenderSize));

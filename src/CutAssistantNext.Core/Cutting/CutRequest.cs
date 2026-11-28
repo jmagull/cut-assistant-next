@@ -10,7 +10,8 @@ public sealed class CutRequest
         double? framesPerSecond = null,
         bool overwriteExistingOutput = false,
         string? sourceFilePath = null,
-        string? workingDirectory = null)
+        string? workingDirectory = null,
+        bool allowEac3Reencode = false)
     {
         ArgumentNullException.ThrowIfNull(keepSegments);
 
@@ -54,6 +55,7 @@ public sealed class CutRequest
         KeepSegments = Array.AsReadOnly(segments);
         FramesPerSecond = framesPerSecond;
         OverwriteExistingOutput = overwriteExistingOutput;
+        AllowEac3Reencode = allowEac3Reencode;
     }
 
     public string? WorkingDirectory { get; }
@@ -70,6 +72,11 @@ public sealed class CutRequest
 
     public bool OverwriteExistingOutput { get; }
 
+    public bool AllowEac3Reencode { get; }
+
+    public CutRequest WithEac3ReencodeConsent() => new(OriginalFilePath, OutputFilePath,
+        KeepSegments, FramesPerSecond, OverwriteExistingOutput, SourceFilePath, WorkingDirectory, allowEac3Reencode: true);
+
     /// <summary>Select a prepared working file without losing the original identity or cut times.</summary>
     public CutRequest WithSourceFilePath(string sourceFilePath)
     {
@@ -81,11 +88,11 @@ public sealed class CutRequest
             KeepSegments,
             FramesPerSecond,
             OverwriteExistingOutput,
-            sourceFilePath, WorkingDirectory);
+            sourceFilePath, WorkingDirectory, AllowEac3Reencode);
     }
 
     public CutRequest WithWorkingDirectory(string directory) => new(OriginalFilePath, OutputFilePath,
-        KeepSegments, FramesPerSecond, OverwriteExistingOutput, SourceFilePath, directory);
+        KeepSegments, FramesPerSecond, OverwriteExistingOutput, SourceFilePath, directory, AllowEac3Reencode);
 
     private static string GetAbsolutePath(string path, string parameterName)
     {

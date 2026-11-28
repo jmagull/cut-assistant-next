@@ -4,7 +4,7 @@ using CutAssistantNext.App.Services.Cutting;
 
 namespace CutAssistantNext.App.Dialogs;
 
-public partial class AacEmergencyDialog : Window
+public partial class AacEmergencyDialog : GeometryWindow
 {
     private readonly AacEmergencyOffer _offer;
     internal AacEmergencyChoice? SelectedChoice => ChoiceList.SelectedItem as AacEmergencyChoice;

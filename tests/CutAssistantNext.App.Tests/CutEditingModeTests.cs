@@ -32,8 +32,8 @@ public sealed class CutEditingModeTests : IDisposable
         await File.WriteAllBytesAsync(path, bytes);
         var row = local
             ? Assert.Single((await new LocalCutlistDiscoveryService().SearchAsync(LocalCutlistDiscoveryTests.Context(movie), _directory)).Rows)
-            : CutlistResultRow.FromServer(new CutlistSearchResult { Id = "1" }, "https://example.invalid/");
-        var imported = await CutlistSelectionReader.ReadAsync(row, (_, _, _) =>
+            : CutlistResultRow.FromServer(new CutlistSearchResult { Id = "1", CutlistFileName = Path.GetFileName(path) }, "https://example.invalid/");
+        var imported = await CutlistSelectionReader.ReadAsync(row, movie, (_, _, _) =>
         {
             Assert.False(local); return Task.FromResult(bytes);
         });

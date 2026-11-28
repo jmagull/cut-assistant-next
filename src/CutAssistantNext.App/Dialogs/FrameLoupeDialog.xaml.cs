@@ -9,7 +9,7 @@ using CutAssistantNext.App.ViewModels;
 
 namespace CutAssistantNext.App.Dialogs;
 
-internal partial class FrameLoupeDialog : Window
+internal partial class FrameLoupeDialog : GeometryWindow
 {
     private readonly FrameLoupeViewModel _viewModel;
     private readonly Action<FrameLoupeSelection>? _applySelection;
@@ -28,10 +28,6 @@ internal partial class FrameLoupeDialog : Window
         InitializeComponent();
         DataContext = viewModel;
         _viewModel.PropertyChanged += ViewModel_PropertyChanged;
-        Width = Math.Min(Width, SystemParameters.WorkArea.Width);
-        Height = Math.Min(Height, SystemParameters.WorkArea.Height);
-        MinWidth = Math.Min(MinWidth, Width);
-        MinHeight = Math.Min(MinHeight, Height);
     }
 
     private async void Window_Loaded(object sender, RoutedEventArgs e) =>

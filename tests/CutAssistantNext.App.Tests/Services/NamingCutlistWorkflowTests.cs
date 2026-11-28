@@ -165,11 +165,14 @@ public sealed class NamingCutlistWorkflowTests : IDisposable
             reloaded.RemoveSegments.Select(s => (s.Start, s.End)));
         Assert.Equal(NamingEditorSample.OriginalFileName + ".cutlist", Path.GetFileName(cutlistTarget.FilePath));
         Assert.Equal(NamingEditorSample.OriginalFileName, loaded.General.ApplyToFile);
-        Assert.Equal("Ghostbusters S01E01 Hexenprobleme [19.09.2026]", loaded.Info.SuggestedMovieName);
+        Assert.Equal(movieName, loaded.Info.SuggestedMovieName);
         Assert.Equal(movieName + ".mp4", Path.GetFileName(later.OutputFilePath));
         Assert.Equal(movieName, movie.OutputMovieName);
         Assert.Equal(mask, movie.CreateNamingState().NameTemplate);
-        Assert.Equal(state.SuggestedMovieName, movie.CreateNamingState().SuggestedMovieName);
+        Assert.Equal(movieName, movie.CreateNamingState().SuggestedMovieName);
+        var fromSaved = state.UseConfirmedMovieName(loaded.Info.SuggestedMovieName!, preserve: true);
+        Assert.Equal(movieName, new CutOutputViewModel(fromSaved).OutputMovieName);
+        Assert.Equal(context, fromSaved.NameContext);
         Assert.Equal("original", File.ReadAllText(original));
         Assert.Single(Directory.GetFiles(cutlists));
         Assert.Empty(Directory.GetFiles(outputs));

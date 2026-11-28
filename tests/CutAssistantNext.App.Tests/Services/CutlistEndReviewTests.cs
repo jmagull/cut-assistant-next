@@ -32,7 +32,7 @@ public sealed class CutlistEndReviewTests
             new CutlistMediaContext(Movie, Media, 1));
         var server = CutlistResultRow.FromServer(new CutlistSearchResult
             { Id = "2081774", Author = "Test", CutlistFileName = Movie + ".cutlist" }, "http://cutlist.at/test/");
-        var imported = await CutlistSelectionReader.ReadAsync(server, (_, _, _) => Task.FromResult(bytes));
+        var imported = await CutlistSelectionReader.ReadAsync(server, Movie, (_, _, _) => Task.FromResult(bytes));
 
         Assert.True(local.CanLoad);
         Assert.Contains("Kurzer Endbereich", local.Details);

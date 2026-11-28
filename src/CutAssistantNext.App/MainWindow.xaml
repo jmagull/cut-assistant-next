@@ -1,6 +1,7 @@
-<Window x:Class="CutAssistantNext.App.MainWindow"
+<windows:GeometryWindow x:Class="CutAssistantNext.App.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:windows="clr-namespace:CutAssistantNext.App.Dialogs"
         xmlns:controls="clr-namespace:CutAssistantNext.App.Controls"
         xmlns:app="clr-namespace:CutAssistantNext.App"
         Title="{x:Static app:ApplicationVersion.DisplayName}"
@@ -11,7 +12,7 @@
         WindowStartupLocation="CenterScreen"
         Background="#F4F6F8">
 
-    <Window.Resources>
+    <windows:GeometryWindow.Resources>
         <controls:KeyframeBoundaryVisibilityConverter x:Key="KeyframeBoundaryVisibility" />
         <BooleanToVisibilityConverter
             x:Key="BooleanToVisibilityConverter" />
@@ -48,7 +49,7 @@
                     Value="#1F2937" />
         </Style>
 
-    </Window.Resources>
+    </windows:GeometryWindow.Resources>
 
     <Grid>
         <Grid.RowDefinitions>
@@ -150,7 +151,8 @@
                            FontWeight="SemiBold"
                            Foreground="#111827"
                            TextWrapping="Wrap"
-                           Text="{x:Static app:ApplicationVersion.DisplayName}" />
+                           Text="{x:Static app:ApplicationVersion.DisplayName}"
+                           ToolTip="{x:Static app:ApplicationVersion.TechnicalVersion}" />
 
                 <TextBlock Margin="0,5,0,0"
                            FontSize="15"
@@ -843,4 +845,4 @@
     </Grid>
         </ScrollViewer>
     </Grid>
-</Window>
+</windows:GeometryWindow>

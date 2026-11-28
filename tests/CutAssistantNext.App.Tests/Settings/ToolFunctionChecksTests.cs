@@ -24,6 +24,16 @@ public sealed class ToolFunctionChecksTests
             Assert.Contains("gespeicherter Test", cached.Message);
             var mp4 = await checks.CheckMp4BoxAsync(mp4box, settings, force: true, default);
             Assert.True(mp4.Compatible, mp4.Message);
+            Assert.Contains("MP4Box-Version:", mp4.Message);
+            Assert.Contains(mp4box, mp4.Message);
+            var gpac = Path.Combine(Path.GetDirectoryName(mp4box)!, "gpac.exe");
+            if (File.Exists(gpac))
+            {
+                var wrong = await Assert.ThrowsAsync<InvalidOperationException>(() => checks.CheckMp4BoxAsync(gpac, settings, true, default));
+                Assert.Contains("Bitte MP4Box auswählen", wrong.Message);
+            }
+            await Assert.ThrowsAsync<FileNotFoundException>(() =>
+                checks.CheckMp4BoxAsync(Path.Combine(temp.FullName, "missing.exe"), settings, true, default));
 
             var fixedFfmpeg = Environment.GetEnvironmentVariable("CAN_FFMPEG_FIXED_TEST_EXE");
             var fixedProbe = Environment.GetEnvironmentVariable("CAN_FFPROBE_FIXED_TEST_EXE");

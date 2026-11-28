@@ -1,0 +1,23 @@
+# Cut Assistant Next 2.0 – Installation, Upgrade und Portable
+
+## Voraussetzungen
+
+- Windows 11 x64, .NET 10 Desktop Runtime x64 und Microsoft Visual C++ v14 Redistributable x64.
+- Das Paket enthält libmpv 0.41.0 und den Schnittmotor otr-can 0.1.7. Die separat installierten Werkzeuge GPAC/MP4Box, FFmpeg, ffprobe und FFMS2 in CAN einrichten. Die Zuordnung steht in der [Werkzeugübersicht](BUILD63-WERKZEUGE.md).
+
+## Setup neu installieren oder aktualisieren
+
+1. CAN, Spotlight-CAN und den Kontrollplayer schließen und laufende Schnitte abwarten.
+2. Die SHA-256-Prüfsumme der Setup-EXE mit `SHA256SUMS.txt` aus demselben Paketsatz vergleichen. In PowerShell liefert `Get-FileHash .\CutAssistantNext-2.0.0-win-x64-Setup.exe -Algorithm SHA256` den Wert.
+3. Das Setup öffnen und den Assistenten durchgehen. Der reguläre Installationsordner ist `C:\Program Files\Cut Assistant Next`. Das Setup fragt bei einem regulär installierten Vorgänger vor dem Upgrade nach.
+4. CAN über **Start → Cut Assistant Next → Cut Assistant Next** öffnen. Die Anwendung zeigt **2.0**, die Dateiversion in den Windows-Dateieigenschaften lautet **2.0.0.73**.
+5. In **Einstellungen** Standardordner, Werkzeuge und Tastenkürzel kontrollieren. Das Programm verwendet weiterhin das Benutzerprofil der angemeldeten Person. Vorhandene Fenstereinstellungen werden aus den bisherigen Dateien übernommen.
+
+Für eine Deinstallation **Windows-Einstellungen → Apps → Installierte Apps → Cut Assistant Next** öffnen und **Deinstallieren** wählen. Getrennt installierte ältere Prüffassungen haben eigene Einträge. Die [Windows-11-Abnahmeanleitung](WINDOWS-11-ABNAHME-2.0.md) führt durch die Prüfung von Neuinstallation, Upgrade und Deinstallation.
+
+## Portable starten
+
+1. Die SHA-256-Prüfsumme von `CutAssistantNext-2.0.0-win-x64.zip` mit der Prüfsummenliste vergleichen.
+2. Den gesamten ZIP-Inhalt in einen eigenen Ordner entpacken und dort `CutAssistantNext.App.exe` öffnen. Den Unterordner `tools\otr-can` und die übrigen Dateien zusammen mit der Anwendung belassen.
+3. Die normale und die portable Fassung verwenden dasselbe CAN-Benutzerprofil. Für einen vollständig getrennten Test ein eigenes Windows-Benutzerkonto oder eine Test-VM verwenden.
+4. Die [Nutzeranleitung](NUTZERANLEITUNG.md) beschreibt MP4Box, otr-can, Spotlight-CAN, Batch-CAN und Script-CAN. Lizenzinformationen liegen im Programmordner unter `third-party` und beim Schnittmotor unter `tools\otr-can`.

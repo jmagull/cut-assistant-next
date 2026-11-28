@@ -1,6 +1,36 @@
-# Architektur – Arbeitsstand
+# Architektur – Cut Assistant Next 2.0
 
-## Aktueller Release-Build – 1.0.3 Build 54
+## Aktueller Prüfstand
+
+Cut Assistant Next 2.0 verwendet WPF für Oberfläche und Dialoge, Core für Schnittbereiche und Namensausdrücke, Cutlists für Import und Export sowie Media für Analyse und Werkzeugprozesse. Das App-Projekt verbindet diese Schichten. Das Hauptfenster bindet die festgelegten Spotlight-Core-, Media- und WPF-Bibliotheken gemeinsam ein. MP4Box und der Rust-Motor otr-can 0.1.7 laufen als externe Prozesse. libmpv 0.41.0 liefert die Wiedergabe.
+
+**Daten- und Dateischutz.** Quell- und Zielrollen werden vor dem Schnitt geprüft. Temporäre Arbeitsbereiche und verfügbarer Speicherplatz werden vor dem Start geprüft. Die vorhandene Vorschau und kontrollierte Dateiübernahme bleiben Teil der Einzel- und Batch-Verarbeitung. Bei einer erforderlichen Audiotransformation ist die angebotene Entscheidung maßgeblich.
+
+**Script-CAN.** Der begrenzte Interpreter wertet nur freigegebene Felder und Funktionen aus. Zeit- und Größenlimits begrenzen Ausdrücke und reguläre Ersetzungen. Skripte können keine Programme starten und haben keinen Zugriff auf Dateien oder Netzwerk. Der Katalog speichert eigene Skripte atomar im Benutzerprofil. Die Benennungsdialoge prüfen ihre jeweilige Ausgabe. Batch-CAN übernimmt den bestätigten Zielpfad und arbeitet in der bestehenden Sitzung.
+
+**Fenstergeometrie.** Die gemeinsame WPF-Basisklasse `GeometryWindow` bindet CAN-eigene veränderbare Fenster an `WindowGeometryPersistence` an. Der CAN-Host bindet die integrierte Spotlight-Bibliothek vor dem ersten Anzeigen an. Der `WindowGeometryCatalog` verwaltet die stabilen Dateikennungen. Der Skriptkatalog verwendet je eine Kennung für Auswahl und Verwaltung. Der [Fensterkatalog](FENSTERKATALOG-2.0.md) führt alle 28 gespeicherten Rollen und die vier begründeten Ausnahmen mit fester Größe auf.
+
+`WindowSettingsStore` speichert pro Fensterrolle eine JSON-Datei im gemeinsamen Benutzerprofil von Setup und Portable unter `%LOCALAPPDATA%\Cut Assistant Next\Settings`. Die neun bisherigen Dateinamen bleiben erhalten. Alte Einträge mit reinen WPF-Maßen und alte native Einträge mit Positions- und DPI-Angaben bleiben lesbar. Das neue Format kennzeichnet native Normalmaße, DPI-Faktor und optionalen Bildschirmbezug. Hauptfensterlautstärke, Sekundenstufe und das Teilungsverhältnis des Skripteditors bleiben in ihren vorhandenen Dateien. Der Speicher ersetzt die Datei erst nach vollständigem Schreiben der temporären Datei.
+
+`WindowGeometrySettings` berechnet eine gültige Position auf der verfügbaren Arbeitsfläche. `NativeWindowGeometry` erfasst die Bildschirmkoordinaten und platziert ohne Aktivierung oder Änderung der Z-Reihenfolge. Die EXE verwendet den Windows-DPI-Modus `PerMonitorV2`. Beim Schließen werden vorhandene Normalgrenzen und der letzte Normal- oder Maximiertzustand gespeichert. Beim bewussten Ausblenden sichert Batch-CAN dieselben Werte. Nach Bildschirmänderungen wird die Geometrie erneut geprüft. Eine automatisch erzwungene Ersatzposition erhält die frühere Benutzerwahl bis zu einer manuellen Änderung.
+
+**Fensteraktivierung in Batch-CAN.** Der Batch-Abschluss aktualisiert die Auftragsdarstellung und sendet den neuen Status an den Hinweis im Hauptfenster. Das Batch-Fenster gehört dem Hauptfenster und wird beim Schließen ausgeblendet. Ein Benutzeraufruf über das Menü oder den Abschlusshinweis aktiviert das Batch-Fenster. Der Kontrollplayer hat einen eigenen Rückkehrpfad im bestehenden Controller. Er berücksichtigt, ob der Kontrollplayer unmittelbar vor dem Schließen noch aktiv ist. Der automatisierte WPF-Test kontrolliert die Aktivierung beim Abschluss mit sichtbarem und ausgeblendetem Batch-Fenster. Der Kontrollplayer und der Wechsel zwischen Windows-Anwendungen gehören zusätzlich zur persönlichen Prüfung.
+
+**Bau und Prüfung.** Paketversion `2.0.0`, Dateiversion `2.0.0.73`. Für den dokumentierten Prüfstand das .NET SDK 10, die vier freigegebenen libmpv-DLLs und den passenden Motor verwenden. Bei einem Paketbau vor dem Archivieren den Git-Basisstand und das vollständige Quellmanifest sichern.
+
+```powershell
+dotnet restore .\CutAssistantNext.sln
+dotnet build .\CutAssistantNext.sln -c Release --no-restore -p:CanBuildNumber=69
+dotnet test .\CutAssistantNext.sln -c Release --no-build --no-restore
+```
+
+Der final geprüfte App-Host und seine Bibliotheken bilden zusammen mit den eingefrorenen nativen Dateien die gemeinsame Nutzlast für Setup und Portable. Der Qualitätsnachweis umfasst CAN und Spotlight, WPF und Script-CAN sowie native Medien- und Audiofälle. Die tatsächlichen Resultate stehen im Paketbericht. Installation, Upgrade, Deinstallation, Portable und die sieben offenen Umgebungsfälle werden nach der [Windows-11-Prüfanleitung](WINDOWS-11-ABNAHME-2.0.md) und der [Gegenprüfung](WINDOWS-11-GEGENPRUEFUNG-2.0.md) erfasst.
+
+[Versionen](VERSIONEN.md) · [Quellen und Relink-Material](libmpv/v0.41.0/README.md) · [Offene Folgeaufgaben](CAN-2.0-MERKLISTE.md)
+
+## Historische Entwicklungs- und Freigabestände
+
+### Damaliger Release-Build – 1.0.3 Build 54
 
 Die Produktfunktionalität entspricht dem persönlich geprüften Quellcommit `249511d001c327526e447b6a94127f3ac0c085f2`. Die Veröffentlichung ergänzt ausschließlich Dokumentation und Quellen-/Paketnachweise. Der zugehörige Release-Tag ist `v1.0.3-build54`; die vollständige zugehörige Quellen-ZIP ist gegenüber GitHubs automatischem Quellarchiv zu bevorzugen, weil sie das angeheftete Spotlight-Submodul vollständig enthält. Dessen ursprüngliches README beschreibt den damaligen privaten Entwicklungsstand; für Einrichtung und Veröffentlichung ist die CAN-Dokumentation maßgeblich.
 
@@ -33,7 +63,9 @@ Drei eindeutige gewünschte/aktive Layoutzustände ersetzen die bisherige booles
 
 [Entwicklungsnotizen 1.0.3](RELEASE-NOTES-1.0.3.md) · [Cutlist-Tabelle](CUTLIST-TABELLE-IMPLEMENTIERUNG-20261103.md) · [Schnittmodi und Vorschau](SCHNITTMODI-TIMELINE-20261103.md).
 
-**Cutlist-Auswahl:** `MainWindow.CutlistSearch` verbindet Serversuche und `LocalCutlistDiscoveryService` in `CutlistSearchResultsViewModel`/`CutlistResultRow`. `CutlistFileName` erzeugt den gemeinsamen exakten Originalnamen. Die lokale Suche prüft nur zwei vollständige Pfade, begrenzt Größe/Anzahl und behandelt Fehler pro Quelle. Bytegleiche lokale Treffer werden zusammengefasst, unterschiedliche Inhalte erhalten. `CutlistSelectionReader` prüft lokale Inhalte vor Übernahme erneut; Medienkontext-/Generationsprüfungen schützen vor veralteten Suchergebnissen. Beide Quellen benutzen den bestehenden fachlichen Import und die vorhandenen Ersetzungs-/Metadatenentscheidungen.
+**Cutlist-Auswahl:** `CutlistRecordingIdentity` validiert OTR-Aufnahmenamen. `CutlistServerSearch` wendet dieselbe Regel auf Haupt- und Zusatzantworten vor der ID-Deduplizierung an. `CutlistSelectionReader` vergleicht `ApplyToFile` mit Treffer und geöffneter Aufnahme, bevor ein Serverdokument die allgemeine technische Importprüfung erreicht. [Zuordnungsregeln und Regression](CUTLIST-ZUORDNUNG-BUILD70-20261127.md)
+
+ `MainWindow.CutlistSearch` verbindet Serversuche und `LocalCutlistDiscoveryService` in `CutlistSearchResultsViewModel`/`CutlistResultRow`. `CutlistFileName` erzeugt den gemeinsamen exakten Originalnamen. Die lokale Suche prüft nur zwei vollständige Pfade, begrenzt Größe/Anzahl und behandelt Fehler pro Quelle. Bytegleiche lokale Treffer werden zusammengefasst, unterschiedliche Inhalte erhalten. `CutlistSelectionReader` prüft lokale Inhalte vor Übernahme erneut; Medienkontext-/Generationsprüfungen schützen vor veralteten Suchergebnissen. Beide Quellen benutzen den bestehenden fachlichen Import und die vorhandenen Ersetzungs-/Metadatenentscheidungen.
 
 **Editor:** `CutEditingMode` wird beim Filmöffnen aus `AppearanceSettingsStore` erfasst. `CutPlanViewModel.MarkedSegments` enthält modeabhängig Entfernen oder Behalten; der private vorhandene Intervallcontainer prüft Grenzen. `LoadCutPlan` passt nur die Darstellung an, `CreateCutPlanSnapshot` exportiert immer einen unabhängigen kanonischen Entfernungsplan. Vorhandene `CutlistKeepSegmentBuilder`/`CutlistRemoveSegmentBuilder` bilden das Komplement; keine zweite Schnittlogik im Motor. Die alte Eigenschaft `RemoveSegments` ist im Editor eine kompatible Bindung und darf im grünen Modus nicht direkt als Ausgabeplan verwendet werden.
 
@@ -220,3 +252,8 @@ Die Kompatibilitätsdetails der erzeugten Dateien sind in ADR-007 festgelegt und
 ## Veröffentlichter Stand Build 41
 
 CAN 1.0.2 Build 41 mit otr-can 0.1.6 veröffentlicht. Nach erfolgreichem Kleben werden bekannte Arbeitsdateien, Erfolgsprotokoll und leerer Arbeitsordner bereinigt; Fehler/Abbruch erhalten Diagnose. Gesperrte oder fremde Inhalte werden gemeldet und erhalten. [Veröffentlichungsnachweis](RELEASE-1.0.2-PUBLISHED-20261027.md).
+
+
+## Responsive Ansicht des Hauptfensters
+
+Die native Fensterplatzierung und die WPF-Anordnung arbeiten getrennt. Nach dem ersten WPF-Layout und bei Änderungen des äußeren Inhaltsbereichs bündelt ein Dispatcher-Auftrag die Neubewertung. Beide Power-User-Ansichten benötigen mindestens 1.100 DIP nutzbare Viewport-Breite. Power-User 2 prüft zusätzlich die gemessene Schnittmarkerreihe. Die Benutzerauswahl und die aktive Ansicht sind getrennt. Das Viewport-Ereignis berücksichtigt ausschließlich das Haupt-ScrollViewer-Steuerelement mit geänderter Breite oder Höhe. Änderungen des Scrollversatzes und Ereignisse von untergeordneten ScrollViewern führen zu keiner Neubewertung über diesen Handler. Der [Umsetzungs- und Prüfbericht](POWER-USER-LAYOUT-UMSETZUNG-BUILD73-20261128.md) erläutert die Rückkopplung der automatischen Scrollbar.

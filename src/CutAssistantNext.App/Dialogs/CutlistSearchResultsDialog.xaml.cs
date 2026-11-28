@@ -7,7 +7,7 @@ using CutAssistantNext.App.ViewModels;
 
 namespace CutAssistantNext.App.Dialogs;
 
-internal partial class CutlistSearchResultsDialog : Window
+internal partial class CutlistSearchResultsDialog : GeometryWindow
 {
     internal CutlistSearchResultsDialog(CutlistSearchResultsViewModel model)
     {

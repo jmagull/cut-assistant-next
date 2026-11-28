@@ -90,6 +90,8 @@ public sealed class CutOutputViewModel : INotifyPropertyChanged
 
     public event PropertyChangedEventHandler? PropertyChanged;
 
+    internal NamingScriptContext GetNamingScriptContext() => NamingScriptContext.From(_nameContext);
+
     public string NameTemplate
     {
         get => _nameTemplate;
@@ -177,17 +179,12 @@ public sealed class CutOutputViewModel : INotifyPropertyChanged
 
     public CutNamingState CreateNamingState()
     {
-        return new CutNamingState(
-            _nameTemplate,
-            _nameContext)
-        {
-            OutputMovieName = _outputMovieName
-        }
-            .UseSuggestedMovieName(
-                _suggestedMovieName, _preserveSuggestedMovieName);
+        var state = new CutNamingState(_nameTemplate, _nameContext)
+            .UseSuggestedMovieName(_suggestedMovieName, _preserveSuggestedMovieName);
+        return state.UseConfirmedMovieName(_outputMovieName, _preserveSuggestedMovieName);
     }
 
-    /// <summary>The session output choice; independent of the cutlist SuggestedMovieName.</summary>
+    /// <summary>The editable name for the current dialog.</summary>
     public string OutputMovieName
     {
         get => _outputMovieName;
@@ -200,6 +197,7 @@ public sealed class CutOutputViewModel : INotifyPropertyChanged
             }
 
             _outputMovieName = outputMovieName;
+            _preserveSuggestedMovieName = true;
             OnPropertyChanged();
         }
     }

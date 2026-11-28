@@ -1,7 +1,6 @@
 using System.IO;
 using System.Text;
 using System.Text.Json;
-using CutAssistantNext.Core;
 using CutAssistantNext.App.ViewModels;
 
 namespace CutAssistantNext.App.Settings;
@@ -31,8 +30,7 @@ internal sealed class AppearanceSettingsStore
     private readonly string _path;
 
     internal AppearanceSettingsStore() : this(Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-        ApplicationInfo.ProductName, "Settings", "appearance-settings.json"))
+        Path.GetDirectoryName(WindowSettingsStore.GetDefaultSettingsFilePath())!, "appearance-settings.json"))
     { }
 
     internal AppearanceSettingsStore(string path) => _path = Path.GetFullPath(path);

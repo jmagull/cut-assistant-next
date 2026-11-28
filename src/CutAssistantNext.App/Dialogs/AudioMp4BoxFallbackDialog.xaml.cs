@@ -3,7 +3,7 @@ using CutAssistantNext.App.Services.Cutting;
 
 namespace CutAssistantNext.App.Dialogs;
 
-public partial class AudioMp4BoxFallbackDialog : Window
+public partial class AudioMp4BoxFallbackDialog : GeometryWindow
 {
     internal AudioMp4BoxFallbackDialog(OtrCanAudioFailureException failure)
     {
@@ -26,13 +26,18 @@ public partial class AudioMp4BoxFallbackDialog : Window
             ShowUnsupportedEac3(offer.Mp4BoxAvailable, offer.Mp4BoxReason);
             return;
         }
-        if (offer.Failure.IsEac3PacketCopyRejected)
+        if (offer.Failure.IsEac3PacketCopyRejected || offer.Failure.RequiresEac3Reencode)
         {
             ShowUnsupportedEac3(offer.Mp4BoxAvailable, offer.Mp4BoxReason);
             Title = "otr-can – E-AC-3 benötigt eine Entscheidung";
             HeadingText.Text = Title;
-            DiagnosisText.Text = offer.Diagnosis + Environment.NewLine + Environment.NewLine +
-                "Möchtest du den Film stattdessen mit MP4Box schneiden?";
+            DiagnosisText.Text = offer.Diagnosis;
+            if (offer.CanReencodeEac3)
+            {
+                DiagnosisText.Text += Environment.NewLine + Environment.NewLine + AudioRecoveryOffer.Eac3ReencodeNotice;
+                Eac3ReencodeButton.Visibility = Visibility.Visible;
+            }
+            RetryButton.Visibility = offer.Mp4BoxAvailable ? Visibility.Visible : Visibility.Collapsed;
             return;
         }
         HeadingText.Text = "otr-can – Audioproblem erkannt";
@@ -68,6 +73,13 @@ public partial class AudioMp4BoxFallbackDialog : Window
         Mp4BoxStatusText.Visibility = mp4BoxAvailable ? Visibility.Collapsed : Visibility.Visible;
         if (!mp4BoxAvailable)
             Mp4BoxStatusText.Text = "MP4Box ist über die aktuellen Einstellungen nicht verfügbar: " + reason;
+    }
+
+    private void Eac3ReencodeClick(object sender, RoutedEventArgs e)
+    {
+        if (Eac3ReencodeButton.Visibility != Visibility.Visible) return;
+        SelectedChoice = AudioRecoveryChoice.ReencodeEac3;
+        DialogResult = true;
     }
 
     private void RetryClick(object sender, RoutedEventArgs e)

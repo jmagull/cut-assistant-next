@@ -1,10 +1,11 @@
-<Window x:Class="CutAssistantNext.App.Dialogs.BatchCutWindow"
+<windows:GeometryWindow x:Class="CutAssistantNext.App.Dialogs.BatchCutWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:windows="clr-namespace:CutAssistantNext.App.Dialogs"
         xmlns:controls="clr-namespace:CutAssistantNext.App.Controls"
         Title="Batch-CAN – Schnittaufträge" Width="1100" Height="620" MinWidth="790" MinHeight="460"
         WindowStartupLocation="CenterOwner" Background="#F4F6F8">
-    <Window.Resources>
+    <windows:GeometryWindow.Resources>
         <Style x:Key="QueueColumn" TargetType="ListBox">
             <Setter Property="BorderBrush" Value="#CBD5E1" />
             <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled" />
@@ -28,7 +29,7 @@
             <Setter Property="Margin" Value="0,0,0,6" />
             <Setter Property="Foreground" Value="#1F2937" />
         </Style>
-    </Window.Resources>
+    </windows:GeometryWindow.Resources>
     <Grid Margin="20">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
@@ -72,6 +73,10 @@
         <WrapPanel Grid.Row="4" Margin="0,8,0,0">
             <Button x:Name="CopyButton" Content="Protokoll kopieren" Click="CopyButton_Click" Padding="10,5" Margin="0,0,8,4" />
             <Button x:Name="RetryButton" Content="Erneut einreihen" Click="RetryButton_Click" Padding="10,5" Margin="0,0,8,4" />
+            <Button x:Name="ReencodeEac3Button" Content="E-AC-3 neu kodieren und einreihen" Click="ReencodeEac3Button_Click"
+                    Padding="10,5" Margin="0,0,8,4" Visibility="Collapsed" />
+            <Button x:Name="RepairAacButton" Content="AAC-Zeitlücken reparieren (experimentell) und erneut einreihen"
+                    Click="RepairAacButton_Click" Padding="10,5" Margin="0,0,8,4" Visibility="Collapsed" />
             <Button x:Name="RetargetButton" Content="Anderes Ziel …" Click="RetargetButton_Click" Padding="10,5" Margin="0,0,8,4" />
             <StackPanel x:Name="ReviewActions" Orientation="Horizontal" Visibility="Collapsed">
                 <Button x:Name="ReviewButton" Click="ReviewButton_Click" Padding="14,8" Margin="0,0,12,4"
@@ -85,15 +90,23 @@
                 <Button x:Name="ApproveButton" Content="Als geprüft freigeben" Click="ApproveButton_Click"
                         Padding="10,5" Margin="8,0,8,4" />
             </StackPanel>
+            <Button x:Name="RateCutlistButton" Content="Über Cutlist-Bewertung entscheiden" Click="RateCutlist_Click"
+                    Padding="10,5" Margin="0,0,8,4" Visibility="Collapsed" />
+            <Button x:Name="UploadCutlistButton" Content="Cutlist auf Server hochladen" Click="UploadCutlist_Click"
+                    Padding="10,5" Margin="0,0,8,4" Visibility="Collapsed" />
+            <Button x:Name="ContinueWithoutUploadButton" Content="Ohne Upload fortfahren" Click="ContinueWithoutUpload_Click"
+                    Padding="10,5" Margin="0,0,8,4" Visibility="Collapsed" />
+            <TextBlock x:Name="UploadFeedback" Padding="0,5,0,0" TextWrapping="Wrap" MaxWidth="560"
+                       Foreground="#1F2937" Visibility="Collapsed" />
         </WrapPanel>
         <DockPanel Grid.Row="5" Margin="0,8,0,0" LastChildFill="True">
             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
                 <Button x:Name="RemoveButton" Content="Entfernen" Click="RemoveButton_Click" Padding="12,6" Margin="8,0,0,0" />
                 <Button x:Name="StartQueueButton" Content="Batch starten" Click="StartQueueButton_Click" Padding="12,6" Margin="8,0,0,0" />
                 <Button x:Name="CancelQueueButton" Content="Batch abbrechen" Click="CancelQueueButton_Click" Padding="12,6" Margin="8,0,0,0" />
-                <Button Content="Schließen" Click="CloseButton_Click" Padding="12,6" Margin="8,0,0,0" />
+                <Button x:Name="CloseButton" Content="Schließen" Click="CloseButton_Click" Padding="12,6" Margin="8,0,0,0" />
             </StackPanel>
             <TextBlock x:Name="QueueStatus" VerticalAlignment="Center" TextWrapping="Wrap" Foreground="#4B5563" />
         </DockPanel>
     </Grid>
-</Window>
+</windows:GeometryWindow>

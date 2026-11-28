@@ -60,7 +60,7 @@ public sealed class CutlistAutomaticSaveTests : IDisposable
         CutlistFileWriter.WriteSafely(target.FilePath, document);
         Assert.Equal(CutlistFileWriter.CreateBytes(document), File.ReadAllBytes(Target));
         Assert.Equal(OriginalName, document.General.ApplyToFile);
-        Assert.DoesNotContain("Manuell", document.Info.SuggestedMovieName);
+        Assert.Equal("Manuell geänderter Filmname [01.01.2000]", document.Info.SuggestedMovieName);
         Assert.Equal("unchanged original", File.ReadAllText(_original));
         Assert.Single(Directory.GetFileSystemEntries(_cutlists));
     }

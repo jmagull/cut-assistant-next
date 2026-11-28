@@ -42,14 +42,15 @@ internal sealed class OtrCanMp4BoxFallbackCutService : ICutEngine
             if (choose is not null)
             {
                 // Normal cleanup has ended before any preflight, decision or restart.
-                var requiresEac3Decision = failure.IsUnsupportedEac3 || failure.IsEac3PacketCopyRejected;
+                var requiresEac3Decision = failure.IsUnsupportedEac3 || failure.IsEac3PacketCopyRejected || failure.RequiresEac3Reencode;
                 await using var assessment = requiresEac3Decision
                     ? new AacGapRepairOffer("Für diese E-AC-3-Spur ist die experimentelle AAC-Reparatur nicht anwendbar.")
                     : await repair!.AssessAsync(request, failure, progress, cancellationToken).ConfigureAwait(false);
                 using var tracks = requiresEac3Decision || trackRecovery is null ? null :
                     await trackRecovery.AssessAsync(request, failure, progress, cancellationToken).ConfigureAwait(false);
                 var mp4 = await availability!(cancellationToken).ConfigureAwait(false);
-                var offer = new AudioRecoveryOffer(failure, assessment, mp4.Available, mp4.Reason, TrackRecovery: tracks);
+                var offer = new AudioRecoveryOffer(failure, assessment, mp4.Available, mp4.Reason, TrackRecovery: tracks,
+                    CanReencodeEac3: failure.RequiresEac3Reencode && !request.AllowEac3Reencode);
                 var choice = await choose(offer, cancellationToken).ConfigureAwait(false);
                 cancellationToken.ThrowIfCancellationRequested();
                 if (choice == AudioRecoveryChoice.RepairAacGaps)
@@ -67,6 +68,23 @@ internal sealed class OtrCanMp4BoxFallbackCutService : ICutEngine
                         progress?.Report(new(CutProgressKind.Output, "AAC-Reparatur fehlgeschlagen; keine erfolgreiche Ausgabe: " + error));
                         var unavailable = new AacGapRepairOffer("Der bestätigte Reparaturversuch ist fehlgeschlagen. Kein weiterer Reparaturversuch für diesen Auftrag.");
                         choice = await choose(offer with { Repair = unavailable, RepairFailure = error.Message }, cancellationToken).ConfigureAwait(false);
+                        cancellationToken.ThrowIfCancellationRequested();
+                    }
+                }
+                else if (choice == AudioRecoveryChoice.ReencodeEac3)
+                {
+                    if (!offer.CanReencodeEac3)
+                        throw new InvalidOperationException("Für diesen Auftrag wurde keine E-AC-3-Neukodierung angeboten.");
+                    progress?.Report(new(CutProgressKind.Output, "Ausdrücklich bestätigt: " + AudioRecoveryOffer.Eac3ReencodeNotice));
+                    try
+                    {
+                        return await normal.RunWithResultAsync(request.WithEac3ReencodeConsent(), progress, cancellationToken).ConfigureAwait(false);
+                    }
+                    catch (Exception error) when (error is not OperationCanceledException and not OutOfMemoryException)
+                    {
+                        progress?.Report(new(CutProgressKind.Output, "Bestätigte E-AC-3-Neukodierung fehlgeschlagen: " + error));
+                        choice = await choose(offer with { CanReencodeEac3 = false, Eac3ReencodeFailure = error.Message }, cancellationToken)
+                            .ConfigureAwait(false);
                         cancellationToken.ThrowIfCancellationRequested();
                     }
                 }

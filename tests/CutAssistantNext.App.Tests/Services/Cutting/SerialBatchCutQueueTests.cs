@@ -157,9 +157,20 @@ public sealed class SerialBatchCutQueueTests : IDisposable
             [new(1, "aac", null, 48000, 2, "stereo")]);
         var failure = new OtrCanAudioFailureException(media, media, new InvalidOperationException("AAC gap"), diagnostic);
         await using var repair = new AacGapRepairOffer("AAC", (_, _, _) =>
-            throw new InvalidOperationException("Reparatur darf nicht automatisch starten."));
-        var decision = BatchCutDecision.FromAudioOffer(new(failure, repair));
+            throw new InvalidOperationException("Reparatur darf nicht automatisch starten."), evidence: "source-and-plan");
+        var offer = new AudioRecoveryOffer(failure, repair);
+        var decision = BatchCutDecision.FromAudioOffer(offer);
         Assert.NotNull(decision);
+        Assert.Equal("source-and-plan", decision.AacRepair?.Evidence);
+        await Assert.ThrowsAsync<BatchCutDecisionException>(() => BatchCutDecision.ChooseAudioRecoveryAsync(first, offer, default));
+        await Assert.ThrowsAsync<BatchCutDecisionException>(() => BatchCutDecision.ChooseAudioRecoveryAsync(
+            first with { AacRepairConsent = "changed-plan" }, offer, default));
+        Assert.Equal(AudioRecoveryChoice.RepairAacGaps, await BatchCutDecision.ChooseAudioRecoveryAsync(
+            first with { AacRepairConsent = "source-and-plan" }, offer, default));
+        await using var unavailable = new AacGapRepairOffer("Reparatur fehlgeschlagen");
+        var failed = await Assert.ThrowsAsync<BatchCutDecisionException>(() => BatchCutDecision.ChooseAudioRecoveryAsync(
+            first with { AacRepairConsent = "source-and-plan" }, offer with { Repair = unavailable, RepairFailure = "failed" }, default));
+        Assert.Null(failed.Decision.AacRepair);
         var queue = new SerialBatchCutQueue((job, _) => new TestEngine((_, _, _) => job == first
             ? Task.FromException(new BatchCutDecisionException(decision, failure))
             : Task.CompletedTask));
@@ -196,6 +207,34 @@ public sealed class SerialBatchCutQueueTests : IDisposable
         Assert.Contains(choices, choice => choice.Contains("E-AC-3-Paketgrenzen", StringComparison.Ordinal));
         Assert.Equal(mp4BoxAvailable, choices.Any(choice => choice.Contains("MP4Box", StringComparison.Ordinal)));
         Assert.Equal(BatchCutStatus.Succeeded, outcomes[1].Status);
+    }
+
+    [Fact]
+    public async Task Eac3ConsentBelongsToRequeuedSnapshotAndDoesNotBlockOtherJobs()
+    {
+        var first = Job("requires-eac3-consent") with { Engine = CutEngineKind.OtrCan };
+        var second = Job("independent") with { Engine = CutEngineKind.OtrCan };
+        var media = new MediaAnalysisResult("mp4", "MP4", null, TimeSpan.FromSeconds(2), [],
+            [new(1, "eac3", null, 48000, 2, "stereo")]);
+        var failure = new OtrCanAudioFailureException(media, media,
+            new InvalidOperationException("[eac3-reencode-required-v1] Partial packet"));
+        await using var repair = new AacGapRepairOffer("Not applicable");
+        var decision = BatchCutDecision.FromAudioOffer(new(failure, repair, Mp4BoxAvailable: false, CanReencodeEac3: true));
+        Assert.NotNull(decision);
+        var queue = new SerialBatchCutQueue((job, _) => new TestEngine((request, _, _) =>
+            job.Id == first.Id && !request.AllowEac3Reencode
+                ? Task.FromException(new BatchCutDecisionException(decision, failure))
+                : Task.CompletedTask));
+
+        var outcomes = await queue.RunAsync([first, second]);
+        Assert.Equal(BatchCutStatus.DecisionRequired, outcomes[0].Status);
+        Assert.True(outcomes[0].Decision!.CanAuthorizeEac3Reencode);
+        Assert.Equal(BatchCutStatus.Succeeded, outcomes[1].Status);
+
+        var confirmed = first with { Request = first.Request.WithEac3ReencodeConsent() };
+        Assert.Equal(BatchCutStatus.Succeeded, Assert.Single(await queue.RunAsync([confirmed])).Status);
+        Assert.False(first.Request.AllowEac3Reencode);
+        Assert.False(second.Request.AllowEac3Reencode);
     }
 
     [Fact]

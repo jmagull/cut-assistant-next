@@ -78,6 +78,14 @@ Falls die Solution noch nicht existiert, darf sie nur im Rahmen einer ausdrückl
 - Reale OTR-Videodateien nicht in Git aufnehmen.
 - Kleine anonymisierte Cutlists und ffprobe-Testdaten dürfen unter `samples/` liegen.
 
+## Fenstergeometrie
+
+- Jedes größenveränderbare CAN-Fenster verwendet `GeometryWindow` und steht mit einer stabilen Kennung im `WindowGeometryCatalog`. Integrierte Fenster aus anderen Bibliotheken bindet der Host an `WindowGeometryPersistence` an.
+- Kennungen und vorhandene Einstellungsdateien gelten über Umbenennungen und reguläre Upgrades hinweg. Verschiedene Fensterrollen erhalten getrennte Kennungen, auch wenn sie dieselbe WPF-Klasse verwenden.
+- Die Komponente speichert Normalgröße, Position und den letzten Normal- oder Maximiertzustand. Bewusste Ausblendung sichert die Geometrie ebenfalls. Kleine Dialoge mit fester Größe sind begründete Ausnahmen.
+- Die Wiederherstellung muss auf einer vorhandenen Arbeitsfläche bedienbar bleiben. Fensterlayout, Geometrie und Aktivierung haben getrennte Zuständigkeiten. Der Zweimonitor-Ablauf von Batch-CAN und Kontrollplayer gehört zur Regression.
+- Neue Fenster und Fensterrollen werden im Katalogtest erfasst. Schließen und erneutes Öffnen, abgebrochene Schließvorgänge, Monitor- und DPI-Wechsel sowie abwärtskompatible Einstellungen gehören in die Prüfung.
+
 ## Git-Regeln
 
 - Keine Buildausgaben, Videodateien, Zugangsdaten oder lokalen Einstellungen committen.

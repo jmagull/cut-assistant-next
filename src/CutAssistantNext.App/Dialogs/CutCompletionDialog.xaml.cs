@@ -6,7 +6,7 @@ using CutAssistantNext.App.ViewModels;
 
 namespace CutAssistantNext.App.Dialogs;
 
-internal partial class CutCompletionDialog : Window
+internal partial class CutCompletionDialog : GeometryWindow
 {
     private readonly CutCompletionViewModel _viewModel;
     private readonly Func<CutCompletionViewModel, int, Task>? _reviewAsync;
@@ -21,7 +21,7 @@ internal partial class CutCompletionDialog : Window
         DataContext = viewModel;
         Title = viewModel.CompletionTitle;
         ProtocolTextBox.Text = protocolText;
-        DialogWindowPersistence.Attach(this, CutDialogKind.Completion, windowSettingsStore);
+        CustomGeometryStore = windowSettingsStore;
     }
 
     private async void ReviewButton_Click(object sender, RoutedEventArgs e)

@@ -2,7 +2,9 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              Visibility="Collapsed">
-    <Border Background="#FEF2F2" BorderBrush="#DC2626" BorderThickness="1" CornerRadius="5" Padding="10,7">
+    <Grid>
+    <Border x:Name="RunningBorder" Background="#FEF2F2" BorderBrush="#DC2626"
+            BorderThickness="1" CornerRadius="5" Padding="10,7" Visibility="Collapsed">
         <StackPanel>
             <TextBlock Text="BATCH LÄUFT – BITTE CAN NICHT BEENDEN!" FontWeight="Bold" Foreground="#B91C1C"
                        TextWrapping="Wrap" />
@@ -14,4 +16,19 @@
             </DockPanel>
         </StackPanel>
     </Border>
+    <Border x:Name="CompletionBorder" Background="#EFF6FF" BorderBrush="#93C5FD"
+            BorderThickness="1" CornerRadius="5" Padding="10,7" Visibility="Collapsed">
+        <DockPanel>
+            <Button x:Name="DismissCompletionButton" DockPanel.Dock="Right" Content="Hinweis ausblenden" VerticalAlignment="Center"
+                    Margin="10,0,0,0" Padding="8,3" Click="DismissCompletion_Click" />
+            <Button x:Name="OpenBatchButton" Background="Transparent" BorderThickness="0" Padding="0"
+                    HorizontalContentAlignment="Left" Click="OpenBatch_Click" ToolTip="Batch-Übersicht öffnen">
+                <StackPanel>
+                    <TextBlock x:Name="CompletionHeading" FontWeight="SemiBold" Foreground="#1E3A8A" TextWrapping="Wrap" />
+                    <TextBlock x:Name="CompletionDetail" Margin="0,2,0,0" Foreground="#1E3A8A" TextWrapping="Wrap" />
+                </StackPanel>
+            </Button>
+        </DockPanel>
+    </Border>
+    </Grid>
 </UserControl>

@@ -4,6 +4,7 @@ using CutAssistantNext.App.Dialogs;
 using CutAssistantNext.App.Services;
 using CutAssistantNext.App.Services.Cutting;
 using CutAssistantNext.App.Settings;
+using CutAssistantNext.App.State;
 using CutAssistantNext.App.ViewModels;
 using CutAssistantNext.Core.Cutting;
 using CutAssistantNext.Core.Editing;
@@ -16,6 +17,7 @@ namespace CutAssistantNext.App;
 public partial class MainWindow
 {
     private BatchCutWindow? _batchCutWindow;
+    private readonly CutlistUploadHistory _cutlistUploadHistory = new();
 
     private void BatchCutMenuItem_Click(object sender, RoutedEventArgs e) => ShowBatchCutWindow();
 
@@ -27,11 +29,12 @@ public partial class MainWindow
         if (_batchCutWindow is not null) return _batchCutWindow;
         var window = new BatchCutWindow(() =>
             !_shutdownStarted && !_cutOutputOpening && !_audioTrackCopyInProgress && !_joinInProgress,
-            _cutReviewController.ReviewAsync) { Owner = this };
+            _cutReviewController.ReviewAsync, SendBatchCutlistAsync, _cutlistUploadHistory.WasUploaded,
+            RateBatchCutlistAsync, CaptureBatchEngines) { Owner = this };
         window.RunningStatusChanged += MainBatchBanner.UpdateStatus;
-        SpotlightWindowPersistence.Attach(window, new WindowSettingsStore(Path.Combine(
-            Path.GetDirectoryName(WindowSettingsStore.GetDefaultSettingsFilePath())!, "batch-window-settings.json")),
-            saveOnHide: true);
+        window.CompletionChanged += MainBatchBanner.UpdateCompletion;
+        MainBatchBanner.OpenBatchRequested += ShowBatchCutWindow;
+        MainBatchBanner.CompletionDismissed += window.DismissCompletionNotice;
         return _batchCutWindow = window;
     }
 
@@ -45,7 +48,7 @@ public partial class MainWindow
     }
 
     private async Task<bool> EnqueueBatchCutAsync(CutOutputDialog dialog, MediaAnalysisResult analysis,
-        CutEngineKind engineKind, OtrCanSettings otrCan, string outputName)
+        CutEngineKind engineKind, CutNamingState namingDraft)
     {
         var source = _viewModel.FilePath;
         if (!CanQueueCurrentCut()) return false;
@@ -57,31 +60,73 @@ public partial class MainWindow
         var preparation = await Task.Run(() =>
         {
             var folders = new VideoFolderSettingsStore().Load();
-            var target = MovieOutputTargetResolver.Resolve(folders.CutVideosDirectory, outputName, source, allowBlockedTarget: true);
+            var target = MovieOutputTargetResolver.Resolve(folders.CutVideosDirectory,
+                namingDraft.OutputMovieName ?? namingDraft.SuggestedMovieName, source, allowBlockedTarget: true);
             return (target.FilePath, WorkingDirectory: folders.ResolveWorkingDirectory(target.FilePath),
-                CreateEngine: CaptureBatchEngine(engineKind, otrCan), target.Exists,
+                target.Exists,
                 TempAtOutput: folders.WorkingDirectoryMode == CutWorkingDirectoryMode.OutputDirectory, folders.OwnCutlistsDirectory);
         });
         if (!CanQueueCurrentCut()) return false;
 
         var request = CutRequestFactory.Create(source, preparation.FilePath, plan, framesPerSecond)
             .WithWorkingDirectory(preparation.WorkingDirectory);
+        var namingBeforeQueue = _cutNamingState;
         var savedCutlist = await BatchCutlistRequirement.EnsureSavedAsync(source, analysis.FileSizeBytes, plan,
             _lastSavedCutlistFilePath, preparation.OwnCutlistsDirectory,
-            () => CanQueueCurrentCut() ? ShowCutlistSaveDialog(dialog, analysis, plan, engineKind) : null);
+            () => CanQueueCurrentCut() ? ShowCutlistSaveDialog(dialog, analysis, plan, engineKind, namingDraft) : null);
         if (savedCutlist is null || !CanQueueCurrentCut()) return false;
+        var ownUpload = await Task.Run(() =>
+            BatchCutlistRequirement.ReadMatching(savedCutlist, Path.GetFileName(source), analysis.FileSizeBytes, plan) is { } document
+                ? _cutlistUploadHistory.CaptureOwn(savedCutlist, document) : null);
+        if (!CanQueueCurrentCut()) return false;
+
+        var rating = _cutlistRatings.Current;
+        if (rating is not null && (!StringComparer.OrdinalIgnoreCase.Equals(rating.MediaPath, source) ||
+            !await _cutlistRatings.IsPendingAsync(rating)))
+            rating = null;
+        if (!CanQueueCurrentCut()) return false;
 
         var job = new BatchCutJob(engineKind, request)
         {
             EditingMode = mode, PreparationDecision = decision, UseOutputDirectoryForTemp = preparation.TempAtOutput,
             SavedCutlistPath = savedCutlist,
+            OwnCutlistUpload = ownUpload,
+            CutlistRating = rating,
         };
-        GetBatchCutWindow().Enqueue(job, preparation.CreateEngine,
+        GetBatchCutWindow().Enqueue(job, initialDecision:
             preparation.Exists ? BatchCutDecision.OutputExists(request.OutputFilePath) : decision);
+        if (rating is not null && ReferenceEquals(_cutlistRatings.Current, rating)) _cutlistRatings.Clear();
+        if (ReferenceEquals(_cutNamingState, namingBeforeQueue)) _cutNamingState = namingDraft;
         return true;
 
         bool CanQueueCurrentCut() => dialog.IsVisible && !_shutdownStarted &&
             ReferenceEquals(analysis, _viewModel.AnalysisResult) && StringComparer.OrdinalIgnoreCase.Equals(source, _viewModel.FilePath);
+    }
+
+    private Task<bool> RateBatchCutlistAsync(UsedCutlistRatingContext context) =>
+        _cutlistRatings.CompleteAsync(context, ShowRatingQuestionAsync, ShowRatingEditorAsync);
+
+    private async Task<CutlistUploadResult> SendBatchCutlistAsync(BatchCutlistUpload upload)
+    {
+        if (_cutlistUploadInProgress)
+            throw new InvalidOperationException("Es läuft bereits ein Cutlist-Upload.");
+        var settings = new CutlistServerSettingsStore().Load();
+        if (string.IsNullOrWhiteSpace(settings?.PersonalServerUrl))
+            throw new InvalidOperationException("Bitte zuerst unter Cutlist-Einstellungen die persönliche Server-URL eintragen.");
+        if (!CutlistServerSettingsValidator.TryValidatePersonalServerUrl(settings.PersonalServerUrl, out var error))
+            throw new InvalidOperationException(error);
+
+        using var gate = _cutlistUploadHistory.AcquireUploadLock(upload.Fingerprint);
+        if (_cutlistUploadHistory.WasUploaded(upload.Fingerprint))
+            throw new InvalidOperationException("Diese Cutlist ist bereits als hochgeladen erfasst.");
+        _cutlistUploadInProgress = true;
+        try
+        {
+            var result = await SendCutlistToServerAsync(settings.PersonalServerUrl, upload.FileName, upload.Payload);
+            _cutlistUploadHistory.RememberUploaded(upload.Fingerprint);
+            return result;
+        }
+        finally { _cutlistUploadInProgress = false; }
     }
 
     internal static BatchCutDecision? GetBatchPreparationDecision(CutEngineKind kind, MediaAnalysisResult analysis, CutPlan plan)
@@ -98,8 +143,9 @@ public partial class MainWindow
         return null;
     }
 
-    private Func<IProgress<CutProgressUpdate>, ICutEngine> CaptureBatchEngine(CutEngineKind kind, OtrCanSettings otrCan)
+    private Func<BatchCutJob, IProgress<CutProgressUpdate>, ICutEngine> CaptureBatchEngines()
     {
+        var otrCan = new OtrCanSettingsStore().Load();
         var resolver = new ToolPathResolver();
         var current = new FfmpegSettingsStore().Load() ?? FfmpegSettings.CreateDefault();
         var ffmpeg = new FfmpegSettings
@@ -113,17 +159,30 @@ public partial class MainWindow
         };
         var factory = new ConfiguredMp4BoxCutServiceFactory(() => mp4Box,
             (path, reporter) => new Mp4BoxRunner(path, _logger, reporter));
-        if (kind == CutEngineKind.OtrCan)
+        var checks = new ToolFunctionChecks();
+        return (job, progress) =>
         {
-            var configured = new ConfiguredCutEngineFactory(factory, chooseAudioRecovery: (offer, _) =>
+            if (job.Engine == CutEngineKind.Mp4Box)
             {
-                var decision = BatchCutDecision.FromAudioOffer(offer);
-                return Task.FromException<AudioRecoveryChoice>(decision is null
-                    ? offer.Failure : new BatchCutDecisionException(decision, offer.Failure));
-            }, ffmpegSettings: ffmpeg);
-            return progress => configured.Create(kind, otrCan, progress);
-        }
-        return progress => factory.Create(progress, new ConfiguredCutOutputAnalyzer(ffmpeg));
+                progress.Report(new(CutProgressKind.Output, $"MP4Box: {mp4Box.ExecutablePath}\nffprobe: {ffmpeg.FfprobeExecutablePath}"));
+                return factory.Create(progress, new ConfiguredCutOutputAnalyzer(ffmpeg), async token =>
+                {
+                    progress.Report(new(CutProgressKind.Status, "MP4Box und ffprobe werden geprüft …"));
+                    var result = await checks.CheckMp4BoxAsync(mp4Box.ExecutablePath, ffmpeg, false, token).ConfigureAwait(false);
+                    progress.Report(new(CutProgressKind.Output, result.Message));
+                    if (!result.Compatible) throw new InvalidOperationException(result.Message);
+                });
+            }
+
+            var motor = AudioDevelopmentEngine.Resolve(otrCan, AppContext.BaseDirectory);
+            progress.Report(new(CutProgressKind.Output,
+                $"otr-can: {motor.ExecutablePath}\nffmsindex: {otrCan.FfmsIndexExecutablePath}\n" +
+                $"FFmpeg: {ffmpeg.FfmpegExecutablePath}\nffprobe: {ffmpeg.FfprobeExecutablePath}"));
+            var configured = new ConfiguredCutEngineFactory(factory,
+                chooseAudioRecovery: (offer, token) => BatchCutDecision.ChooseAudioRecoveryAsync(job, offer, token),
+                ffmpegSettings: ffmpeg, captureBatchEvidence: true);
+            return configured.Create(job.Engine, otrCan, progress);
+        };
 
         string ResolveForBatch(BundledToolKind tool, string? path) =>
             resolver.TryResolve(tool, path) ?? resolver.GetBundledPath(tool);

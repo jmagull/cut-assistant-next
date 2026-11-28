@@ -1,24 +1,32 @@
 using System.Windows.Input;
 using System.Windows;
+using CutAssistantNext.App.Settings;
 using CutAssistantNext.App.ViewModels;
 
 namespace CutAssistantNext.App.Dialogs;
 
-public partial class NamingSettingsDialog : Window
+public partial class NamingSettingsDialog : GeometryWindow
 {
+    private readonly Action<Window> _openScriptCatalog;
+
     internal NamingSettingsDialog(
-        NamingSettingsViewModel viewModel)
+        NamingSettingsViewModel viewModel,
+        Action<Window>? openScriptCatalog = null, WindowSettingsStore? windowSettings = null)
     {
         ArgumentNullException.ThrowIfNull(
             viewModel);
 
+        _openScriptCatalog = openScriptCatalog ?? NamingScriptCatalogDialog.Manage;
         InitializeComponent();
+        CustomGeometryStore = windowSettings;
 
         DataContext =
             viewModel;
         PreviewMouseLeftButtonDown +=
             NamingSettingsDialog_PreviewMouseLeftButtonDown;
     }
+
+    private void ManageNamingScripts_Click(object sender, RoutedEventArgs e) => _openScriptCatalog(this);
 
     private const string TemplateElementDataFormat =
         "CutAssistantNext.NameTemplateElement";

@@ -106,13 +106,19 @@ public sealed class CutlistGenerationViewModel : INotifyPropertyChanged
 
         _preserveSuggestedMovieName =
             namingState.PreserveSuggestedMovieName;
-        _outputMovieName = namingState.OutputMovieName;
     }
 
     private bool _preserveSuggestedMovieName;
-    private string? _outputMovieName;
 
     public event PropertyChangedEventHandler? PropertyChanged;
+
+    internal NamingScriptContext GetNamingScriptContext() => NamingScriptContext.From(_nameContext);
+
+    internal void ApplyNamingScriptName(string name)
+    {
+        _preserveSuggestedMovieName = true;
+        SuggestedMovieName = name;
+    }
 
     public bool UseOtrCan
     {
@@ -473,19 +479,8 @@ public sealed class CutlistGenerationViewModel : INotifyPropertyChanged
 
     public CutNamingState CreateNamingState()
     {
-        var namingState =
-            new CutNamingState(
-                _nameTemplate,
-                _nameContext)
-            {
-                OutputMovieName = _outputMovieName
-            };
-
-        return _preserveSuggestedMovieName
-            ? namingState.UseSuggestedMovieName(
-                _suggestedMovieName,
-                preserveSuggestedMovieName: true)
-            : namingState;
+        return new CutNamingState(_nameTemplate, _nameContext)
+            .UseConfirmedMovieName(_suggestedMovieName, _preserveSuggestedMovieName);
     }
 
     public string SuggestedMovieName

@@ -1,11 +1,12 @@
-<Window x:Class="CutAssistantNext.App.Dialogs.NamingSettingsDialog"
+<windows:GeometryWindow x:Class="CutAssistantNext.App.Dialogs.NamingSettingsDialog"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:windows="clr-namespace:CutAssistantNext.App.Dialogs"
         Title="Namensmaske"
         Width="1100"
         Height="760"
-        MinWidth="980"
-        MinHeight="700"
+        MinWidth="620"
+        MinHeight="460"
         WindowStartupLocation="CenterOwner"
         Background="#F4F6F8">
 
@@ -25,9 +26,15 @@
                        Text="Standard-Namensmaske" />
 
             <TextBlock Margin="0,5,0,0"
+                       TextWrapping="Wrap"
                        FontSize="14"
                        Foreground="#6B7280"
                        Text="Standard für die Erzeugung vorgeschlagener Dateinamen konfigurieren" />
+
+            <GroupBox Header="Script-CAN – Skriptverwaltung" Margin="0,12,0,0" Padding="10,6">
+                <Button x:Name="ManageNamingScriptsButton" Content="Script-CAN öffnen …"
+                        HorizontalAlignment="Left" Padding="10,5" Click="ManageNamingScripts_Click" />
+            </GroupBox>
         </StackPanel>
 
         <Border Grid.Row="1"
@@ -376,7 +383,7 @@
             </ScrollViewer>
         </Border>
 
-        <StackPanel Grid.Row="2"
+        <WrapPanel Grid.Row="2"
                     Margin="0,18,0,0"
                     HorizontalAlignment="Right"
                     Orientation="Horizontal">
@@ -409,6 +416,6 @@
                     Padding="14,0"
                     Click="CancelButton_Click"
                     Content="Abbrechen" />
-        </StackPanel>
+        </WrapPanel>
     </Grid>
-</Window>
+</windows:GeometryWindow>

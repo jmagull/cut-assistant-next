@@ -29,14 +29,23 @@ foreach (var outcome in results)
 }
 
 if (results[0].Status != BatchCutStatus.Succeeded || results[1].Status != BatchCutStatus.DecisionRequired ||
+    results[1].Decision?.CanAuthorizeEac3Reencode != true ||
     results[2].Status != BatchCutStatus.Succeeded || File.Exists(rejected.Request.OutputFilePath) ||
     !File.Exists(first.Request.OutputFilePath) || !File.Exists(last.Request.OutputFilePath) ||
     Directory.EnumerateDirectories(root).Any())
     throw new InvalidOperationException("Unexpected batch status, publication or cleanup.");
 
+var confirmed = rejected with { Request = rejected.Request.WithEac3ReencodeConsent() };
+var retry = (await queue.RunAsync([confirmed])).Single();
+await File.WriteAllLinesAsync(confirmed.Request.OutputFilePath + ".confirmed.log", retry.Protocol.Select(line => line.Message));
+if (retry.Status != BatchCutStatus.Succeeded || !File.Exists(confirmed.Request.OutputFilePath) ||
+    Directory.EnumerateDirectories(root).Any())
+    throw new InvalidOperationException("Native authorized retry failed: " + retry.Error);
+Console.WriteLine($"Consent retry: {retry.Status}");
+
 await CutOutputIdentityVerifier.ValidateAsync(args[5], originals[0], true);
 await CutOutputIdentityVerifier.ValidateAsync(args[6], originals[1], true);
-Console.WriteLine("Originale SHA-256-geprüft; zwei geprüfte Ausgaben, eine Entscheidung; TEMP bereinigt.");
+Console.WriteLine("Originale SHA-256-geprüft; drei geprüfte Ausgaben, eine bestätigte E-AC-3-Neukodierung, TEMP bereinigt.");
 
 BatchCutJob Job(string name, string source, double firstEnd) => new(CutEngineKind.OtrCan,
     new CutRequest(source, Path.Combine(root, name + ".mp4"),

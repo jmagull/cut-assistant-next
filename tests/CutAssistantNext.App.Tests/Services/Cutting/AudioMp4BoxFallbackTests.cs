@@ -34,6 +34,44 @@ public sealed class AudioMp4BoxFallbackTests : IDisposable
         public void Report(CutProgressUpdate update) => Items.Add(update);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task VerifiedPartialEac3RestartsOnlyWithConsent(bool consent)
+    {
+        var request = Request(overwrite: true);
+        var failure = new OtrCanAudioFailureException(Media(), Media(),
+            new InvalidOperationException("[eac3-reencode-required-v1] Exact source coverage proven"));
+        var primary = new Engine((cut, _) => cut.AllowEac3Reencode ? Task.CompletedTask : Task.FromException(failure));
+        var engine = new OtrCanMp4BoxFallbackCutService(primary,
+            (_, _) => throw new InvalidOperationException("MP4Box must not start"),
+            (offer, _) =>
+            {
+                Assert.True(offer.CanReencodeEac3);
+                Assert.False(offer.Repair.IsAvailable);
+                Assert.False(offer.Mp4BoxAvailable);
+                return Task.FromResult(consent ? AudioRecoveryChoice.ReencodeEac3 : AudioRecoveryChoice.Cancel);
+            }, null!, _ => Task.FromResult<(bool, string?)>((false, "missing")));
+
+        if (consent)
+        {
+            await engine.RunWithResultAsync(request);
+            Assert.Collection(primary.Requests, cut => Assert.Same(request, cut), cut =>
+            {
+                Assert.True(cut.AllowEac3Reencode);
+                Assert.Equal(request.OriginalFilePath, cut.OriginalFilePath);
+                Assert.Equal(request.OutputFilePath, cut.OutputFilePath);
+                Assert.Equal(request.KeepSegments, cut.KeepSegments);
+                Assert.True(cut.OverwriteExistingOutput);
+            });
+        }
+        else
+        {
+            await Assert.ThrowsAsync<OperationCanceledException>(() => engine.RunWithResultAsync(request));
+            Assert.Same(request, Assert.Single(primary.Requests));
+        }
+    }
+
     [Fact]
     public async Task HealthyCutNeverAsksOrReadsAlternativeConfiguration()
     {

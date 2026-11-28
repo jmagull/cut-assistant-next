@@ -37,19 +37,22 @@ internal sealed record AacEmergencyOffer(MediaAnalysisResult Original, MediaAnal
 internal sealed class OtrCanAudioFailureException(
     MediaAnalysisResult original, MediaAnalysisResult source, Exception inner,
     OtrCanAudioDiagnostic? diagnostic = null, bool allowAacEmergency = true)
-    : InvalidOperationException(diagnostic?.Description ?? (HasEac3PacketCopyRejection(inner) ?
+    : InvalidOperationException(diagnostic?.Description ?? (HasMarker(inner, "[eac3-reencode-required-v1]") ?
+        "Eine Schnittgrenze liegt innerhalb eines E-AC-3-Pakets. Die benötigten Quellpakete liegen ohne Lücke vor. Eine Neukodierung kann die gesetzten Schnittgrenzen erhalten." :
+        HasMarker(inner, "[eac3-packet-copy-rejected-v1]") ?
         "Die E-AC-3-Tonspur lässt sich an diesen Schnittgrenzen nicht sicher unverändert übernehmen. " +
         "Die Schnittgrenzen bleiben unverändert. Die technische Ursache steht im Protokoll." :
         "otr-can konnte den Ton nicht sicher verarbeiten. Die strenge Audioverarbeitung wurde abgebrochen. " +
         "Die Ursache ist nicht eindeutig als reparierbare Zeitlücke nachgewiesen. Technische Einzelheiten stehen im Protokoll."), inner)
 {
     internal bool IsUnsupportedEac3 { get; } = HasUnsupportedEac3Reason(inner);
-    internal bool IsEac3PacketCopyRejected { get; } = HasEac3PacketCopyRejection(inner);
+    internal bool IsEac3PacketCopyRejected { get; } = HasMarker(inner, "[eac3-packet-copy-rejected-v1]");
+    internal bool RequiresEac3Reencode { get; } = HasMarker(inner, "[eac3-reencode-required-v1]");
 
-    private static bool HasEac3PacketCopyRejection(Exception error)
+    private static bool HasMarker(Exception error, string marker)
     {
         for (Exception? current = error; current is not null; current = current.InnerException)
-            if (current.Message.Contains("[eac3-packet-copy-rejected-v1]", StringComparison.Ordinal))
+            if (current.Message.Contains(marker, StringComparison.Ordinal))
                 return true;
         return false;
     }

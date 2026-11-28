@@ -21,6 +21,8 @@ public partial class MainWindow
     private async Task<bool> ConfirmRatingDepartureAsync(CutlistRatingSource? next = null)
     {
         if (_ratingTransitionInProgress) return false;
+        if (_cutlistRatings.Current is { } current && _batchCutWindow?.OwnsRating(current.Source.Key) == true)
+            return true;
         _ratingTransitionInProgress = true;
         var enabled = IsEnabled;
         IsEnabled = false;

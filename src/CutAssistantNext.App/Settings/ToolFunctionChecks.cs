@@ -43,10 +43,16 @@ internal sealed class ToolFunctionChecks
 
     internal async Task<ToolFunctionResult> CheckMp4BoxAsync(string? configured, FfmpegSettings settings, bool force, CancellationToken token)
     {
-        var paths = Mp4BoxPaths(configured, settings);
-        var version = await QueryMp4BoxVersionAsync(paths[0], token).ConfigureAwait(false);
-        var result = await CheckAsync(ToolFunction.Mp4BoxSplitConcat, paths, force, token).ConfigureAwait(false);
-        return result with { Message = version + "\nFunktionsprüfung: " + result.Message };
+        var path = _resolver.Resolve(BundledToolKind.Mp4Box, configured);
+        var version = await QueryMp4BoxVersionAsync(path, token).ConfigureAwait(false);
+        var probeCheck = await new FfmpegToolChecker(_probe, _resolver)
+            .CheckOneAsync(BundledToolKind.Ffprobe, settings.FfprobeExecutablePath, token).ConfigureAwait(false);
+        var toolInfo = $"{version}\nProgrammdatei: {path}\nffprobe: {probeCheck.Message}";
+        if (!probeCheck.IsAvailable)
+            return new(false, toolInfo + "\nFunktionsprüfung benötigt ein geeignetes ffprobe.");
+        var ffprobe = _resolver.Resolve(BundledToolKind.Ffprobe, settings.FfprobeExecutablePath);
+        var result = await CheckAsync(ToolFunction.Mp4BoxSplitConcat, [path, ffprobe], force, token).ConfigureAwait(false);
+        return result with { Message = toolInfo + "\nFunktionsprüfung: " + result.Message };
     }
 
     internal IReadOnlyList<string> FfmpegPaths(FfmpegSettings settings) =>
@@ -64,9 +70,9 @@ internal sealed class ToolFunctionChecks
         catch (UnauthorizedAccessException) { return null; }
     }
 
-    internal async Task EnsureMp4BoxNoKnownFailureAsync(string path, CancellationToken token)
+    internal async Task EnsureMp4BoxNoKnownFailureAsync(string path, CancellationToken token, FfmpegSettings? toolSettings = null)
     {
-        var settings = new FfmpegSettingsStore().Load() ?? FfmpegSettings.CreateDefault();
+        var settings = toolSettings ?? new FfmpegSettingsStore().Load() ?? FfmpegSettings.CreateDefault();
         if (_resolver.TryResolve(BundledToolKind.Ffprobe, settings.FfprobeExecutablePath) is { } ffprobe)
             await EnsureNoKnownFailureAsync(ToolFunction.Mp4BoxSplitConcat, [path, ffprobe], token).ConfigureAwait(false);
     }
@@ -180,17 +186,22 @@ internal sealed class ToolFunctionChecks
         return tracks;
     }
 
-    private async Task<string> QueryMp4BoxVersionAsync(string path, CancellationToken token)
+    internal async Task<string> QueryMp4BoxVersionAsync(string path, CancellationToken token)
     {
+        if (!Path.IsPathFullyQualified(path) || !Path.GetExtension(path).Equals(".exe", StringComparison.OrdinalIgnoreCase))
+            throw new ArgumentException($"Bitte einen vollständigen MP4Box-Pfad zu einer EXE wählen: {path}");
+        if (!File.Exists(path))
+            throw new FileNotFoundException($"MP4Box-Programmdatei fehlt: {path}", path);
+
         var result = await _probe.RunAsync(path, ["-version"], token).ConfigureAwait(false);
-        var match = Regex.Match(result.StandardOutput + "\n" + result.StandardError,
-            @"MP4Box\s*-\s*GPAC version\s+(?<token>\S+)", RegexOptions.IgnoreCase);
-        if (result.ExitCode != 0 || !match.Success)
-            throw new InvalidOperationException("MP4Box konnte nicht gestartet oder anhand seiner Versionsausgabe erkannt werden.");
-        var version = match.Groups["token"].Value;
-        var type = Regex.IsMatch(version, @"^v?\d+\.\d+(?:\.\d+)?(?:-rev0-\S+)?$", RegexOptions.IgnoreCase)
-            ? "Release" : "Entwicklungsbuild / Sonderstand";
-        return $"MP4Box: {type} {version}";
+        var output = Regex.Replace(result.StandardOutput + "\n" + result.StandardError, @"\x1B\[[0-9;]*m", "");
+        var match = Regex.Match(output, @"^MP4Box[ \t]*-[ \t]*GPAC version[ \t]+(?<token>\S+)",
+            RegexOptions.IgnoreCase | RegexOptions.Multiline);
+        if (result.ExitCode == 0 && match.Success)
+            return "MP4Box-Version: " + match.Groups["token"].Value;
+        if (output.Contains("GPAC command line filter engine", StringComparison.OrdinalIgnoreCase))
+            throw new InvalidOperationException($"GPAC-Filterprogramm erkannt. Bitte MP4Box auswählen: {path}");
+        throw new InvalidOperationException($"MP4Box konnte anhand der Versionsausgabe nicht erkannt werden (Exitcode {result.ExitCode}): {path}");
     }
 
     private async Task<string> RunAsync(string tool, string[] args, CancellationToken token)

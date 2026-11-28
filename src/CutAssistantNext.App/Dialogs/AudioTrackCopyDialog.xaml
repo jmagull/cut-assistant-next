@@ -1,6 +1,7 @@
-<Window x:Class="CutAssistantNext.App.Dialogs.AudioTrackCopyDialog"
+<windows:GeometryWindow x:Class="CutAssistantNext.App.Dialogs.AudioTrackCopyDialog"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:windows="clr-namespace:CutAssistantNext.App.Dialogs"
         Title="Tonspur für Filmteile auswählen" Width="750" MinWidth="620"
         SizeToContent="Height" MaxHeight="720" WindowStartupLocation="CenterOwner" Background="#F4F6F8">
     <Grid Margin="22">
@@ -35,4 +36,4 @@
             <Button Content="Abbrechen" Padding="12,8" IsCancel="True" ToolTip="Abbrechen (Esc)" />
         </StackPanel>
     </Grid>
-</Window>
+</windows:GeometryWindow>

@@ -5,7 +5,7 @@ using Microsoft.Win32;
 
 namespace CutAssistantNext.App.Dialogs;
 
-public partial class CutApplicationSettingsDialog : Window
+public partial class CutApplicationSettingsDialog : GeometryWindow
 {
     internal CutApplicationSettingsDialog(
         CutApplicationSettingsViewModel viewModel)
@@ -62,22 +62,38 @@ public partial class CutApplicationSettingsDialog : Window
         using var check = new CancellationTokenSource();
         _functionCheck = check;
         FunctionCheckButton.IsEnabled = false;
-        FunctionStatus.Text = "MP4Box-Trennen und Zusammenfügen werden geprüft …";
+        FunctionState.Text = "Prüfung läuft";
+        FunctionStatus.Text = "MP4Box trennt und verbindet zwei Testbereiche. ffprobe prüft das Ergebnis …";
         var path = model.ExecutablePath;
         try
         {
             var result = await Task.Run(() => new ToolFunctionChecks().CheckMp4BoxAsync(path,
                 new FfmpegSettingsStore().Load() ?? FfmpegSettings.CreateDefault(), force: true, check.Token), check.Token);
             if (!check.IsCancellationRequested)
-                FunctionStatus.Text = path == model.ExecutablePath ? result.Message :
-                    "Der MP4Box-Pfad wurde geändert. Bitte erneut prüfen.";
+                ShowResult(result.Compatible ? "Funktionsprüfung bestanden" : "Funktionsprüfung fehlgeschlagen", result.Message);
         }
         catch (OperationCanceledException) when (check.IsCancellationRequested) { }
-        catch (Exception error) { FunctionStatus.Text = "Funktionsprüfung fehlgeschlagen. " + error.Message; }
+        catch (Exception error)
+        {
+            if (!check.IsCancellationRequested)
+                ShowResult("Funktionsprüfung fehlgeschlagen", error.Message);
+        }
         finally
         {
             _functionCheck = null;
             FunctionCheckButton.IsEnabled = true;
+        }
+
+        void ShowResult(string state, string detail)
+        {
+            if (!string.Equals(path, model.ExecutablePath, StringComparison.Ordinal))
+            {
+                FunctionState.Text = "Werkzeugpfad geändert";
+                FunctionStatus.Text = "Bitte den neu ausgewählten Pfad prüfen.";
+                return;
+            }
+            FunctionState.Text = state;
+            FunctionStatus.Text = detail;
         }
     }
 

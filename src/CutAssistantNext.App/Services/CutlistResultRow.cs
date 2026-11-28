@@ -64,7 +64,7 @@ internal sealed class CutlistResultRow
         ServerUrl = serverUrl,
         CutlistFileName = result.CutlistFileName,
         IsAlternativeQuality = quality is not null,
-        Finding = quality is null ? "Noch nicht geprüft" : $"Alternative: {quality}",
+        Finding = quality is null ? "Aufnahme zugeordnet" : $"Alternative: {quality}",
         _reason = quality is null ? "" :
             "Andere Aufnahmequalität. Eine andere Dateigröße ist erwartbar; Bildrate, Zeitbasis und Schnittgrenzen können abweichen."
     };
@@ -80,8 +80,9 @@ internal sealed class CutlistResultRow
             var reasons = new List<string>();
             var applicable = true;
             var original = Path.GetFileName(context.FilePath);
-            if (string.IsNullOrWhiteSpace(document.General.ApplyToFile)) reasons.Add("Originaldateiname fehlt.");
-            else if (!string.Equals(document.General.ApplyToFile, original, StringComparison.OrdinalIgnoreCase))
+            var match = CutlistRecordingIdentity.Compare(original, document.General.ApplyToFile);
+            if (match == CutlistRecordingMatch.Unclear) reasons.Add("Die Herkunft der Cutlist ist ungeklärt.");
+            else if (match != CutlistRecordingMatch.Exact)
             { reasons.Add("ApplyToFile nennt einen anderen Originaldateinamen."); applicable = false; }
             var expected = document.General.OriginalFileSizeBytes;
             var actual = context.Analysis.FileSizeBytes;

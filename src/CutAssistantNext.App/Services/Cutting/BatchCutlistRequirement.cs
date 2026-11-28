@@ -2,6 +2,7 @@ using System.IO;
 using CutAssistantNext.Core.Editing;
 using CutAssistantNext.Cutlists.Editing;
 using CutAssistantNext.Cutlists.IO;
+using CutAssistantNext.Cutlists.Model;
 
 namespace CutAssistantNext.App.Services.Cutting;
 
@@ -27,26 +28,29 @@ internal static class BatchCutlistRequirement
         return candidate;
     }
 
-    internal static bool Matches(string? path, string originalName, long? sourceSize, CutPlan plan)
+    internal static bool Matches(string? path, string originalName, long? sourceSize, CutPlan plan) =>
+        ReadMatching(path, originalName, sourceSize, plan) is not null;
+
+    internal static CutlistDocument? ReadMatching(string? path, string originalName, long? sourceSize, CutPlan plan)
     {
-        if (string.IsNullOrWhiteSpace(path) || !Path.IsPathFullyQualified(path)) return false;
+        if (string.IsNullOrWhiteSpace(path) || !Path.IsPathFullyQualified(path)) return null;
         try
         {
             var document = CutlistFileReader.Read(path);
             if (!string.Equals(Path.GetFileName(document.General.ApplyToFile), originalName, StringComparison.OrdinalIgnoreCase))
-                return false;
+                return null;
             if (document.General.OriginalFileSizeBytes is long recordedSize && sourceSize is long currentSize && recordedSize != currentSize)
-                return false;
+                return null;
 
             var expected = CutlistKeepSegmentBuilder.Build(plan);
             return document.Cuts.Count == expected.Count &&
                 document.Cuts.Zip(expected).All(pair => pair.First.Start == pair.Second.Start &&
-                    pair.First.Duration == pair.Second.Duration);
+                    pair.First.Duration == pair.Second.Duration) ? document : null;
         }
         catch (Exception error) when (error is IOException or InvalidDataException or UnauthorizedAccessException
             or FormatException or ArgumentException or OverflowException)
         {
-            return false;
+            return null;
         }
     }
 }

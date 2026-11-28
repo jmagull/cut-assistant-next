@@ -31,7 +31,7 @@ using Microsoft.Win32;
 
 namespace CutAssistantNext.App;
 
-public partial class MainWindow : Window
+public partial class MainWindow : GeometryWindow
 {
     private readonly IAppLogger _logger;
     private readonly WindowSettingsStore _windowSettingsStore;
@@ -77,8 +77,6 @@ public partial class MainWindow : Window
 
         _windowSettingsStore =
             new WindowSettingsStore();
-
-        RestoreWindowSettings();
 
         _mediaPlayerService =
             new MpvMediaPlayerService(_logger, keepOpenAtEnd: true);
@@ -214,7 +212,7 @@ public partial class MainWindow : Window
         _isClosed = true;
         _mediaInputCancellation.Cancel();
         _videoDropTarget?.Dispose();
-        SaveWindowSettings();
+        CommitGeometry();
 
         VideoHost.VideoWindowHandleCreated -=
             VideoHost_VideoWindowHandleCreated;
@@ -255,85 +253,10 @@ public partial class MainWindow : Window
         }
     }
 
-    private void RestoreWindowSettings()
-    {
-        var settings =
-            _windowSettingsStore.Load();
+    private protected override WindowSettingsStore GeometryStore => _windowSettingsStore;
 
-        if (settings is null)
-        {
-            return;
-        }
-
-        if (double.IsFinite(settings.Width) &&
-            settings.Width >= MinWidth)
-        {
-            Width = Math.Max(
-                MinWidth,
-                Math.Min(
-                    settings.Width,
-                    SystemParameters.WorkArea.Width));
-        }
-
-        if (double.IsFinite(settings.Height) &&
-            settings.Height >= MinHeight)
-        {
-            Height = Math.Max(
-                MinHeight,
-                Math.Min(
-                    settings.Height,
-                    SystemParameters.WorkArea.Height));
-        }
-
-        if (settings.IsMaximized)
-        {
-            WindowState =
-                System.Windows.WindowState.Maximized;
-        }
-    }
-
-    private void SaveWindowSettings()
-    {
-        var bounds = WindowState == System.Windows.WindowState.Normal
-            ? new Rect(0, 0, ActualWidth, ActualHeight)
-            : RestoreBounds;
-
-        var width =
-            double.IsFinite(bounds.Width) &&
-            bounds.Width > 0
-                ? bounds.Width
-                : ActualWidth;
-
-        var height =
-            double.IsFinite(bounds.Height) &&
-            bounds.Height > 0
-                ? bounds.Height
-                : ActualHeight;
-
-        var saved = _windowSettingsStore.Save(
-            new WindowSettings
-            {
-                Width = width,
-                Height = height,
-                IsMaximized =
-                    WindowState ==
-                    System.Windows.WindowState.Maximized,
-                Volume =
-                    _playbackViewModel.Volume,
-                SeekStepSeconds = _playbackViewModel.JumpSecondsSetting
-            });
-
-        if (saved)
-        {
-            _logger.Information(
-                $"Fenstergröße gespeichert: {width:0.##} × {height:0.##} | " +
-                $"Fensterzustand: {WindowState}.");
-        }
-        else
-        {
-            _logger.Error("Die Fenstereinstellungen konnten nicht gespeichert werden.");
-        }
-    }
+    private protected override WindowSettings SupplementGeometry(WindowSettings geometry) =>
+        geometry with { Volume = _playbackViewModel.Volume, SeekStepSeconds = _playbackViewModel.JumpSecondsSetting };
 
     private async void TimelineSlider_PreviewMouseLeftButtonDown(
         object sender,
@@ -1287,7 +1210,7 @@ public partial class MainWindow : Window
         var namingSettings =
             new NamingSettingsLoader().Load();
 
-        _cutNamingState ??=
+        var currentNamingState = _cutNamingState ??
             new CutNamingState(
                 namingSettings.DefaultNameTemplate,
                 NameTemplateContextFactory.Create(
@@ -1295,7 +1218,7 @@ public partial class MainWindow : Window
 
         var viewModel =
             new CutOutputViewModel(
-                _cutNamingState,
+                currentNamingState,
                 namingSettings.DefaultNameTemplate);
 
         var dialog =
@@ -1305,14 +1228,6 @@ public partial class MainWindow : Window
                 Owner = this,
                 Title = engineKind == CutEngineKind.Mp4Box ? "Schneiden – MP4Box" : "Schneiden – otr-can"
             };
-
-        dialog.Closed += (_, _) =>
-        {
-            if (ReferenceEquals(analysis, _viewModel.AnalysisResult) && _cutNamingState is not null)
-            {
-                _cutNamingState = _cutNamingState.UseOutputMovieName(viewModel.OutputMovieName);
-            }
-        };
 
         dialog.CutRequested +=
             async (_, _) =>
@@ -1624,7 +1539,7 @@ public partial class MainWindow : Window
             dialog.IsEnabled = false;
             try
             {
-                addedToBatch = await EnqueueBatchCutAsync(dialog, analysis, engineKind, selection, viewModel.OutputMovieName);
+                addedToBatch = await EnqueueBatchCutAsync(dialog, analysis, engineKind, viewModel.CreateNamingState());
                 if (addedToBatch) dialog.Close();
             }
             catch (Exception error)
@@ -1728,6 +1643,12 @@ public partial class MainWindow : Window
     {
         try
         {
+            if (uploadCandidatePath is not null && !LocalCutlistImport.ConfirmAssignment(
+                    _viewModel.FilePath, document.General.ApplyToFile, message => MessageBox.Show(
+                        this, message, "Cutlist als Vorlage laden", MessageBoxButton.YesNo,
+                        MessageBoxImage.Warning, MessageBoxResult.No) == MessageBoxResult.Yes))
+                return;
+
             var fileSizeMismatch =
                 CutlistFileSizeCompatibilityDetector.FindMismatch(
                     document.General.OriginalFileSizeBytes,
@@ -1809,9 +1730,9 @@ public partial class MainWindow : Window
                             _viewModel.FileName));
 
                 namingState =
-                    namingState.UseSuggestedMovieName(
+                    namingState.UseConfirmedMovieName(
                         suggestedMovieName,
-                        preserveSuggestedMovieName: true);
+                        preserve: true);
             }
 
             _cutPlanViewModel.LoadCutPlan(cutPlan);
@@ -1878,7 +1799,7 @@ public partial class MainWindow : Window
     }
 
     private string? ShowCutlistSaveDialog(Window owner, MediaAnalysisResult analysis, CutPlan cutPlan,
-        CutEngineKind? batchEngine = null)
+        CutEngineKind? batchEngine = null, CutNamingState? draftNaming = null)
     {
         var fileName =
             _viewModel.FileName;
@@ -1894,8 +1815,9 @@ public partial class MainWindow : Window
             new CutApplicationSettingsStore().Load()
             ?? CutApplicationSettings.CreateDefault();
 
+        var currentNamingState = draftNaming ?? _cutNamingState;
         var cutlistViewModel =
-            _cutNamingState is null
+            currentNamingState is null
                 ? CutlistGenerationViewModelFactory.Create(
                     settings,
                     namingSettings,
@@ -1905,7 +1827,7 @@ public partial class MainWindow : Window
                     settings,
                     fileName,
                     analysis,
-                    _cutNamingState,
+                    currentNamingState,
                     namingSettings);
 
         cutlistViewModel.ApplyTemplateAuthor(
@@ -2015,10 +1937,11 @@ public partial class MainWindow : Window
                     }
                 }
 
-                await Task.Run(() => CutlistFileWriter.WriteSafely(
-                    target.FilePath,
-                    document,
-                    overwriteExisting: overwriteConfirmed));
+                await Task.Run(() =>
+                {
+                    CutlistFileWriter.WriteSafely(target.FilePath, document, overwriteExisting: overwriteConfirmed);
+                    _cutlistUploadHistory.RememberOwn(document);
+                });
 
                 savedPath = target.FilePath;
                 _lastSavedCutlistFilePath = target.FilePath;
@@ -2211,30 +2134,12 @@ public partial class MainWindow : Window
                 CutlistServerUploadPayloadFactory.CreateBytes(
                     document);
 
-            using var httpClient =
-                new HttpClient
-                {
-                    Timeout =
-                        TimeSpan.FromSeconds(15)
-                };
-
-            var client =
-                new CutlistServerClient(
-                    httpClient);
-
             var uploadResult =
-                await client.UploadAsync(
+                await SendCutlistToServerAsync(
                     serverSettings.PersonalServerUrl,
                     cutlistFileName,
-                    cutlistBytes,
-                    ApplicationVersion.NumericVersion);
-
-            if (string.IsNullOrWhiteSpace(
-                    uploadResult.CutlistId))
-            {
-                throw new InvalidDataException(
-                    "Der Cutlist-Server hat keine gültige Cutlist-ID zurückgegeben.");
-            }
+                    cutlistBytes);
+            _cutlistUploadHistory.RememberUploaded(CutlistUploadHistory.Fingerprint(document));
 
             var serverMessage =
                 string.IsNullOrWhiteSpace(
@@ -2274,6 +2179,16 @@ public partial class MainWindow : Window
                     true;
             }
         }
+    }
+
+    private static async Task<CutlistUploadResult> SendCutlistToServerAsync(string serverUrl, string fileName, byte[] payload)
+    {
+        using var httpClient = new HttpClient { Timeout = TimeSpan.FromSeconds(15) };
+        var result = await new CutlistServerClient(httpClient)
+            .UploadAsync(serverUrl, fileName, payload, ApplicationVersion.NumericVersion);
+        if (string.IsNullOrWhiteSpace(result.CutlistId))
+            throw new InvalidDataException("Der Cutlist-Server hat keine gültige Cutlist-ID zurückgegeben.");
+        return result;
     }
 
     private async void SelectMediaFileButton_Click(

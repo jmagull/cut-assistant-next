@@ -6,7 +6,7 @@ using CutAssistantNext.Core.Media;
 
 namespace CutAssistantNext.App.Dialogs;
 
-public partial class AudioTrackCopyDialog : Window
+public partial class AudioTrackCopyDialog : GeometryWindow
 {
     private readonly MediaAnalysisResult _media;
     internal AudioTrackCopyChoice? SelectedChoice => ChoiceList.SelectedItem as AudioTrackCopyChoice;

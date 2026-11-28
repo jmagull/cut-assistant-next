@@ -16,10 +16,10 @@ public sealed class CutlistRatingWorkflowTests : IDisposable
     {
         var workflow = new CutlistRatingWorkflow(Store);
         var row = CutlistResultRow.FromServer(new CutlistSearchResult
-        { Id = "12345", Author = "Community", CutlistFileName = "Aufnahme.mp4.cutlist" }, CutlistRatingTests.Url);
+        { Id = "12345", Author = "Community", CutlistFileName = "Aufnahme.HQ.mp4.cutlist" }, CutlistRatingTests.Url);
         Assert.Null(workflow.Current);
         var downloadCount = 0;
-        var imported = await CutlistSelectionReader.ReadAsync(row, (url, id, token) =>
+        var imported = await CutlistSelectionReader.ReadAsync(row, "Aufnahme.HQ.mp4", (url, id, token) =>
         {
             downloadCount++;
             Assert.Equal(CutlistRatingTests.Url, url); Assert.Equal("12345", id);
@@ -57,7 +57,7 @@ public sealed class CutlistRatingWorkflowTests : IDisposable
         await File.WriteAllBytesAsync(path, LocalCutlistDiscoveryTests.Bytes());
         var row = CutlistResultRow.FromLocal(new LocalCutlistCandidate(path, await File.ReadAllBytesAsync(path)),
             LocalCutlistDiscoveryTests.Context(path[..^8]));
-        var imported = await CutlistSelectionReader.ReadAsync(row, (_, _, _) => throw new Exception("No download"));
+        var imported = await CutlistSelectionReader.ReadAsync(row, path[..^8], (_, _, _) => throw new Exception("No download"));
         Assert.Null(imported.ServerSource);
         var workflow = new CutlistRatingWorkflow(Store);
         workflow.Use(imported.ServerSource, "Film.mp4", "Ich", "Community");
