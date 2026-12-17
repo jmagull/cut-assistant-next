@@ -1,7 +1,8 @@
 [CmdletBinding()]
 param(
     [Parameter(Mandatory)][string]$TestBin,
-    [Parameter(Mandatory)][string]$ProductDir
+    [Parameter(Mandatory)][string]$ProductDir,
+    [switch]$AclOnly
 )
 
 $ErrorActionPreference = 'Stop'
@@ -31,7 +32,7 @@ $fixture = Join-Path $root 'Testdaten'
 $results = Join-Path $root 'Ergebnisse'
 New-Item -ItemType Directory -Path $root | Out-Null
 New-Item -ItemType Directory -Path $fixture, $results | Out-Null
-$hashes | Export-Csv -NoTypeInformation -Encoding UTF8 -LiteralPath (Join-Path $results 'Bibliotheken.csv')
+$hashes | Export-Csv -Encoding UTF8 -LiteralPath (Join-Path $results 'Bibliotheken.csv')
 & $runner --info | Out-File -Encoding UTF8 -LiteralPath (Join-Path $results 'dotnet-info.txt')
 $PSVersionTable | Out-String | Out-File -Encoding UTF8 -LiteralPath (Join-Path $results 'powershell-info.txt')
 
@@ -64,6 +65,7 @@ try {
     $env:TEMP = $fixture
     $env:TMP = $fixture
     foreach ($group in $cases) {
+        if ($AclOnly -and $group.Name -ne 'ACL') { continue }
         $namespace = $group.Assembly.Substring(0, $group.Assembly.Length - '.dll'.Length)
         $qualifiedNames = @($group.Tests | ForEach-Object { "$namespace.$_" })
         $filter = ($qualifiedNames | ForEach-Object { "FullyQualifiedName=$_" }) -join '|'

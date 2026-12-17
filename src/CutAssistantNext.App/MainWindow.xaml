@@ -147,12 +147,19 @@
             </Grid.ColumnDefinitions>
 
             <StackPanel>
-                <TextBlock FontSize="28"
-                           FontWeight="SemiBold"
-                           Foreground="#111827"
-                           TextWrapping="Wrap"
-                           Text="{x:Static app:ApplicationVersion.DisplayName}"
-                           ToolTip="{x:Static app:ApplicationVersion.TechnicalVersion}" />
+                <WrapPanel>
+                    <TextBlock FontSize="28"
+                               FontWeight="SemiBold"
+                               Foreground="#111827"
+                               TextWrapping="Wrap"
+                               Text="{x:Static app:ApplicationVersion.DisplayName}"
+                               ToolTip="{x:Static app:ApplicationVersion.TechnicalVersion}" />
+                    <TextBlock x:Name="HeaderBuildNumber"
+                               Margin="12,0,0,3" VerticalAlignment="Bottom"
+                               FontSize="14" Foreground="#6B7280"
+                               Text="{x:Static app:ApplicationVersion.BuildLabel}"
+                               ToolTip="{x:Static app:ApplicationVersion.TechnicalVersion}" />
+                </WrapPanel>
 
                 <TextBlock Margin="0,5,0,0"
                            FontSize="15"
@@ -462,6 +469,9 @@
                                            Foreground="#6B7280"
                                            Text="Geschnitten:" />
 
+                                <TextBlock x:Name="ProjectedCutPositionText" FontFamily="Consolas"
+                                           FontSize="13" FontWeight="SemiBold" Text="–" />
+                                <TextBlock FontSize="13" Foreground="#6B7280" Margin="6,0" Text="/" />
                                 <TextBlock FontFamily="Consolas"
                                            FontSize="13"
                                            FontWeight="SemiBold"
@@ -774,21 +784,34 @@
                             Click="LoadServerCutlistButton_Click"
                             Content="Cutlist vom Server laden" />
 
-                    <Button x:Name="CutMp4BoxButton" MinWidth="210"
-                            Height="36"
-                            Margin="0,0,8,6"
-                            Padding="10,0"
-                            Click="CutMp4BoxButton_Click"
-                            Content="Schneiden MP4Box (schnell)" />
+                    <UniformGrid x:Name="StandardCutEnginesPanel" Columns="3" Rows="1" Margin="0,0,12,0">
+                        <UniformGrid.Resources>
+                            <Style TargetType="Button">
+                                <Setter Property="Height" Value="36" />
+                                <Setter Property="FontSize" Value="12" />
+                                <Setter Property="Margin" Value="0,0,8,6" />
+                                <Setter Property="Padding" Value="5,0" />
+                                <Setter Property="ContentTemplate">
+                                    <Setter.Value>
+                                        <DataTemplate>
+                                            <Viewbox StretchDirection="DownOnly">
+                                                <TextBlock Text="{Binding}" />
+                                            </Viewbox>
+                                        </DataTemplate>
+                                    </Setter.Value>
+                                </Setter>
+                            </Style>
+                        </UniformGrid.Resources>
+                        <Button x:Name="CutMp4BoxButton" Click="CutMp4BoxButton_Click"
+                                Content="MP4Box – schnell, keyframeorientiert" />
+                        <Button x:Name="CutOtrCanLightButton" Click="CutOtrCanLightButton_Click"
+                                Content="otr-can Light – framegenau, Ton kopieren"
+                                ToolTip="Tonpakete bleiben unverändert. An Schnittstellen sind kurze hörbare Übergänge möglich." />
+                        <Button x:Name="CutOtrCanButton" Click="CutOtrCanButton_Click"
+                                Content="otr-can – framegenau, Ton neu kodieren" />
+                    </UniformGrid>
 
-                    <Button x:Name="CutOtrCanButton" MinWidth="270"
-                            Height="36"
-                            Margin="0,0,8,6"
-                            Padding="10,0"
-                            Click="CutOtrCanButton_Click"
-                            Content="Schneiden otr-can (framegenau, langsam)" />
-
-                    <Button x:Name="ReopenCutReviewButton" Height="36" Margin="0,0,8,6" Padding="10,0"
+                    <Button x:Name="ReopenCutReviewButton" Height="36" Margin="8,0,8,6" Padding="10,0"
                             Visibility="Collapsed" Click="ReopenCutReviewButton_Click"
                             Content="Schnittprüfung erneut öffnen" />
 
@@ -806,12 +829,22 @@
                             Click="UploadCutlistButton_Click"
                             Content="Cutlist auf Server hochladen" />
 
-                    <Button x:Name="NamingSettingsButton" MinWidth="110"
-                            Height="36"
-                            Margin="12,0,0,6"
-                            Padding="10,0"
-                            Click="NamingSettingsButton_Click"
-                            Content="Namensmaske" />
+                    <Grid x:Name="NamingBatchButtons" Width="210" Margin="12,0,0,6">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" /><ColumnDefinition Width="8" /><ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Grid.Resources>
+                            <DataTemplate x:Key="NamingBatchButtonText">
+                                <TextBlock Text="{Binding}" TextAlignment="Center" TextWrapping="Wrap" />
+                            </DataTemplate>
+                        </Grid.Resources>
+                        <Button x:Name="NamingSettingsButton" Grid.Column="0" Height="36" Padding="1,0"
+                                ContentTemplate="{StaticResource NamingBatchButtonText}"
+                                Click="NamingSettingsButton_Click" Content="Namensmaske" />
+                        <Button x:Name="OpenBatchCanButton" Grid.Column="2" Height="36" Padding="1,0"
+                                ContentTemplate="{StaticResource NamingBatchButtonText}"
+                                Click="BatchCutMenuItem_Click" Content="Batch-CAN" />
+                    </Grid>
                 </WrapPanel>
                 <Grid x:Name="PowerCutActionsGrid" Grid.Row="4" Margin="0,12,0,0" Visibility="Collapsed">
                     <Grid.RowDefinitions>
@@ -824,10 +857,8 @@
                     <Grid x:Name="PowerCutEnginesGrid" Grid.Row="3">
                         <Grid.RowDefinitions>
                             <RowDefinition Height="Auto" /><RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" /><RowDefinition Height="Auto" />
                         </Grid.RowDefinitions>
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" /><ColumnDefinition Width="8" /><ColumnDefinition Width="*" />
-                        </Grid.ColumnDefinitions>
                     </Grid>
                     <TextBlock Grid.Row="4" Text="Cutlists" FontSize="14" FontWeight="SemiBold" Margin="0,12,0,8" />
                     <Grid x:Name="PowerCutlistsGrid" Grid.Row="5">

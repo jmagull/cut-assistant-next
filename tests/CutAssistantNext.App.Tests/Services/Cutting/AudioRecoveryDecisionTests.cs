@@ -52,6 +52,50 @@ public sealed class AudioRecoveryDecisionTests
         Assert.False(engine.UsedMp4Box);
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task LightRestartsOnlyAfterExplicitChoiceWithUnchangedRequest(bool confirmed)
+    {
+        var request = Request();
+        var starts = 0;
+        var engine = new OtrCanMp4BoxFallbackCutService(new Engine(_ => throw Failure()), NoFallback,
+            (offer, _) =>
+            {
+                Assert.True(offer.CanUseOtrCanLight);
+                Assert.True(offer.Mp4BoxAvailable);
+                var decision = BatchCutDecision.FromAudioOffer(offer)!;
+                Assert.True(decision.CanUseOtrCanLight);
+                Assert.Contains(AudioRecoveryOffer.LightNotice, decision.Options);
+                Assert.Equal(0, starts);
+                return Task.FromResult(confirmed ? AudioRecoveryChoice.OtrCanLight : AudioRecoveryChoice.Cancel);
+            }, new Repair(_ => new("unavailable")), Available,
+            lightAlternative: (_, _) => Task.FromResult<ICutEngine?>(new Engine(actual =>
+            {
+                Assert.Same(request, actual);
+                starts++;
+                return Task.CompletedTask;
+            })));
+        if (confirmed) await engine.RunAsync(request);
+        else await Assert.ThrowsAsync<OperationCanceledException>(() => engine.RunAsync(request));
+        Assert.Equal(confirmed, engine.UsedOtrCanLight);
+        Assert.Equal(confirmed ? 1 : 0, starts);
+    }
+
+    [Theory]
+    [InlineData("mp4", "eac3", true)]
+    [InlineData("mp4", "aac", true)]
+    [InlineData("mp4", "mp3", true)]
+    [InlineData("mp4", "pcm_s16le", false)]
+    [InlineData("avi", "mp3", false)]
+    public void LightOfferRequiresASupportedSource(string format, string codec, bool supported)
+    {
+        var media = new MediaAnalysisResult(format, null, null, TimeSpan.FromSeconds(2),
+            [new(0, "h264", null, null, null, null, null, 25, null)],
+            [new(1, codec, null, 48000, 2, null)]);
+        Assert.Equal(supported, new OtrCanAudioFailureException(media, media, new InvalidOperationException()).CanCopyAudioWithLight);
+    }
+
     [Fact]
     public async Task FailedTrackRetryDisablesAnotherTrackAttempt()
     {
@@ -137,6 +181,7 @@ public sealed class AudioRecoveryDecisionTests
     [InlineData(2)]
     [InlineData(1)]
     [InlineData(3)]
+    [InlineData((int)AudioRecoveryChoice.OtrCanLight)]
     public async Task AChoiceNotActuallyAvailableCannotStartAProcess(int choice)
     {
         var engine = new OtrCanMp4BoxFallbackCutService(new Engine(_ => throw Failure()), NoFallback,

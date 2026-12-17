@@ -119,10 +119,27 @@ public sealed class OtrCanToolCheckerTests : IDisposable
         Assert.All(await checker.CheckAsync(settings, ffmpeg, requireMp3: true), r => Assert.True(r.IsAvailable));
     }
 
+    [Theory]
+    [InlineData(false, false, true, true, 1)]
+    [InlineData(true, false, true, false, 2)]
+    [InlineData(true, true, true, true, 2)]
+    [InlineData(true, true, false, true, 2)]
+    public async Task RecommendationChecksRegularEac3IndependentlyOfLight(bool requireEac3, bool supportsEac3,
+        bool supportsLight, bool regular, int probes)
+    {
+        var (settings, _) = Setup();
+        var probe = new FakeProbe { SupportsEac3 = supportsEac3, SupportsLight = supportsLight };
+        var modes = await new OtrCanToolChecker(probe).CheckEngineModesAsync(settings.ExecutablePath, requireEac3, default);
+        Assert.Equal((regular, supportsLight), modes);
+        Assert.Equal(probes, probe.Calls.Count);
+    }
+
     private sealed class FakeProbe : IToolProbeRunner
     {
         public List<(string Path, string[] Arguments)> Calls { get; } = [];
         public bool SupportsMp3 { get; set; }
+        public bool SupportsEac3 { get; set; }
+        public bool SupportsLight { get; set; }
         public ToolProbeResult? Override { get; set; }
         public Exception? Fail { get; init; }
         public Task<ToolProbeResult> RunAsync(string path, IReadOnlyList<string> arguments, CancellationToken cancellationToken = default)
@@ -130,10 +147,12 @@ public sealed class OtrCanToolCheckerTests : IDisposable
             Calls.Add((path, arguments.ToArray()));
             if (Fail is not null) return Task.FromException<ToolProbeResult>(Fail);
             if (arguments.SequenceEqual(["capabilities"]))
-                return Task.FromResult(new ToolProbeResult(SupportsMp3 ? 0 : 2, SupportsMp3 ? "mp3-aac-v1" : "", ""));
+                return Task.FromResult(new ToolProbeResult(SupportsMp3 || SupportsEac3 ? 0 : 2,
+                    $"{(SupportsMp3 ? "mp3-aac-v1" : "")} {(SupportsEac3 ? "eac3-packet-copy-v1" : "")}", ""));
             var output = Path.GetFileName(path) switch
             {
-                "otr_can.exe" => "--input --output --index --temp-dir --cutlist --ffmpeg --ffprobe",
+                "otr_can.exe" => "--input --output --index --temp-dir --cutlist --ffmpeg --ffprobe" +
+                    (SupportsLight ? " --copy-audio-packets" : ""),
                 "ffmsindex.exe" => "Usage: ffmsindex -c -k inputfile outputfile",
                 "ffmpeg.exe" => "ffmpeg version 9.0.2",
                 _ => "ffprobe version 9.0.2"

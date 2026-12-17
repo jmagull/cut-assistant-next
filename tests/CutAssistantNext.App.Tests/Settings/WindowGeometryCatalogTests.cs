@@ -13,6 +13,8 @@ public sealed class WindowGeometryCatalogTests
     {
         Type[] fixedSize =
         [
+            typeof(BatchAudioDecisionDialog),
+            typeof(BatchCutlistStorageDialog),
             typeof(BatchExitDialog),
             typeof(CutlistEndFragmentDialog),
             typeof(CutlistRatingQuestionDialog),

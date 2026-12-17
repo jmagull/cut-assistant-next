@@ -49,7 +49,8 @@ internal sealed class SpotlightMediaSession : IDisposable
         return (resolver.Resolve(BundledToolKind.Ffmpeg, settings.FfmpegExecutablePath), resolver.Resolve(BundledToolKind.Ffprobe, settings.FfprobeExecutablePath));
     }
 
-    internal bool TryApply(IReadOnlyList<SpotlightSegment> segments, CutPlanViewModel editor, Func<bool> isCurrent, Func<bool> confirmReplacement, bool hasProtectedMetadata = false)
+    internal bool TryApply(IReadOnlyList<SpotlightSegment> segments, CutPlanViewModel editor, Func<bool> isCurrent,
+        Func<bool> confirmReplacement, bool hasProtectedMetadata = false, CutlistWorkState? work = null)
     {
         void RequireCurrent()
         {
@@ -63,7 +64,8 @@ internal sealed class SpotlightMediaSession : IDisposable
         var before = editor.MarkedSegments.Select(segment => (segment.Start, segment.End)).ToArray();
         var pending = editor.PendingStart;
         var mode = editor.EditingMode;
-        if ((before.Length > 0 || pending.HasValue || hasProtectedMetadata) && !confirmReplacement()) return false;
+        if ((work?.NeedsProtection(editor) ?? (before.Length > 0 || pending.HasValue || hasProtectedMetadata)) &&
+            !confirmReplacement()) return false;
         RequireCurrent();
         if (pending != editor.PendingStart || mode != editor.EditingMode || !before.SequenceEqual(editor.MarkedSegments.Select(segment => (segment.Start, segment.End))))
             throw new InvalidOperationException("Die Schnittarbeit wurde während der Bestätigung geändert. Bitte die Übernahme erneut prüfen.");

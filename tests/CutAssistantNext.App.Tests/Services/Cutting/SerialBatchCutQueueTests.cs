@@ -23,14 +23,16 @@ public sealed class SerialBatchCutQueueTests : IDisposable
         Directory.Delete(_root);
     }
 
-    [Fact]
-    public async Task WaitsForFirstJobAndKeepsTheRequestsPresentAtStart()
+    [Theory]
+    [InlineData(CutEngineKind.OtrCan)]
+    [InlineData(CutEngineKind.OtrCanLight)]
+    public async Task WaitsForFirstJobAndKeepsTheRequestsPresentAtStart(CutEngineKind secondEngine)
     {
         var firstEntered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var releaseFirst = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var sourceSegments = new[] { new KeepSegment(TimeSpan.Zero, TimeSpan.FromSeconds(2)) };
         var first = Job("first", sourceSegments);
-        var second = Job("second", sourceSegments) with { Engine = CutEngineKind.OtrCan };
+        var second = Job("second", sourceSegments) with { Engine = secondEngine };
         var jobs = new[] { first, second };
         var started = new List<CutEngineKind>();
         var queue = new SerialBatchCutQueue((job, _) =>
@@ -60,7 +62,7 @@ public sealed class SerialBatchCutQueueTests : IDisposable
         }
 
         var outcomes = await run;
-        Assert.Equal([CutEngineKind.Mp4Box, CutEngineKind.OtrCan], started);
+        Assert.Equal([CutEngineKind.Mp4Box, secondEngine], started);
         Assert.All(outcomes, outcome => Assert.Equal(BatchCutStatus.Succeeded, outcome.Status));
         Assert.Same(second, outcomes[1].Job);
         Assert.Equal(TimeSpan.FromSeconds(2), outcomes[1].Result!.Timeline.Duration);
@@ -207,6 +209,51 @@ public sealed class SerialBatchCutQueueTests : IDisposable
         Assert.Contains(choices, choice => choice.Contains("E-AC-3-Paketgrenzen", StringComparison.Ordinal));
         Assert.Equal(mp4BoxAvailable, choices.Any(choice => choice.Contains("MP4Box", StringComparison.Ordinal)));
         Assert.Equal(BatchCutStatus.Succeeded, outcomes[1].Status);
+    }
+
+    [Fact]
+    public async Task BatchSummaryUsesOnlyProvenSampleGapsAtTheDiagnosedSampleRate()
+    {
+        var media = new MediaAnalysisResult("mp4", "MP4", null, TimeSpan.FromSeconds(2), [],
+            [new(1, "aac", null, 48000, 2, "stereo")]);
+        var diagnostic = new OtrCanAudioDiagnostic(1, "source_coverage_gap", 1, "aac", 48000, 96000, 94872,
+            [new("internal_gap", 1, 2000, 3128, 1128)], "Ursache unbekannt");
+        var originalError = new InvalidOperationException("[audio-diagnostic-v1]");
+        await using var repair = new AacGapRepairOffer("Nicht verfügbar.");
+        var offer = new AudioRecoveryOffer(new(media, media, originalError, diagnostic), repair);
+        Assert.Equal(new BatchAudioGap(1, 23.5m), BatchCutDecision.FromAudioOffer(offer)!.AudioGap);
+        var unknown = diagnostic with { Classification = "unclassified", Issues = [] };
+        Assert.Null(BatchCutDecision.FromAudioOffer(offer with
+        {
+            Failure = new(media, media, originalError, unknown),
+        })!.AudioGap);
+    }
+
+    [Fact]
+    public async Task VerifiedTracksNeedExplicitMatchingConsentAndUnavailableReasonsRemainVisible()
+    {
+        var job = Job("tracking");
+        var media = new MediaAnalysisResult("mp4", "MP4", null, TimeSpan.FromSeconds(2), [],
+            [new(1, "aac", null, 48000, 2, "stereo"), new(2, "aac", null, 48000, 2, "stereo")]);
+        var failure = new OtrCanAudioFailureException(media, media, new InvalidOperationException("PCM assembly failed: gap"));
+        await using var repair = new AacGapRepairOffer("Lücke liegt außerhalb des Verfahrens.");
+        using var tracks = new AudioTrackRecoveryOffer("Ausgeschlossen: Spur 1. Erhalten: Spur 2.",
+            _ => throw new InvalidOperationException("Die Vorprüfung führt keinen Schnitt aus."));
+        var offer = new AudioRecoveryOffer(failure, repair, false, "Werkzeug nicht gefunden.", TrackRecovery: tracks);
+
+        var pending = await Assert.ThrowsAsync<BatchCutDecisionException>(() =>
+            BatchCutDecision.ChooseAudioRecoveryAsync(job, offer, default));
+        Assert.False(pending.Decision.CanUseMp4Box);
+        Assert.Equal(tracks.Description, pending.Decision.VerifiedTracks);
+        Assert.Contains(pending.Decision.UnavailableReasons!, reason => reason.Contains("Werkzeug nicht gefunden"));
+        Assert.Contains(pending.Decision.UnavailableReasons!, reason => reason.Contains("außerhalb des Verfahrens"));
+        Assert.Equal(AudioRecoveryChoice.RetainVerifiedTracks, await BatchCutDecision.ChooseAudioRecoveryAsync(
+            job with { TrackRecoveryConsent = tracks.Description }, offer, default));
+        var changed = await Assert.ThrowsAsync<BatchCutDecisionException>(() => BatchCutDecision.ChooseAudioRecoveryAsync(
+            job with { TrackRecoveryConsent = tracks.Description },
+            offer with { TrackRecovery = new("Tonspur nicht eindeutig zuordenbar.") }, default));
+        Assert.Null(changed.Decision.VerifiedTracks);
+        Assert.Contains(changed.Decision.UnavailableReasons!, reason => reason.Contains("nicht eindeutig zuordenbar"));
     }
 
     [Fact]

@@ -5,10 +5,13 @@ Cut Assistant Next ist eine Windows-Anwendung für Videoschnitt, Cutlists, visue
 | Integrierter Bereich | Aufgabe |
 | --- | --- |
 | MP4Box | Schneller, keyframe-orientierter MP4-Schnitt |
+| otr-can Light | Framegenauer Schnitt mit unverändert kopierten Tonpaketen aller Tonspuren |
 | otr-can | Framegenauer Schnitt mit Mehrspurton und kontrollierter Audioverarbeitung |
 | Spotlight-CAN | Visuelle Werbesuche und Übergabe der Bereiche ans Hauptfenster |
 | Batch-CAN | Serielle Schnittaufträge, Abschlusshinweis, persönliche Freigabe und optionaler Upload eigener Cutlists |
 | Script-CAN | Gemeinsame Namensskripte für Ausgaben und Cutlists |
+
+**Build 76 (2.0.0.76).** Eigene lokale Cutlists derselben Aufnahme lassen sich nach der üblichen Bestätigung wieder überschreiben. Fremde Vorlagen und Vorlagen anderer Aufnahmefassungen bleiben geschützt. CAN kann Cutlists zwischen 25 und 50 fps nach Bestätigung auf tatsächliche Bildgrenzen der Zielaufnahme abbilden. **otr-can Light** schneidet das Bild framegenau und kopiert die komprimierten Audio-Paketnutzdaten. Bei AC-3-Spuren mit Wechseln zwischen Stereo und Dolby Digital 5.1 kann der Schnitt kontrolliert abbrechen. Die persönliche Windows-11-Abnahme ist abgeschlossen. [Release Notes](docs/RELEASE-NOTES-2.0.md) · [Funktions-, Test- und Dokumentationsmatrix](docs/CAN-BUILD76-FUNKTIONS-TEST-DOKUMENTATIONSMATRIX.md)
 
 **Prüffassung 2.0.0.70, 27.11.2026.** CAN ordnet Server-Cutlists anhand der Ausstrahlung zu und prüft die Herkunft nochmals beim Laden. Die [technische Dokumentation](docs/CUTLIST-ZUORDNUNG-BUILD70-20261127.md) beschreibt den Fall zu CSI: Miami, die Formatregeln und die Offline-Prüfung.
 
@@ -29,7 +32,7 @@ Windows 11 x64, **.NET 10 Desktop Runtime x64** und **Microsoft Visual C++ v14 R
 
 1. In **Einstellungen → Standardordner** Quell-, Ausgabe-, lokale Cutlist- und Arbeitsordner festlegen. Unter **FFmpeg-Werkzeuge** und **OTR-CAN-Werkzeuge** die benötigten EXE-Dateien auswählen und prüfen.
 2. Aufnahme laden. Passende Cutlist suchen oder Schnittgrenzen im Hauptfenster markieren. Spotlight-CAN hilft beim visuellen Vergleich von Werbegrenzen.
-3. **MP4Box** oder **otr-can** wählen. Der gemeinsame Namensstand steht auch unter **Cutlist erzeugen** zur Verfügung. **Einstellungen → Namensmaske …** öffnet die klassische Namensmaske. Dort öffnet **Script-CAN öffnen …** den gemeinsamen Skriptkatalog. In den drei Benennungsdialogen führt **Script-CAN – Skript auswählen …** direkt zum Katalog. Bei mehreren Filmen **In Batch** verwenden.
+3. **MP4Box**, **otr-can Light** oder **otr-can** wählen. Der gemeinsame Namensstand steht auch unter **Cutlist erzeugen** zur Verfügung. **Einstellungen → Namensmaske …** öffnet die klassische Namensmaske. Dort öffnet **Script-CAN öffnen …** den gemeinsamen Skriptkatalog. In den drei Benennungsdialogen führt **Script-CAN – Skript auswählen …** direkt zum Katalog. Bei mehreren Filmen **In Batch** verwenden.
 4. Fertigen Film im Kontrollplayer ansehen. Bei MP4Box sind kurze Bildblitzer an ungünstigen Keyframe-Übergängen möglich. Bei otr-can hängt die E-AC-3-Paketübernahme von den Schnittgrenzen ab. Die alternative Neukodierung erfordert eine Entscheidung.
 
 ## Dokumentation
@@ -44,3 +47,5 @@ Windows 11 x64, **.NET 10 Desktop Runtime x64** und **Microsoft Visual C++ v14 R
 ## Quellen und Lizenzen
 
 Der CAN-Code steht unter [GPL-3.0-or-later](LICENSE). Die Komponentenhinweise sind im Programm unter `third-party` sowie beim otr-can-Motor in `tools/otr-can` enthalten. Der Paketsatz führt die passenden CAN-, Spotlight- und Motorquellen sowie die zugehörigen libmpv-Quell- und Relink-Archive auf. Der [libmpv-Buildnachweis](docs/libmpv/v0.41.0/README.md) ordnet die Binärdateien und Quellen zu.
+
+**Michael Picht (mipi)** und den Mitwirkenden an [otr](https://codeberg.org/mipi/otr) und [otr-utils](https://codeberg.org/mipi/otr-utils) wird für ihre Entwicklungsarbeit gedankt. otr 0.12.0 bildet die technische Grundlage für **otr-can** und **otr-can Light**. **Martin** wird für die Idee der visuellen Werbesuche und die ursprüngliche AutoIt-Implementierung gedankt, auf deren Bedienidee **Spotlight-CAN** aufbaut. Weitere Angaben stehen in der [Danksagung](docs/DANKSAGUNG.md).

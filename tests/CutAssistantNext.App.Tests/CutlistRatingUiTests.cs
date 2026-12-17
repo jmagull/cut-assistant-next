@@ -7,9 +7,11 @@ using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using CutAssistantNext.App.Dialogs;
 using CutAssistantNext.App.Services;
+using CutAssistantNext.App.Services.Cutting;
 using CutAssistantNext.App.Settings;
 using CutAssistantNext.App.Tests.Services;
 using CutAssistantNext.App.ViewModels;
+using CutAssistantNext.Core.Cutting;
 using CutAssistantNext.Cutlists.IO;
 using CutAssistantNext.Media.Playback;
 
@@ -103,6 +105,7 @@ public sealed class CutlistRatingUiTests
     public Task CancelAtEveryActualEntryPreservesWorkAndResources(string entry, bool failedRating) => Sta(async () =>
     {
         await using var fixture = new WindowFixture();
+        var revision = fixture.AttachRevision();
         var before = fixture.Plan.RemoveSegments.Select(x => (x.Start, x.End)).ToArray();
         var pending = fixture.Plan.PendingStart;
         var workflow = fixture.Workflow;
@@ -123,7 +126,7 @@ public sealed class CutlistRatingUiTests
         {
             var document = CutlistFileReader.ReadBytes(LocalCutlistDiscoveryTests.Bytes());
             await (Task)typeof(MainWindow).GetMethod("LoadCutlistDocument", Private)!.Invoke(
-                fixture.Window, [document, TimeSpan.FromSeconds(100), null, CutlistRatingTests.Source("777")])!;
+                fixture.Window, [document, TimeSpan.FromSeconds(100), null, CutlistRatingTests.Source("777"), false, true])!;
         }
         else
         {
@@ -133,13 +136,14 @@ public sealed class CutlistRatingUiTests
             await Until(() => questions > 0 && !fixture.Field<bool>("_ratingTransitionInProgress"));
         }
         Assert.Equal(1, questions);
-        Assert.Equal(entry == "close" ? 0 : 1, replacements);
+        Assert.Equal(1, replacements);
         Assert.Equal(before, fixture.Plan.RemoveSegments.Select(x => (x.Start, x.End)).ToArray());
         Assert.Equal(pending, fixture.Plan.PendingStart);
         Assert.Same(original, workflow.Current);
         Assert.False(fixture.Field<bool>("_shutdownStarted")); Assert.False(fixture.Field<bool>("_isClosed"));
         Assert.False(fixture.Field<CancellationTokenSource>("_mediaInputCancellation").IsCancellationRequested);
         Assert.True(fixture.Window.IsEnabled);
+        Assert.Same(revision, fixture.Field<BatchCutJob>("_batchEditorJob"));
     });
 
     [Theory]
@@ -153,7 +157,7 @@ public sealed class CutlistRatingUiTests
         fixture.Window.CutlistReplacementPrompt = () => false;
         if (entry == "film") await fixture.Window.OpenMediaFileAsync(fixture.NextMovie);
         else await (Task)typeof(MainWindow).GetMethod("LoadCutlistDocument", Private)!.Invoke(fixture.Window,
-            [CutlistFileReader.ReadBytes(LocalCutlistDiscoveryTests.Bytes()), TimeSpan.FromSeconds(100), null, null])!;
+            [CutlistFileReader.ReadBytes(LocalCutlistDiscoveryTests.Bytes()), TimeSpan.FromSeconds(100), null, null, false, false])!;
         Assert.Equal(TimeSpan.FromSeconds(40), fixture.Plan.PendingStart);
         Assert.Single(fixture.Plan.RemoveSegments);
         Assert.NotNull(fixture.Workflow.Current);
@@ -186,9 +190,11 @@ public sealed class CutlistRatingUiTests
     public Task AcceptedDepartureCanCompleteActualApplicationShutdown(string decision) => Sta(async () =>
     {
         await using var fixture = new WindowFixture();
+        fixture.AttachRevision();
         var closed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         fixture.Window.Closed += (_, _) => closed.TrySetResult();
         fixture.Window.RatingQuestion = _ => Task.FromResult(Enum.Parse<CutlistRatingDecision>(decision));
+        fixture.Window.MediaReplacementPrompt = () => true;
         var editorCalls = 0;
         fixture.Window.RatingEditor = _ => { editorCalls++; return Task.FromResult(true); };
         fixture.Window.Close();
@@ -197,6 +203,7 @@ public sealed class CutlistRatingUiTests
         Assert.True(fixture.Field<bool>("_shutdownStarted"));
         Assert.True(fixture.Field<bool>("_isClosed"));
         Assert.True(fixture.Field<bool>("_allowClose"));
+        Assert.Null(fixture.Field<BatchCutJob?>("_batchEditorJob"));
     });
 
     [Fact]
@@ -271,6 +278,13 @@ public sealed class CutlistRatingUiTests
             Plan.SetStart(TimeSpan.FromSeconds(10)); Plan.SetEnd(TimeSpan.FromSeconds(20)); Plan.SetStart(TimeSpan.FromSeconds(40));
         }
         internal T Field<T>(string name) => (T)typeof(MainWindow).GetField(name, Private)!.GetValue(Window)!;
+        internal BatchCutJob AttachRevision()
+        {
+            var job = new BatchCutJob(CutEngineKind.OtrCan,
+                new CutRequest(NextMovie, Path.Combine(_root, "output.mp4"), [new(TimeSpan.Zero, TimeSpan.FromSeconds(1))]));
+            typeof(MainWindow).GetField("_batchEditorJob", Private)!.SetValue(Window, job);
+            return job;
+        }
         public async ValueTask DisposeAsync()
         {
             if (Field<bool>("_allowClose")) { Directory.Delete(_root, true); return; }

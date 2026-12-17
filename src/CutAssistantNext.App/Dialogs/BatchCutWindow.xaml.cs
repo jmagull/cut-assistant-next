@@ -29,6 +29,14 @@ public partial class BatchCutWindow : GeometryWindow
     private readonly HashSet<string> _resolvedRatings = [];
     private readonly Func<UsedCutlistRatingContext, Task<bool>>? _rate;
     private readonly Func<Func<BatchCutJob, IProgress<CutProgressUpdate>, ICutEngine>>? _captureEngines;
+    private readonly Func<BatchCutJob, Task<bool>>? _revise;
+    private readonly Func<bool>? _endRevision;
+    private readonly Action<Guid, UsedCutlistRatingContext?>? _completeRevision;
+    private bool _openingRevision;
+    private BatchAudioDecisionDialog? _audioDecisionWindow;
+    private BatchCutRow? _audioDecisionRow;
+    private bool _changingAudioDecision;
+    private readonly HashSet<Guid> _automaticallyShownAudioDecisions = [];
     private ListBox[] _boxes = [];
     private BatchCutRow? _selected;
     private bool _changingSelection;
@@ -52,7 +60,8 @@ public partial class BatchCutWindow : GeometryWindow
         Func<BatchCutlistUpload, Task<CutlistUploadResult>>? upload = null, Func<string, bool>? wasUploaded = null,
         Func<UsedCutlistRatingContext, Task<bool>>? rate = null,
         Func<Func<BatchCutJob, IProgress<CutProgressUpdate>, ICutEngine>>? captureEngines = null,
-        WindowSettingsStore? geometryStore = null)
+        WindowSettingsStore? geometryStore = null, Func<BatchCutJob, Task<bool>>? revise = null,
+        Func<bool>? endRevision = null, Action<Guid, UsedCutlistRatingContext?>? completeRevision = null)
     {
         _canStart = canStart;
         CustomGeometryStore = geometryStore;
@@ -61,36 +70,46 @@ public partial class BatchCutWindow : GeometryWindow
         _wasUploaded = wasUploaded ?? (_ => false);
         _rate = rate;
         _captureEngines = captureEngines;
+        _revise = revise;
+        _endRevision = endRevision;
+        _completeRevision = completeRevision;
         InitializeComponent();
         _boxes = [CutJobs, ReviewJobs, DecisionJobs, FailedJobs];
         for (var index = 0; index < _boxes.Length; index++)
             _boxes[index].ItemsSource = _columns[index];
+        Activated += (_, _) => TryShowNextAudioDecision();
         Refresh();
     }
 
     internal bool IsRunning => _cancellation is not null;
-    internal bool HasOpenJobs => _uploadInProgress || _ratingInProgress ||
+    internal bool HasOpenJobs => _uploadInProgress || _ratingInProgress || _openingRevision ||
         _rows.Any(row => !row.IsApproved || UploadPending(row) || RatingPending(row));
 
     internal bool OwnsRating(string key) =>
-        _resolvedRatings.Contains(key) || _rows.Any(row => row.Job.CutlistRating?.Source.Key == key);
+        _resolvedRatings.Contains(key) || _rows.Any(row => row.Job.CutlistRating?.Source.Key == key ||
+            row.RevisionParent?.Job.CutlistRating?.Source.Key == key);
 
     internal void Enqueue(BatchCutJob job, Func<IProgress<CutProgressUpdate>, ICutEngine>? createEngine = null,
-        BatchCutDecision? initialDecision = null)
+        BatchCutDecision? initialDecision = null, Guid? revisionOf = null)
     {
-        if (_closingFromOwner || IsRunning)
+        if (_closingFromOwner || (IsRunning && revisionOf is null))
             throw new InvalidOperationException("Bitte warte, bis der laufende Batch beendet ist.");
         if (createEngine is null && _captureEngines is null)
             throw new InvalidOperationException("Keine Schnittmotor-Konfiguration verfügbar.");
-        if (_rows.Any(row => row.State == BatchCutStatus.NotStarted &&
+        if (_rows.Any(row => row.State is BatchCutStatus.NotStarted or BatchCutStatus.Running &&
             StringComparer.OrdinalIgnoreCase.Equals(row.Job.Request.OutputFilePath, job.Request.OutputFilePath)))
             throw new IOException("Ein wartender Auftrag nutzt bereits diese Ausgabedatei. Bitte wähle einen anderen Namen.");
 
-        var row = new BatchCutRow(job, createEngine);
+        var previous = revisionOf is { } id
+            ? _rows.SingleOrDefault(row => row.Job.Id == id && row.UnderRevision) ??
+                throw new InvalidOperationException("Der bisherige Auftrag ist nicht mehr in Überarbeitung.")
+            : null;
+        var row = new BatchCutRow(job, createEngine, revisionParent: previous);
         if (initialDecision is not null)
             row.Apply(new(0, BatchCutStatus.DecisionRequired, Outcome:
                 new(job, BatchCutStatus.DecisionRequired, null, null, [], initialDecision)));
         AddRow(row);
+        if (previous is not null) RemoveRow(previous);
     }
 
     private void AddRow(BatchCutRow row)
@@ -175,6 +194,7 @@ public partial class BatchCutWindow : GeometryWindow
             }
             RefreshRunBanner();
             if (selectedChanged) Refresh();
+            TryShowNextAudioDecision();
         }
     }
 
@@ -206,7 +226,7 @@ public partial class BatchCutWindow : GeometryWindow
     internal void DismissCompletionNotice() => SetCompletionNotice(null);
 
     private BatchCompletionNotice CreateCompletionNotice() => new(
-        _rows.Count(row => row.State == BatchCutStatus.Succeeded && !row.IsApproved),
+        _rows.Count(row => row.State == BatchCutStatus.Succeeded && !row.IsApproved && !row.UnderRevision),
         _rows.Count(row => row.State == BatchCutStatus.DecisionRequired),
         _rows.Count(row => row.State == BatchCutStatus.Failed),
         _rows.Count(row => row.State == BatchCutStatus.Cancelled),
@@ -224,6 +244,7 @@ public partial class BatchCutWindow : GeometryWindow
     internal async Task CloseFromOwnerAsync()
     {
         _closingFromOwner = true;
+        _audioDecisionWindow?.Close();
         CancelRun();
         await _run;
         await Task.WhenAll(_activeUpload, _activeRating);
@@ -249,6 +270,7 @@ public partial class BatchCutWindow : GeometryWindow
             owner.Activate();
         if (!_closingFromOwner && IsVisible)
         {
+            _audioDecisionWindow?.Close();
             Hide();
             CommitGeometry();
         }
@@ -283,13 +305,44 @@ public partial class BatchCutWindow : GeometryWindow
 
     private void RemoveButton_Click(object sender, RoutedEventArgs e)
     {
-        if (!IsRunning && !_uploadInProgress && _selected is { } row &&
+        if (!IsRunning && !_uploadInProgress && _selected is { RevisionParent: null } row &&
             row.State != BatchCutStatus.Succeeded)
             RemoveRow(row);
     }
 
+    private bool CanReturnToPrevious(BatchCutRow? row) => !_closingFromOwner && row is
+        { RevisionParent: not null, State: BatchCutStatus.Failed or BatchCutStatus.Cancelled or
+            BatchCutStatus.DecisionRequired or BatchCutStatus.NotStarted } && _rows.Contains(row) &&
+        (!IsRunning || row.State != BatchCutStatus.NotStarted);
+
+    internal bool ReturnToPrevious(BatchCutRow row, Func<bool> confirm)
+    {
+        if (!CanReturnToPrevious(row) || !confirm() || !CanReturnToPrevious(row)) return false;
+        var previous = row.RevisionParent!;
+        if (previous.Result is not { } result || !File.Exists(result.OutputFilePath))
+        {
+            QueueStatus.Text = "Die bisherige Ausgabe ist nicht erreichbar.";
+            return false;
+        }
+        previous.RevisionNotes.Add("Beendeter Korrekturauftrag:" + Environment.NewLine +
+            row.DescribeProtocol(includeRevisionParent: false));
+        previous.SetRevision(false);
+        RemoveRow(row);
+        AddRow(previous);
+        return true;
+    }
+
+    private void ReturnToPrevious_Click(object sender, RoutedEventArgs e)
+    {
+        if (_selected is { } row) ReturnToPrevious(row, () => MessageBox.Show(this,
+            "Korrekturauftrag beenden und den bisherigen Film wieder zur Prüfung stellen?",
+            "Zurück zur bisherigen Ausgabe", MessageBoxButton.YesNo, MessageBoxImage.Question,
+            MessageBoxResult.No) == MessageBoxResult.Yes);
+    }
+
     private void RemoveRow(BatchCutRow row)
     {
+        if (ReferenceEquals(_audioDecisionRow, row)) _audioDecisionWindow?.Close();
         _rows.Remove(row);
         _columns[Column(row.State)].Remove(row);
         Refresh();
@@ -334,7 +387,7 @@ public partial class BatchCutWindow : GeometryWindow
 
     internal bool ApproveReviewed(BatchCutRow row, Func<bool> confirm)
     {
-        if (row.IsApproved || row.Result is not { } result || !_rows.Contains(row) ||
+        if (row.IsApproved || row.UnderRevision || _openingRevision || row.Result is not { } result || !_rows.Contains(row) ||
             !File.Exists(result.OutputFilePath) || !confirm())
             return false;
         row.MarkApproved();
@@ -448,26 +501,248 @@ public partial class BatchCutWindow : GeometryWindow
         await _activeRating;
     }
 
+    internal async Task<bool> OpenRevisionAsync(BatchCutRow row)
+    {
+        if (!CanRevise(row)) return false;
+        _openingRevision = true;
+        Refresh();
+        try
+        {
+            if (!await _revise!(row.Job) || _closingFromOwner) return false;
+            row.SetRevision(true);
+            HideAfterDismissal(IsInForeground());
+            return true;
+        }
+        finally
+        {
+            _openingRevision = false;
+            Refresh();
+        }
+    }
+
+    private bool CanRevise(BatchCutRow? row) => _revise is not null && !_closingFromOwner && !_openingRevision &&
+        !_reviewInProgress && !_ratingInProgress && !_uploadInProgress &&
+        row is { IsApproved: false, Result: not null, Job.EditorSnapshot: not null } &&
+        _rows.Contains(row) && !_rows.Any(item => item.UnderRevision);
+
+    internal void EndRevision(Guid id)
+    {
+        _rows.SingleOrDefault(row => row.Job.Id == id)?.SetRevision(false);
+        Refresh();
+    }
+
+    internal void RecordSingleAttempt(Guid id, string protocol, SingleBatchCorrection? correction = null)
+    {
+        var row = _rows.SingleOrDefault(item => item.Job.Id == id && item.UnderRevision);
+        if (row is null) return;
+        row.RevisionNotes.Add(protocol);
+        row.SingleCorrection = correction;
+        row.ReviewedCorrection = null;
+        Refresh();
+    }
+
+    private bool HasSingleCorrection(BatchCutRow? row) => !_closingFromOwner && !_openingRevision &&
+        row is { UnderRevision: true, SingleCorrection: not null } && _rows.Contains(row);
+
+    internal async Task<bool> ReviewSingleCorrectionAsync(BatchCutRow row)
+    {
+        if (!HasSingleCorrection(row) || _reviewInProgress || _review is null) return false;
+        var correction = row.SingleCorrection!;
+        row.ReviewedCorrection = null;
+        _reviewInProgress = true;
+        Refresh();
+        try
+        {
+            await Task.Run(() => correction.Identity.Verify(correction.Result.OutputFilePath));
+            if (!HasSingleCorrection(row) || !ReferenceEquals(row.SingleCorrection, correction)) return false;
+            await _review(new CutCompletionViewModel(correction.Result), 0);
+            if (!HasSingleCorrection(row) || !ReferenceEquals(row.SingleCorrection, correction)) return false;
+            row.ReviewedCorrection = correction;
+            return true;
+        }
+        finally
+        {
+            _reviewInProgress = false;
+            if (!_closingFromOwner) Refresh();
+        }
+    }
+
+    internal async Task<bool> ApproveSingleCorrectionAsync(BatchCutRow row, Func<bool> confirm)
+    {
+        if (!HasSingleCorrection(row) || _reviewInProgress ||
+            !ReferenceEquals(row.SingleCorrection, row.ReviewedCorrection)) return false;
+        var correction = row.SingleCorrection!;
+        _reviewInProgress = true;
+        Refresh();
+        try
+        {
+            if (!confirm()) return false;
+            await Task.Run(() => correction.Identity.Verify(correction.Result.OutputFilePath));
+            if (!HasSingleCorrection(row) || !ReferenceEquals(row.SingleCorrection, correction) ||
+                !ReferenceEquals(row.ReviewedCorrection, correction)) return false;
+            var completed = new BatchCutRow(correction.Job, null, row.DescribeProtocol());
+            completed.Apply(new(0, BatchCutStatus.Succeeded, Outcome:
+                new(correction.Job, BatchCutStatus.Succeeded, correction.Result, null, [])));
+            completed.MarkApproved();
+            RemoveRow(row);
+            AddRow(completed);
+            _completeRevision?.Invoke(row.Job.Id, correction.Job.CutlistRating);
+            return true;
+        }
+        finally
+        {
+            _reviewInProgress = false;
+            if (!_closingFromOwner) Refresh();
+        }
+    }
+
+    private async void ReviewSingleCorrection_Click(object sender, RoutedEventArgs e)
+    {
+        try { if (_selected is { } row) await ReviewSingleCorrectionAsync(row); }
+        catch (Exception error) { QueueStatus.Text = "Korrekturprüfung: " + error.Message; }
+    }
+
+    private async void ApproveSingleCorrection_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            if (_selected is { SingleCorrection: { } correction } row)
+                await ApproveSingleCorrectionAsync(row, () => MessageBox.Show(this,
+                    $"Hast du \"{Path.GetFileName(correction.Result.OutputFilePath)}\" persönlich geprüft und möchtest du diese Korrektur freigeben? Der bisherige Film bleibt als Datei erhalten.",
+                    "Korrektur freigeben", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) == MessageBoxResult.Yes);
+        }
+        catch (Exception error) { QueueStatus.Text = "Korrekturfreigabe: " + error.Message; }
+    }
+
+    private async void ReviseCutlist_Click(object sender, RoutedEventArgs e)
+    {
+        if (_selected is { } row) await OpenRevisionAsync(row);
+    }
+
+    private void EndRevision_Click(object sender, RoutedEventArgs e) => _endRevision?.Invoke();
+
+    private void Mp4BoxFallback_Click(object sender, RoutedEventArgs e)
+    {
+        if (_selected is { } row) RequeueMp4BoxFallback(row, () => ConfirmAudioRetry(OtrCanMp4BoxFallbackCutService.Notice));
+    }
+
+    internal bool RequeueMp4BoxFallback(BatchCutRow row, Func<bool> confirm)
+    {
+        if (IsRunning || !_rows.Contains(row) ||
+            row is not { State: BatchCutStatus.DecisionRequired, Decision.CanUseMp4Box: true } || !confirm()) return false;
+        return RequeueAudioChoice(row, AudioRecoveryChoice.Mp4Box);
+    }
+
+    internal bool RequeueAudioChoice(BatchCutRow row, AudioRecoveryChoice choice)
+    {
+        if (!IsAudioDecision(row)) return false;
+        var job = row.Job with { AacRepairConsent = null, TrackRecoveryConsent = null };
+        var next = choice switch
+        {
+            AudioRecoveryChoice.Mp4Box when row.Decision!.CanUseMp4Box =>
+                job with { Engine = CutEngineKind.Mp4Box, UseMp4BoxFallback = true, PreparationDecision = null },
+            AudioRecoveryChoice.OtrCanLight when row.Decision!.CanUseOtrCanLight =>
+                job with { Engine = CutEngineKind.OtrCanLight, UseMp4BoxFallback = false, PreparationDecision = null },
+            AudioRecoveryChoice.RepairAacGaps when row.Decision!.AacRepair is { } repair =>
+                job with { AacRepairConsent = repair.Evidence },
+            AudioRecoveryChoice.RetainVerifiedTracks when row.Decision!.VerifiedTracks is { } tracks =>
+                job with { TrackRecoveryConsent = tracks },
+            AudioRecoveryChoice.ReencodeEac3 when row.Decision!.CanAuthorizeEac3Reencode =>
+                job with { Request = job.Request.WithEac3ReencodeConsent() },
+            _ => null,
+        };
+        return next is not null && TryRequeue(row, next, confirmedAudioChoice: true);
+    }
+
+    private bool IsAudioDecision(BatchCutRow? row) => !_closingFromOwner &&
+        row is { State: BatchCutStatus.DecisionRequired, Decision.IsAudioDecision: true } && _rows.Contains(row);
+
+    private void TryShowNextAudioDecision()
+    {
+        if (!IsVisible || !IsActive || _changingAudioDecision || _audioDecisionWindow is not null ||
+            _openingRevision || _reviewInProgress) return;
+        var row = _columns[2].FirstOrDefault(candidate => IsAudioDecision(candidate) &&
+            !_automaticallyShownAudioDecisions.Contains(candidate.Job.Id));
+        if (row is not null) ShowAudioDecision(row, activate: false);
+    }
+
+    private void AudioDecision_Click(object sender, RoutedEventArgs e)
+    {
+        if (_selected is { } row) ShowAudioDecision(row, activate: true);
+    }
+
+    private void ShowAudioDecision(BatchCutRow row, bool activate)
+    {
+        if (_changingAudioDecision || !IsAudioDecision(row)) return;
+        _changingAudioDecision = true;
+        try
+        {
+            if (_audioDecisionWindow is { } current)
+            {
+                if (ReferenceEquals(row, _audioDecisionRow)) { if (activate) current.Activate(); return; }
+                current.Close();
+            }
+            var dialog = new BatchAudioDecisionDialog(row.OutputName, row.Decision!, row.DescribeProtocol(),
+                choice => RequeueAudioChoice(row, choice)) { Owner = this, ShowActivated = activate };
+            _audioDecisionWindow = dialog;
+            _audioDecisionRow = row;
+            _automaticallyShownAudioDecisions.Add(row.Job.Id);
+            dialog.Closed += (_, _) =>
+            {
+                if (!ReferenceEquals(_audioDecisionWindow, dialog)) return;
+                _audioDecisionWindow = null;
+                _audioDecisionRow = null;
+            };
+            dialog.Show();
+        }
+        finally { _changingAudioDecision = false; }
+    }
+
+    private void RetainTracks_Click(object sender, RoutedEventArgs e)
+    {
+        if (IsRunning || _selected is not { State: BatchCutStatus.DecisionRequired, Decision.VerifiedTracks: { } evidence } row ||
+            !ConfirmAudioRetry(evidence)) return;
+        RequeueAudioChoice(row, AudioRecoveryChoice.RetainVerifiedTracks);
+    }
+
+    private bool ConfirmAudioRetry(string notice) => MessageBox.Show(this,
+        notice + "\n\nDiesen Auftrag erneut einreihen?", "Erneuten Schnitt bestätigen",
+        MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) == MessageBoxResult.Yes;
+
+    private void CancelJob_Click(object sender, RoutedEventArgs e)
+    {
+        if (_selected is not { State: BatchCutStatus.DecisionRequired, Decision.IsAudioDecision: true } row ||
+            MessageBox.Show(this, "Diesen Auftrag abbrechen und das Protokoll behalten?", "Auftrag abbrechen",
+                MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) != MessageBoxResult.Yes) return;
+        _columns[2].Remove(row);
+        if (ReferenceEquals(_audioDecisionRow, row)) _audioDecisionWindow?.Close();
+        row.CancelDecision();
+        _columns[3].Add(row);
+        _boxes[3].SelectedItem = row;
+        Refresh();
+    }
+
     private void RetryButton_Click(object sender, RoutedEventArgs e)
     {
         if (_selected is { CanRetry: true } row)
-            TryRequeue(row, row.Job with { AacRepairConsent = null });
+            TryRequeue(row, row.Job with { AacRepairConsent = null, TrackRecoveryConsent = null });
     }
 
     private void ReencodeEac3Button_Click(object sender, RoutedEventArgs e)
     {
-        if (IsRunning || _selected is not { Decision.CanAuthorizeEac3Reencode: true } row) return;
+        if (IsRunning || _selected is not { State: BatchCutStatus.DecisionRequired, Decision.CanAuthorizeEac3Reencode: true } row) return;
         if (MessageBox.Show(this, AudioRecoveryOffer.Eac3ReencodeNotice + "\n\nDiesen Auftrag erneut einreihen?",
             "E-AC-3-Neukodierung bestätigen", MessageBoxButton.YesNo, MessageBoxImage.Question,
             MessageBoxResult.No) != MessageBoxResult.Yes) return;
-        TryRequeue(row, row.Job with { Request = row.Job.Request.WithEac3ReencodeConsent() });
+        RequeueAudioChoice(row, AudioRecoveryChoice.ReencodeEac3);
     }
 
     internal bool RequeueAacRepair(BatchCutRow row, Func<BatchAacRepair, bool> confirm)
     {
-        if (IsRunning || !_rows.Contains(row) || row.Decision?.AacRepair is not { } offer || !confirm(offer))
+        if (IsRunning || !_rows.Contains(row) || row.State != BatchCutStatus.DecisionRequired ||
+            row.Decision?.AacRepair is not { } offer || !confirm(offer))
             return false;
-        return TryRequeue(row, row.Job with { AacRepairConsent = offer.Evidence });
+        return RequeueAudioChoice(row, AudioRecoveryChoice.RepairAacGaps);
     }
 
     private void RepairAacButton_Click(object sender, RoutedEventArgs e)
@@ -496,7 +771,9 @@ public partial class BatchCutWindow : GeometryWindow
                 throw new ArgumentException("Bitte eine MP4-Ausgabedatei wählen.");
             var target = MovieOutputTargetResolver.Resolve(Path.GetDirectoryName(dialog.FileName),
                 Path.GetFileName(dialog.FileName), old.OriginalFilePath, allowBlockedTarget: true);
-            if (target.Exists) throw new IOException("Dieses Ausgabeziel ist schon belegt.");
+            if (target.Exists || string.Equals(target.FilePath, row.RevisionParent?.Job.Request.OutputFilePath,
+                StringComparison.OrdinalIgnoreCase))
+                throw new IOException("Bitte ein freies Ziel wählen. Die bisherige Ausgabe bleibt erhalten.");
             var work = row.Job.UseOutputDirectoryForTemp ? Path.GetDirectoryName(target.FilePath) : old.WorkingDirectory;
             var request = new CutRequest(old.OriginalFilePath, target.FilePath, old.KeepSegments, old.FramesPerSecond,
                 sourceFilePath: old.SourceFilePath, workingDirectory: work, allowEac3Reencode: old.AllowEac3Reencode);
@@ -505,18 +782,18 @@ public partial class BatchCutWindow : GeometryWindow
         catch (Exception error) { QueueStatus.Text = error.Message; }
     }
 
-    private bool TryRequeue(BatchCutRow row, BatchCutJob job)
+    private bool TryRequeue(BatchCutRow row, BatchCutJob job, bool confirmedAudioChoice = false)
     {
-        if (IsRunning || !_rows.Contains(row)) return false;
-        if (_rows.Any(other => other != row && other.State == BatchCutStatus.NotStarted &&
+        if ((IsRunning && !confirmedAudioChoice) || !_rows.Contains(row)) return false;
+        if (_rows.Any(other => other != row && other.State is (BatchCutStatus.NotStarted or BatchCutStatus.Running) &&
             StringComparer.OrdinalIgnoreCase.Equals(other.Job.Request.OutputFilePath, job.Request.OutputFilePath)))
         {
             QueueStatus.Text = "Ein anderer Auftrag verwendet bereits dieses Ausgabeziel.";
             return false;
         }
-        var previousProtocol = row.DescribeProtocol();
+        var previousProtocol = row.DescribeProtocol(includeRevisionParent: false);
         RemoveRow(row);
-        AddRow(new(job, row.CreateEngine, previousProtocol));
+        AddRow(new(job, row.CreateEngine, previousProtocol, row.RevisionParent));
         if (_captureEngines is not null) QueueStatus.Text += " · Gespeicherte Werkzeugpfade werden beim Batch-Start übernommen.";
         return true;
     }
@@ -530,11 +807,12 @@ public partial class BatchCutWindow : GeometryWindow
         var waiting = _rows.Count(row => row.State == BatchCutStatus.NotStarted);
         StartQueueButton.IsEnabled = !IsRunning && waiting > 0;
         RemoveButton.IsEnabled = !IsRunning && !_uploadInProgress && _selected is { } row &&
-            row.State != BatchCutStatus.Succeeded;
+            row.State != BatchCutStatus.Succeeded && row.RevisionParent is null;
         CancelQueueButton.IsEnabled = _cancellation is { IsCancellationRequested: false };
         CopyButton.IsEnabled = _selected is not null;
-        ReviewButton.IsEnabled = !_reviewInProgress && _selected?.Result is not null && _review is not null;
-        ApproveButton.IsEnabled = !_reviewInProgress && _selected is { Result: not null, IsApproved: false };
+        ReviewButton.IsEnabled = !_reviewInProgress && !_openingRevision && _selected?.Result is not null && _review is not null;
+        ApproveButton.IsEnabled = !_reviewInProgress && !_openingRevision &&
+            _selected is { Result: not null, IsApproved: false, UnderRevision: false };
         ApproveButton.Visibility = _selected is { IsApproved: true } ? Visibility.Collapsed : Visibility.Visible;
         ReviewActions.Visibility = _selected?.Result is not null ? Visibility.Visible : Visibility.Collapsed;
         var canUpload = CanUploadReviewed(_selected);
@@ -545,24 +823,41 @@ public partial class BatchCutWindow : GeometryWindow
             _selected.IsApproved && WasUploaded(attached.Fingerprint) ? "Cutlist bereits hochgeladen." : string.Empty);
         UploadFeedback.Visibility = string.IsNullOrWhiteSpace(UploadFeedback.Text) ? Visibility.Collapsed : Visibility.Visible;
         RetryButton.IsEnabled = !IsRunning && _selected is { CanRetry: true };
-        var canAuthorizeEac3 = _selected is { Decision.CanAuthorizeEac3Reencode: true };
+        var canAuthorizeEac3 = _selected is { State: BatchCutStatus.DecisionRequired, Decision.CanAuthorizeEac3Reencode: true };
         ReencodeEac3Button.Visibility = canAuthorizeEac3 ? Visibility.Visible : Visibility.Collapsed;
         ReencodeEac3Button.IsEnabled = canAuthorizeEac3 && !IsRunning;
-        var canRepairAac = _selected?.Decision?.AacRepair is not null;
+        var canRepairAac = _selected is { State: BatchCutStatus.DecisionRequired, Decision.AacRepair: not null };
         RepairAacButton.Visibility = canRepairAac ? Visibility.Visible : Visibility.Collapsed;
         RepairAacButton.IsEnabled = canRepairAac && !IsRunning;
         RetargetButton.IsEnabled = !IsRunning && _selected is { Decision.CanChooseDifferentOutput: true };
+        SetAction(AudioDecisionButton, IsAudioDecision(_selected), true);
+        SetAction(Mp4BoxFallbackButton, _selected is { State: BatchCutStatus.DecisionRequired, Decision.CanUseMp4Box: true }, !IsRunning);
+        SetAction(RetainTracksButton, _selected is { State: BatchCutStatus.DecisionRequired, Decision.VerifiedTracks: not null }, !IsRunning);
+        SetAction(CancelJobButton, _selected is { State: BatchCutStatus.DecisionRequired, Decision.IsAudioDecision: true }, true);
+        SetAction(ReviseCutlistButton, _selected is { Result: not null, IsApproved: false, UnderRevision: false, Job.EditorSnapshot: not null }, CanRevise(_selected));
+        SetAction(EndRevisionButton, _selected is { UnderRevision: true }, !_openingRevision && !_reviewInProgress);
+        SetAction(ReturnToPreviousButton, CanReturnToPrevious(_selected), true);
+        SetAction(ReviewSingleCorrectionButton, HasSingleCorrection(_selected), !_reviewInProgress && _review is not null);
+        SetAction(ApproveSingleCorrectionButton, HasSingleCorrection(_selected), !_reviewInProgress &&
+            _selected?.ReviewedCorrection is not null);
         QueueStatus.Text = _cancellation is { IsCancellationRequested: true } ? "Batch wird abgebrochen …"
             : IsRunning ? "Batch läuft …"
             : _runError is not null ? _runError
             : _rows.Count == 0 ? "Die Warteschlange ist leer."
-            : $"Wartend: {waiting} | Prüfen: {_rows.Count(row => row.State == BatchCutStatus.Succeeded && !row.IsApproved)}"
+            : $"Wartend: {waiting} | Prüfen: {_rows.Count(row => row.State == BatchCutStatus.Succeeded && !row.IsApproved && !row.UnderRevision)}"
+                + $" | Überarbeitung: {_rows.Count(row => row.UnderRevision)}"
                 + $" | Freigegeben: {_rows.Count(row => row.IsApproved)}"
                 + $" | Cutlist-Schritte offen: {_rows.Count(row => row.IsApproved && (UploadPending(row) || RatingPending(row)))}"
                 + $" | Entscheidungen: {_rows.Count(row => row.State == BatchCutStatus.DecisionRequired)}"
                 + $" | Fehler: {_rows.Count(row => row.State == BatchCutStatus.Failed)}"
                 + $" | Abgebrochen: {_rows.Count(row => row.State == BatchCutStatus.Cancelled)}";
         RefreshProtocol();
+
+        static void SetAction(Button button, bool visible, bool enabled)
+        {
+            button.Visibility = visible ? Visibility.Visible : Visibility.Collapsed;
+            button.IsEnabled = visible && enabled;
+        }
     }
 
     private void RefreshProtocol()
@@ -584,8 +879,10 @@ public partial class BatchCutWindow : GeometryWindow
     }
 }
 
+internal sealed record SingleBatchCorrection(BatchCutJob Job, CutResult Result, BatchSourceIdentity Identity);
+
 internal sealed class BatchCutRow(BatchCutJob job, Func<IProgress<CutProgressUpdate>, ICutEngine>? createEngine,
-    string? previousProtocol = null)
+    string? previousProtocol = null, BatchCutRow? revisionParent = null)
     : INotifyPropertyChanged
 {
     private BatchCutOutcome? _outcome;
@@ -600,16 +897,23 @@ internal sealed class BatchCutRow(BatchCutJob job, Func<IProgress<CutProgressUpd
     internal bool UploadSkipped { get; set; }
     internal string? RatingMessage { get; set; }
     internal string? UploadMessage { get; set; }
+    internal BatchCutRow? RevisionParent { get; } = revisionParent;
+    internal List<string> RevisionNotes { get; } = [];
+    internal SingleBatchCorrection? SingleCorrection { get; set; }
+    internal SingleBatchCorrection? ReviewedCorrection { get; set; }
     internal BatchCutDecision? Decision => _outcome?.Decision;
     internal string? CurrentPhase => _latestPhase;
     internal double? CurrentPercentage { get; private set; }
-    internal bool CanRetry => State is BatchCutStatus.Failed or BatchCutStatus.Cancelled || Decision is { CanChooseDifferentOutput: true };
+    internal bool UnderRevision { get; private set; }
+    internal bool CanRetry => State == BatchCutStatus.Failed || State == BatchCutStatus.Cancelled && Decision is null ||
+        Decision is { CanChooseDifferentOutput: true };
     public string OutputName => Path.GetFileName(Job.Request.OutputFilePath);
     public string TargetDirectory => Path.GetDirectoryName(Job.Request.OutputFilePath)!;
-    public string EngineName => Job.Engine == CutEngineKind.Mp4Box ? "MP4Box" : "otr-can";
+    public string EngineName => Job.Engine.DisplayName();
     public string StatusText => State switch
     {
         BatchCutStatus.Running => _runningStatus,
+        BatchCutStatus.Succeeded when UnderRevision => "In Überarbeitung",
         BatchCutStatus.Succeeded => IsApproved ? "Persönlich geprüft und freigegeben" : "Schnitt fertig – persönliche Prüfung ausstehend",
         BatchCutStatus.DecisionRequired => "Entscheidung erforderlich",
         BatchCutStatus.Failed => "Fehlgeschlagen",
@@ -618,6 +922,23 @@ internal sealed class BatchCutRow(BatchCutJob job, Func<IProgress<CutProgressUpd
     };
 
     public event PropertyChangedEventHandler? PropertyChanged;
+
+    internal void SetRevision(bool active)
+    {
+        UnderRevision = active;
+        if (!active)
+        {
+            SingleCorrection = null;
+            ReviewedCorrection = null;
+        }
+        PropertyChanged?.Invoke(this, new(nameof(StatusText)));
+    }
+
+    internal void CancelDecision()
+    {
+        State = BatchCutStatus.Cancelled;
+        PropertyChanged?.Invoke(this, new(nameof(StatusText)));
+    }
 
     internal void MarkApproved()
     {
@@ -651,22 +972,30 @@ internal sealed class BatchCutRow(BatchCutJob job, Func<IProgress<CutProgressUpd
         if (StatusText != previous) PropertyChanged?.Invoke(this, new(nameof(StatusText)));
     }
 
-    internal string DescribeProtocol()
+    internal string DescribeProtocol(bool includeRevisionParent = true)
     {
         var lines = new List<string>
         {
             $"Auftrag: {Job.Id}",
+            $"Schnittmotor: {EngineName}",
             $"Quelle: {Job.Request.OriginalFilePath}",
-            $"Gespeicherte Cutlist: {Job.SavedCutlistPath ?? "–"}",
+            Job.DirectCutlistMode switch
+            {
+                BatchCutlistStorage.Published => "Cutlist: veröffentlichter Schnittstand ohne lokale Kopie.",
+                BatchCutlistStorage.Modified => "Cutlist: bearbeiteter Schnittstand, nur für diese Batch-Sitzung übernommen.",
+                _ => $"Gespeicherte Cutlist: {Job.SavedCutlistPath ?? "-"}",
+            },
             $"Ausgabe: {Job.Request.OutputFilePath}",
             $"TEMP: {Job.Request.WorkingDirectory}",
             $"Status: {StatusText}",
             $"Schnittmodell: {(Job.EditingMode == CutEditingMode.Keep ? "Behalten" : "Entfernen")} · Behaltebereiche: {Job.Request.KeepSegments.Count}",
         };
+        if (Job.PreviousJobId is { } previous) lines.Add($"Vorgänger: {previous}");
         if (State == BatchCutStatus.Running && _latestPhase is not null)
             lines.Add("Arbeitsschritt: " + _latestPhase);
         if (!string.IsNullOrWhiteSpace(UploadMessage)) lines.Add(UploadMessage);
         if (!string.IsNullOrWhiteSpace(RatingMessage)) lines.Add(RatingMessage);
+        lines.AddRange(RevisionNotes);
         if (_outcome is not null)
         {
             lines.Add("");
@@ -675,6 +1004,8 @@ internal sealed class BatchCutRow(BatchCutJob job, Func<IProgress<CutProgressUpd
             {
                 lines.Add(decision.Diagnosis);
                 lines.AddRange(decision.Options.Select(option => "• " + option));
+                if (decision.UnavailableReasons is { } reasons)
+                    lines.AddRange(reasons.Select(reason => "• " + reason));
             }
             if (_outcome.Result?.Notice is { } notice) lines.Add(notice);
             var protocol = _outcome.Protocol;
@@ -700,6 +1031,12 @@ internal sealed class BatchCutRow(BatchCutJob job, Func<IProgress<CutProgressUpd
             lines.Add("");
             lines.Add("Vorheriger Versuch:");
             lines.Add(previousProtocol);
+        }
+        if (includeRevisionParent && RevisionParent is { } predecessor)
+        {
+            lines.Add("");
+            lines.Add("Vorgängerauftrag:");
+            lines.Add(predecessor.DescribeProtocol());
         }
         return string.Join(Environment.NewLine, lines);
     }

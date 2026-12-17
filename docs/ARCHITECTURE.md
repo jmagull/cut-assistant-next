@@ -2,6 +2,12 @@
 
 ## Aktueller Prüfstand
 
+**Cutlist-Speichern in Build 76.** `LocalCutlistImport` entscheidet bei exakt zugeordneter Aufnahme über die Freigabe des Quellpfads. Bei älteren Bestandsdateien berücksichtigt der Import den eingestellten Ordner für eigene Cutlists, den eigenen Autor und eine vorhandene fremde Herkunft. `CutlistWorkState` speichert den geschützten Pfad. Die Datei wird erst nach regulärer Überschreibbestätigung ersetzt. Die Veröffentlichungsverfolgung verwendet weiterhin die Herkunfts- und Schnittstandsdaten. [Technischer Prüfbericht](../CAN-BUILD75-CUTLIST-UEBERSCHREIBSCHUTZ-PRUEFBERICHT-20261217.md)
+
+**Cutlist-Import in Build 75.** Lokale und serverseitige Treffer durchlaufen dieselbe Importprüfung. Bei passenden alternativen OTR-Fassungen kann `CutlistFrameRateConversion` einen separaten Importplan für 25 oder 50 fps anhand realer Zielbildzeiten ermitteln. Erst nach erfolgter Bestätigung und Abschluss der Kompatibilitätsprüfung übernimmt das Hauptfenster den Plan. Technische Medienmetadaten und frei editierbarer Filmnamensvorschlag haben getrennte Zuständigkeiten. [Bildratenübernahme](CUTLIST-BILDRATE-BUILD75.md)
+
+**Hauptfenster in Build 74.** Standard und beide Power-User-Ansichten verwenden dasselbe Schaltflächenpaar für Namensmaske und Batch-CAN. Menü, Schaltfläche und Tastenkürzel öffnen dasselbe Batch-Fenster. Das Standardschema ergänzt freie Belegungen bei der Übernahme älterer Tastenkürzeldateien. `CutPlanViewModel.GetEstimatedOutputPosition` berechnet die Position und die Gesamtdauer aus demselben markierten Plan. Es summiert abgeschlossene Behaltebereiche beziehungsweise zieht abgeschlossene Entfernungsbereiche bis zur jeweiligen Originalposition ab. Der Positionsregler bleibt auf der Zeitachse der Quelle. `ApplicationVersion` liest die Build-Nummer aus der vierten Komponente der Dateiversion der laufenden App-Assembly.
+
 Cut Assistant Next 2.0 verwendet WPF für Oberfläche und Dialoge, Core für Schnittbereiche und Namensausdrücke, Cutlists für Import und Export sowie Media für Analyse und Werkzeugprozesse. Das App-Projekt verbindet diese Schichten. Das Hauptfenster bindet die festgelegten Spotlight-Core-, Media- und WPF-Bibliotheken gemeinsam ein. MP4Box und der Rust-Motor otr-can 0.1.7 laufen als externe Prozesse. libmpv 0.41.0 liefert die Wiedergabe.
 
 **Daten- und Dateischutz.** Quell- und Zielrollen werden vor dem Schnitt geprüft. Temporäre Arbeitsbereiche und verfügbarer Speicherplatz werden vor dem Start geprüft. Die vorhandene Vorschau und kontrollierte Dateiübernahme bleiben Teil der Einzel- und Batch-Verarbeitung. Bei einer erforderlichen Audiotransformation ist die angebotene Entscheidung maßgeblich.
@@ -16,7 +22,7 @@ Cut Assistant Next 2.0 verwendet WPF für Oberfläche und Dialoge, Core für Sch
 
 **Fensteraktivierung in Batch-CAN.** Der Batch-Abschluss aktualisiert die Auftragsdarstellung und sendet den neuen Status an den Hinweis im Hauptfenster. Das Batch-Fenster gehört dem Hauptfenster und wird beim Schließen ausgeblendet. Ein Benutzeraufruf über das Menü oder den Abschlusshinweis aktiviert das Batch-Fenster. Der Kontrollplayer hat einen eigenen Rückkehrpfad im bestehenden Controller. Er berücksichtigt, ob der Kontrollplayer unmittelbar vor dem Schließen noch aktiv ist. Der automatisierte WPF-Test kontrolliert die Aktivierung beim Abschluss mit sichtbarem und ausgeblendetem Batch-Fenster. Der Kontrollplayer und der Wechsel zwischen Windows-Anwendungen gehören zusätzlich zur persönlichen Prüfung.
 
-**Bau und Prüfung.** Paketversion `2.0.0`, Dateiversion `2.0.0.73`. Für den dokumentierten Prüfstand das .NET SDK 10, die vier freigegebenen libmpv-DLLs und den passenden Motor verwenden. Bei einem Paketbau vor dem Archivieren den Git-Basisstand und das vollständige Quellmanifest sichern.
+**Bau und Prüfung.** Produktversion `2.0.0`, Dateiversion `2.0.0.76`. Für diesen Prüfstand das .NET SDK 10, die vier freigegebenen libmpv-DLLs und otr-can 0.1.7 verwenden. Bei einem Paketbau den Git-Basisstand und das vollständige Quellmanifest sichern.
 
 ```powershell
 dotnet restore .\CutAssistantNext.sln

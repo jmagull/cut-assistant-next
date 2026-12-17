@@ -6,13 +6,14 @@
 | --- | --- |
 | Sichtbare Produktversion | Cut Assistant Next 2.0 |
 | Paket- und Assemblyreihe | 2.0.0 |
-| Technische Dateiversion | 2.0.0.73 |
+| Technische Dateiversion des lokalen Release-Kandidaten | 2.0.0.76 |
+| Letzte veröffentlichte stabile Fassung | 2.0.0.73 (`v2.0.0-build73`) |
 | libmpv | 0.41.0, unveränderter geprüfter Vier-DLL-Stack |
-| otr-can | 0.1.7 mit kontrollierter E-AC-3-Verarbeitung |
+| otr-can | 0.1.7 mit regulärem otr-can und otr-can Light |
 | Herkunft | Build 64 mit E-AC-3-Korrektur, Paket 2 / Build 65 mit Script-CAN |
-| Freigabestatus | Lokale Windows-11-Prüffassung |
+| Freigabestatus | Persönliche Entwicklungsabnahme abgeschlossen. Lokaler Paketsatz zur persönlichen Windows-11-Paketabnahme. |
 
-Die letzte hier als stabil veröffentlichte Ausgabe ist [1.0.3 Build 62](https://github.com/jmagull/cut-assistant-next/releases/tag/v1.0.3-build62). [Release Notes 2.0](RELEASE-NOTES-2.0.md) und [persönliche Abnahme](WINDOWS-11-ABNAHME-2.0.md).
+Die letzte stabil veröffentlichte Ausgabe ist [2.0.0.73](https://github.com/jmagull/cut-assistant-next/releases/tag/v2.0.0-build73). [Release Notes 2.0](RELEASE-NOTES-2.0.md) und [persönliche Abnahme](WINDOWS-11-ABNAHME-2.0.md).
 
 ## Historische Versionsstände
 

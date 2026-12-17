@@ -1,5 +1,13 @@
 # Dokumentation – Cut Assistant Next
 
+## Cut Assistant Next 2.0.0.76
+
+Build 76 korrigiert das Überschreiben eigener lokaler Cutlists. Die Release Notes fassen die Änderungen seit dem veröffentlichten Build 73 zusammen. [Release Notes](RELEASE-NOTES-2.0.md) · [Bildratenübernahme](CUTLIST-BILDRATE-BUILD75.md) · [Build-76-Matrix](CAN-BUILD76-FUNKTIONS-TEST-DOKUMENTATIONSMATRIX.md) · [Persönliche und technische Praxisnachweise](CAN-BUILD76-PRAXISNACHWEISE-20261217.md)
+
+## Cut Assistant Next 2.0.0.74 – Cluster G
+
+Die persönliche Abnahme vom 06.12.2026 ist mit 32/32 Prüfpunkten abgeschlossen. otr-can Light ist als eigener Motor und bei geeigneten Audioabbrüchen des regulären otr-can als ausdrücklich wählbare Alternative verfügbar. Im Batch gilt die Auswahl für den nächsten Start. Die persönliche Nachprüfung der Abschlusskorrekturen einschließlich E-AC-3-Empfehlung und Light nach Audioabbruch ist abgeschlossen. [Umsetzungsbericht](../CAN-BUILD74-CLUSTER-G-UMSETZUNGSBERICHT-20261205.md) · [Windows-11-Abnahme](WINDOWS-11-ABNAHME-2.0.md) · [Build-74-Matrix](CAN-BUILD74-FUNKTIONS-TEST-DOKUMENTATIONSMATRIX.md)
+
 ## Build 63 – Batch-CAN
 
 [Praxistests und Bedienung](BUILD63-BATCH-CAN-WPF.md) · [Release Notes](RELEASE-1.0.3-BUILD63.md) · [Technischer Abschluss](BUILD63-ABSCHLUSS-UND-PAKETPRUEFUNG.md) · [Paketierung](BUILD63-PAKETIERUNG.md). Der Build-63-Stand dient der lokalen Windows-11-Prüfung. Die stabile GitHub-Version ist Build 62.

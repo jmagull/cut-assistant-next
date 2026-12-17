@@ -10,10 +10,10 @@ public partial class MainWindow
     private FrameworkElement[] _standardMarkerChildren = [];
     private FrameworkElement[] _standardPendingChildren = [];
     private FrameworkElement[] _standardActionChildren = [];
+    private Button[] _cutEngineButtons = [];
     private readonly Dictionary<Button, CutToolAppearance> _standardToolAppearance = [];
     private InterfaceLayout? _cutToolsLayout;
-    private object? _standardMp4ToolTip;
-    private object? _standardOtrToolTip;
+    private double _standardCutListMinimum;
     private double _standardPendingLabelFontSize;
     private FontWeight _standardPendingLabelFontWeight;
     private TextWrapping _standardPendingLabelWrapping;
@@ -26,13 +26,13 @@ public partial class MainWindow
         _standardMarkerChildren = CutMarkersPanel.Children.Cast<FrameworkElement>().ToArray();
         _standardPendingChildren = PendingStartPanel.Children.Cast<FrameworkElement>().ToArray();
         _standardActionChildren = CutActionsPanel.Children.Cast<FrameworkElement>().ToArray();
+        _cutEngineButtons = StandardCutEnginesPanel.Children.Cast<Button>().ToArray();
+        _standardCutListMinimum = RemoveSegmentsGrid.MinHeight;
         foreach (var button in _standardMarkerChildren.Concat(_standardPendingChildren)
-            .Concat(_standardActionChildren).OfType<Button>())
+            .Concat(_standardActionChildren).OfType<Button>().Concat(_cutEngineButtons))
         {
             _standardToolAppearance.Add(button, CaptureCutTool(button));
         }
-        _standardMp4ToolTip = CutMp4BoxButton.ToolTip;
-        _standardOtrToolTip = CutOtrCanButton.ToolTip;
         _standardPendingLabelFontSize = PendingStartLabel.FontSize;
         _standardPendingLabelFontWeight = PendingStartLabel.FontWeight;
         _standardPendingLabelWrapping = PendingStartLabel.TextWrapping;
@@ -84,20 +84,23 @@ public partial class MainWindow
             MoveCutTool(RemoveCutSegmentButton, PowerCutActionsGrid, 0, 0);
             RemoveCutSegmentButton.MinWidth = 110;
             RemoveCutSegmentButton.HorizontalAlignment = HorizontalAlignment.Right;
-            MoveCutTool(CutMp4BoxButton, PowerCutEnginesGrid, 0, 0);
-            MoveCutTool(CutOtrCanButton, PowerCutEnginesGrid, 0, 2);
-            MoveCutTool(ReopenCutReviewButton, PowerCutEnginesGrid, 1);
-            Grid.SetColumnSpan(ReopenCutReviewButton, 3);
-            ReopenCutReviewButton.Margin = new Thickness(0, 6, 0, 0);
-            CutMp4BoxButton.Content = "MP4Box (schnell)";
-            CutOtrCanButton.Content = "otr-can (framegenau)";
-            CutMp4BoxButton.ToolTip = _standardToolAppearance[CutMp4BoxButton].Content;
-            CutOtrCanButton.ToolTip = _standardToolAppearance[CutOtrCanButton].Content;
+            for (var index = 0; index < _cutEngineButtons.Length; index++)
+            {
+                var button = _cutEngineButtons[index];
+                MoveCutTool(button, PowerCutEnginesGrid, index);
+                button.Margin = new Thickness(0, index == 0 ? 0 : 6, 0, 0);
+                button.ContentTemplate = null;
+                button.FontSize = 12;
+            }
+            MoveCutTool(ReopenCutReviewButton, PowerCutEnginesGrid, 3);
+            ReopenCutReviewButton.Margin = new Thickness(0, 16, 0, 0);
             MoveCutTool(LoadCutlistButton, PowerCutlistsGrid, 0, 0);
             MoveCutTool(LoadServerCutlistButton, PowerCutlistsGrid, 0, 2);
             MoveCutTool(GenerateCutlistButton, PowerCutlistsGrid, 2, 0);
             MoveCutTool(UploadCutlistButton, PowerCutlistsGrid, 2, 2);
-            MoveCutTool(NamingSettingsButton, PowerNamingGrid, 0, 0);
+            MoveCutTool(NamingBatchButtons, PowerNamingGrid);
+            NamingBatchButtons.Width = double.NaN;
+            NamingBatchButtons.Margin = new Thickness(0);
         }
         if (layout == InterfaceLayout.PowerUser2) ApplyPowerUser2Tools();
         UpdateCutToolContentHeight();
@@ -108,12 +111,14 @@ public partial class MainWindow
         foreach (var element in _standardMarkerChildren) MoveCutTool(element, CutMarkersPanel);
         foreach (var element in _standardPendingChildren) MoveCutTool(element, PendingStartPanel);
         foreach (var element in _standardActionChildren) MoveCutTool(element, CutActionsPanel);
+        foreach (var button in _cutEngineButtons) MoveCutTool(button, StandardCutEnginesPanel);
+        NamingBatchButtons.Width = 210;
+        NamingBatchButtons.Margin = new Thickness(12, 0, 0, 6);
         foreach (var (button, appearance) in _standardToolAppearance) RestoreCutTool(button, appearance);
         PendingStartLabel.FontSize = _standardPendingLabelFontSize;
         PendingStartLabel.FontWeight = _standardPendingLabelFontWeight;
         PendingStartLabel.TextWrapping = _standardPendingLabelWrapping;
-        CutMp4BoxButton.ToolTip = _standardMp4ToolTip;
-        CutOtrCanButton.ToolTip = _standardOtrToolTip;
+        RemoveSegmentsGrid.MinHeight = _standardCutListMinimum;
     }
 
     private static CutToolAppearance CaptureCutTool(Button button) => new(button.MinWidth,
@@ -153,6 +158,12 @@ public partial class MainWindow
         }
         // Bound the table to the remaining height so a long cutlist scrolls inside the table.
         // If the fixed tools need more space, the surrounding viewport scrolls instead of clipping.
+        var rowHeight = (RemoveSegmentsGrid.ItemContainerGenerator.ContainerFromIndex(0) as DataGridRow)?.ActualHeight ?? 0;
+        var minimumRowHeight = RemoveSegmentsGrid.FontSize * 2;
+        var headerHeight = double.IsNaN(RemoveSegmentsGrid.ColumnHeaderHeight)
+            ? minimumRowHeight : RemoveSegmentsGrid.ColumnHeaderHeight;
+        RemoveSegmentsGrid.MinHeight = Math.Ceiling(headerHeight + 7 * Math.Max(rowHeight, minimumRowHeight)
+            + RemoveSegmentsGrid.BorderThickness.Top + RemoveSegmentsGrid.BorderThickness.Bottom);
         var markersHeight = PowerCutMarkersGrid.Visibility == Visibility.Visible ? PowerCutMarkersGrid.DesiredSize.Height : 0;
         var minimum = PowerCutHeader.DesiredSize.Height + markersHeight +
             PowerCutActionsGrid.DesiredSize.Height + CutEngineRecommendationText.DesiredSize.Height + RemoveSegmentsGrid.MinHeight + RemoveSegmentsGrid.Margin.Top;

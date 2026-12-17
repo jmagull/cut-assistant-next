@@ -27,9 +27,7 @@ internal sealed record CutlistImportReview(CutPlan Plan, string? FrameRateNotice
         var stream = media?.VideoStreams.FirstOrDefault();
         var mediaFps = stream?.FramesPerSecond;
         var cutlistFps = document.General.FramesPerSecond;
-        var frameRateMismatch = CutlistEndFragmentDetector.IsKnownFrameRate(cutlistFps) &&
-            CutlistEndFragmentDetector.IsKnownFrameRate(mediaFps) &&
-            Math.Abs(cutlistFps.GetValueOrDefault() - mediaFps.GetValueOrDefault()) > 0.001;
+        var frameRateMismatch = CutlistFrameRateConversion.IsMismatch(cutlistFps, mediaFps);
         var frameRateNotice = !CutlistEndFragmentDetector.IsKnownFrameRate(cutlistFps)
             ? "Die Cutlist enthält keine gültige Bildrate. CAN prüft zeitbasierte Bereiche anhand der geladenen Aufnahme."
             : !CutlistEndFragmentDetector.IsKnownFrameRate(mediaFps)

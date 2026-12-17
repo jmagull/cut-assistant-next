@@ -78,6 +78,14 @@
             <Button x:Name="RepairAacButton" Content="AAC-Zeitlücken reparieren (experimentell) und erneut einreihen"
                     Click="RepairAacButton_Click" Padding="10,5" Margin="0,0,8,4" Visibility="Collapsed" />
             <Button x:Name="RetargetButton" Content="Anderes Ziel …" Click="RetargetButton_Click" Padding="10,5" Margin="0,0,8,4" />
+            <Button x:Name="AudioDecisionButton" Content="Audio-Entscheidung öffnen" Click="AudioDecision_Click"
+                    Padding="10,5" Margin="0,0,8,4" Visibility="Collapsed" />
+            <Button x:Name="Mp4BoxFallbackButton" Content="Mit MP4Box erneut einreihen" Click="Mp4BoxFallback_Click"
+                    Padding="10,5" Margin="0,0,8,4" Visibility="Collapsed" />
+            <Button x:Name="RetainTracksButton" Content="Mit geprüften Resttonspuren einreihen" Click="RetainTracks_Click"
+                    Padding="10,5" Margin="0,0,8,4" Visibility="Collapsed" />
+            <Button x:Name="CancelJobButton" Content="Auftrag abbrechen" Click="CancelJob_Click"
+                    Padding="10,5" Margin="0,0,8,4" Visibility="Collapsed" />
             <StackPanel x:Name="ReviewActions" Orientation="Horizontal" Visibility="Collapsed">
                 <Button x:Name="ReviewButton" Click="ReviewButton_Click" Padding="14,8" Margin="0,0,12,4"
                         Background="#1D4ED8" Foreground="White" BorderBrush="#1E40AF" FontWeight="SemiBold"
@@ -90,6 +98,16 @@
                 <Button x:Name="ApproveButton" Content="Als geprüft freigeben" Click="ApproveButton_Click"
                         Padding="10,5" Margin="8,0,8,4" />
             </StackPanel>
+            <Button x:Name="ReviseCutlistButton" Content="Cutlist überarbeiten" Click="ReviseCutlist_Click"
+                    Padding="10,5" Margin="0,0,8,4" Visibility="Collapsed" />
+            <Button x:Name="EndRevisionButton" Content="Überarbeitung beenden" Click="EndRevision_Click"
+                    Padding="10,5" Margin="0,0,8,4" Visibility="Collapsed" />
+            <Button x:Name="ReturnToPreviousButton" Content="Bisherigen Film wieder prüfen" Click="ReturnToPrevious_Click"
+                    Padding="10,5" Margin="0,0,8,4" Visibility="Collapsed" />
+            <Button x:Name="ReviewSingleCorrectionButton" Content="Korrektur prüfen" Click="ReviewSingleCorrection_Click"
+                    Padding="10,5" Margin="0,0,8,4" Visibility="Collapsed" />
+            <Button x:Name="ApproveSingleCorrectionButton" Content="Geprüfte Korrektur übernehmen" Click="ApproveSingleCorrection_Click"
+                    Padding="10,5" Margin="0,0,8,4" Visibility="Collapsed" />
             <Button x:Name="RateCutlistButton" Content="Über Cutlist-Bewertung entscheiden" Click="RateCutlist_Click"
                     Padding="10,5" Margin="0,0,8,4" Visibility="Collapsed" />
             <Button x:Name="UploadCutlistButton" Content="Cutlist auf Server hochladen" Click="UploadCutlist_Click"

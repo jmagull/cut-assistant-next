@@ -8,9 +8,10 @@ namespace CutAssistantNext.App.Settings;
 
 internal enum PlaybackShortcut
 {
-    SecondsBackward = -3, KeyframeBackward = -2, FrameBackward = -1,
+    ShuffleBackward = -4, SecondsBackward = -3, KeyframeBackward = -2, FrameBackward = -1,
     FrameForward = 1, KeyframeForward = 2, SecondsForward = 3,
-    TogglePlayback, FrameLoupe, CancelCut, CutStart, CutEnd, VideoStart, VideoEnd
+    TogglePlayback, FrameLoupe, CancelCut, CutStart, CutEnd, VideoStart, VideoEnd, OpenBatchCan,
+    ShuffleForward, IncreaseJumpSeconds, DecreaseJumpSeconds
 }
 
 internal readonly record struct ShortcutGesture(Key Key, ModifierKeys Modifiers = ModifierKeys.None, Key Prefix = Key.None)
@@ -72,7 +73,12 @@ internal sealed class PlaybackShortcuts
         new(PlaybackShortcut.CutStart, "Schnittbearbeitung", "Schnittanfang setzen", new(Key.A)),
         new(PlaybackShortcut.CutEnd, "Schnittbearbeitung", "Schnittende setzen", new(Key.E)),
         new(PlaybackShortcut.VideoStart, "Schnittbearbeitung", "Videoanfang setzen", new(Key.A, ModifierKeys.Shift)),
-        new(PlaybackShortcut.VideoEnd, "Schnittbearbeitung", "Videoende setzen", new(Key.E, ModifierKeys.Shift))
+        new(PlaybackShortcut.VideoEnd, "Schnittbearbeitung", "Videoende setzen", new(Key.E, ModifierKeys.Shift)),
+        new(PlaybackShortcut.OpenBatchCan, "Werkzeuge", "Batch-CAN öffnen", new(Key.B, ModifierKeys.Shift)),
+        new(PlaybackShortcut.ShuffleBackward, "Navigation", "Schnittshuffle: Zur vorherigen markierten Schnittgrenze springen", new(Key.Left, ModifierKeys.Shift)),
+        new(PlaybackShortcut.ShuffleForward, "Navigation", "Schnittshuffle: Zur nächsten markierten Schnittgrenze springen", new(Key.Right, ModifierKeys.Shift)),
+        new(PlaybackShortcut.IncreaseJumpSeconds, "Navigation", "Sekundensprungweite vergrößern", new(Key.Up)),
+        new(PlaybackShortcut.DecreaseJumpSeconds, "Navigation", "Sekundensprungweite verkleinern", new(Key.Down))
     ];
 
     private readonly Dictionary<PlaybackShortcut, ShortcutGesture> _bindings = Definitions.ToDictionary(d => d.Action, d => d.Standard);

@@ -74,6 +74,10 @@ internal sealed class OtrCanAudioFailureException(
     }
 
     internal OtrCanAudioDiagnostic? Diagnostic { get; } = diagnostic;
+    internal bool CanCopyAudioWithLight { get; } = VideoPreparation.IsMp4(source) &&
+        source.VideoStreams is [{ Index: 0, CodecName: "h264" }] &&
+        source.AudioStreams.Count > 0 && source.AudioStreams.All(track => track.CodecName is "aac" or "ac3" or "eac3" or "mp3");
+
     internal int SourceAudioTrackCount { get; } = source.AudioStreams.Count;
     internal AacEmergencyOffer? Offer { get; } = allowAacEmergency && IsLegacyProcessingFailure(inner.Message)
         ? AacEmergencyOffer.Create(original, source) : null;

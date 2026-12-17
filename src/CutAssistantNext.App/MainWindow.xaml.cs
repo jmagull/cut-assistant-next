@@ -50,6 +50,7 @@ public partial class MainWindow : GeometryWindow
     private CutEngineKind? _lastSuccessfulCutEngine;
     private string? _lastCutAudioNotice;
     private string? _lastSavedCutlistFilePath;
+    private readonly CutlistWorkState _cutlistWork = new();
     private bool _cutlistUploadInProgress;
     private bool _cutlistSearchInProgress;
     private bool _mediaLoadInProgress;
@@ -113,6 +114,11 @@ public partial class MainWindow : GeometryWindow
         CutTimelineTrack.DataContext = _cutPlanViewModel;
         SchnittshuffleControls.DataContext = _cutPlanViewModel;
         Power2EditingDock.DataContext = _cutPlanViewModel;
+        TimelineSlider.ValueChanged += (_, _) => UpdateProjectedCutPosition();
+        _cutPlanViewModel.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(CutPlanViewModel.EstimatedOutputDurationText)) UpdateProjectedCutPosition();
+        };
 
         VideoHost.VideoWindowHandleCreated +=
             VideoHost_VideoWindowHandleCreated;
@@ -199,18 +205,24 @@ public partial class MainWindow : GeometryWindow
 
         e.Cancel = true;
 
-        if (_shutdownStarted)
+        if (_shutdownStarted || _ratingTransitionInProgress)
         {
             return;
         }
 
         StopSecondsJump();
+        if (_cutlistWork.NeedsProtection(_cutPlanViewModel) &&
+            !(MediaReplacementPrompt?.Invoke() ?? MessageBox.Show(this,
+                "CAN schließen und die ungesicherte Schnittarbeit verwerfen? Bitte bei Bedarf zuerst die Cutlist speichern.",
+                "Ungesicherte Schnittarbeit", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) == MessageBoxResult.Yes))
+            return;
         if (!await ConfirmRatingDepartureAsync()) return;
         if (!ConfirmBatchDeparture()) return;
 
         _shutdownStarted = true;
         _isClosed = true;
         _mediaInputCancellation.Cancel();
+        ClearBatchEditorRevision();
         _videoDropTarget?.Dispose();
         CommitGeometry();
 
@@ -249,7 +261,7 @@ public partial class MainWindow : GeometryWindow
 
             Closing -= MainWindow_Closing;
 
-            Close();
+            _ = Dispatcher.BeginInvoke(new Action(Close));
         }
     }
 
@@ -257,6 +269,14 @@ public partial class MainWindow : GeometryWindow
 
     private protected override WindowSettings SupplementGeometry(WindowSettings geometry) =>
         geometry with { Volume = _playbackViewModel.Volume, SeekStepSeconds = _playbackViewModel.JumpSecondsSetting };
+
+    private void UpdateProjectedCutPosition()
+    {
+        var seconds = TimelineSlider.Value;
+        var position = seconds <= 0 ? TimeSpan.Zero :
+            seconds >= TimeSpan.MaxValue.TotalSeconds ? TimeSpan.MaxValue : TimeSpan.FromSeconds(seconds);
+        ProjectedCutPositionText.Text = _cutPlanViewModel.FormatOutputPosition(position);
+    }
 
     private async void TimelineSlider_PreviewMouseLeftButtonDown(
         object sender,
@@ -379,6 +399,13 @@ public partial class MainWindow : GeometryWindow
 
     private async Task ExecutePlaybackShortcutAsync(KeyEventArgs e, PlaybackShortcut action, bool single)
     {
+        if (action == PlaybackShortcut.OpenBatchCan)
+        {
+            e.Handled = true;
+            if (!e.IsRepeat && !_isClosed && IsEnabled) ShowBatchCutWindow();
+            return;
+        }
+
         if (action == PlaybackShortcut.CancelCut && !_mediaLoadInProgress && !_isClosed &&
             IsEnabled && _cutPlanViewModel.PendingStart.HasValue)
         {
@@ -404,10 +431,20 @@ public partial class MainWindow : GeometryWindow
             return;
         }
 
+        if (action is PlaybackShortcut.IncreaseJumpSeconds or PlaybackShortcut.DecreaseJumpSeconds)
+        {
+            if (_isClosed || _mediaLoadInProgress || !IsEnabled || !PlaybackControls.IsEnabled ||
+                !_playbackViewModel.CanSeek) return;
+            e.Handled = true;
+            if (!e.IsRepeat) _playbackViewModel.ChangeJumpPreset(action == PlaybackShortcut.IncreaseJumpSeconds);
+            return;
+        }
+
         if (_playerFrameSearch.IsNavigating) return;
         if (action is PlaybackShortcut.FrameBackward or PlaybackShortcut.FrameForward or
             PlaybackShortcut.KeyframeBackward or PlaybackShortcut.KeyframeForward or
-            PlaybackShortcut.SecondsBackward or PlaybackShortcut.SecondsForward)
+            PlaybackShortcut.SecondsBackward or PlaybackShortcut.SecondsForward or
+            PlaybackShortcut.ShuffleBackward or PlaybackShortcut.ShuffleForward)
         {
             if (!CanNavigate(action)) return;
             e.Handled = true;
@@ -1164,6 +1201,9 @@ public partial class MainWindow : GeometryWindow
     private async void CutOtrCanButton_Click(object sender, RoutedEventArgs e) =>
         await ShowCutOutputAsync(CutEngineKind.OtrCan);
 
+    private async void CutOtrCanLightButton_Click(object sender, RoutedEventArgs e) =>
+        await ShowCutOutputAsync(CutEngineKind.OtrCanLight);
+
     private async Task ShowCutOutputAsync(CutEngineKind engineKind)
     {
         if (_cutOutputOpening || _shutdownStarted) return;
@@ -1194,7 +1234,7 @@ public partial class MainWindow : GeometryWindow
         _cutOutputOpening = true;
         try
         {
-            selection = engineKind == CutEngineKind.OtrCan
+            selection = engineKind != CutEngineKind.Mp4Box
                 ? await Task.Run(() => new OtrCanSettingsStore().Load())
                 : new OtrCanSettings();
         }
@@ -1226,7 +1266,7 @@ public partial class MainWindow : GeometryWindow
                 viewModel)
             {
                 Owner = this,
-                Title = engineKind == CutEngineKind.Mp4Box ? "Schneiden – MP4Box" : "Schneiden – otr-can"
+                Title = "Schneiden – " + engineKind.DisplayName()
             };
 
         dialog.CutRequested +=
@@ -1240,7 +1280,7 @@ public partial class MainWindow : GeometryWindow
 
                 if (needsPreparationConfirmation && MessageBox.Show(dialog,
                     VideoPreparation.ConfirmationText(engineKind, analysis),
-                    engineKind == CutEngineKind.OtrCan ? "Experimentelle otr-can-Verarbeitung" : "Experimentelle Video-Vorbereitung",
+                    engineKind != CutEngineKind.Mp4Box ? engineKind.DisplayName() + " – Video-Vorbereitung" : "Experimentelle Video-Vorbereitung",
                     MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) != MessageBoxResult.Yes)
                     return;
 
@@ -1262,6 +1302,13 @@ public partial class MainWindow : GeometryWindow
                     }
 
                     var overwriteConfirmed = false;
+                    var revision = _batchEditorJob;
+                    if (revision is not null && (outputTarget.Exists ||
+                        string.Equals(outputTarget.FilePath, revision.Request.OutputFilePath, StringComparison.OrdinalIgnoreCase)))
+                        throw new IOException("Bitte für die Überarbeitung einen freien Ausgabenamen wählen. Der bisherige Film bleibt erhalten.");
+                    if (revision?.EditorSnapshot is { } snapshot)
+                        await Task.Run(() => snapshot.Source.Verify(originalFilePath), _mediaInputCancellation.Token);
+                    if (!dialog.IsVisible || _shutdownStarted) return;
                     if (outputTarget.Exists)
                     {
                         overwriteConfirmed = MessageBox.Show(
@@ -1411,9 +1458,10 @@ public partial class MainWindow : GeometryWindow
                             await Task.Run(() =>
                             {
                                 var bytes = new FileInfo(sourceForCut).Length;
-                                var estimate = engineKind == CutEngineKind.OtrCan
+                                var estimate = engineKind != CutEngineKind.Mp4Box
                                     ? CutStorageEstimate.OtrCan(bytes, TimeSpan.FromTicks(cutRequest.KeepSegments.Sum(s => s.Duration.Ticks)),
-                                        analysis.AudioStreams.Sum(s => (long)(s.SampleRate ?? 48000) * (s.Channels ?? 2) * 8), analysis.Duration)
+                                        engineKind == CutEngineKind.OtrCanLight ? 0 :
+                                            analysis.AudioStreams.Sum(s => (long)(s.SampleRate ?? 48000) * (s.Channels ?? 2) * 8), analysis.Duration)
                                     : CutStorageEstimate.Mp4Box(bytes);
                                 CutStoragePreflight.EnsureSufficient(sourceForCut, preparationWorkspace.DirectoryPath,
                                     outputTarget.FilePath, estimate with { WorkingBytes = checked(estimate.WorkingBytes + bytes * 2),
@@ -1457,8 +1505,12 @@ public partial class MainWindow : GeometryWindow
                         _repeatableCutReview = completionViewModel;
                         ReopenCutReviewButton.Visibility = Visibility.Visible;
                         _lastSuccessfulCutMediaPath = originalFilePath;
-                        _lastSuccessfulCutEngine = cutEngine is OtrCanMp4BoxFallbackCutService { UsedMp4Box: true }
-                            ? CutEngineKind.Mp4Box : engineKind;
+                        _lastSuccessfulCutEngine = cutEngine switch
+                        {
+                            OtrCanMp4BoxFallbackCutService { UsedMp4Box: true } => CutEngineKind.Mp4Box,
+                            OtrCanMp4BoxFallbackCutService { UsedOtrCanLight: true } => CutEngineKind.OtrCanLight,
+                            _ => engineKind,
+                        };
                         _lastCutAudioNotice = cutResult.Notice?.StartsWith("Notfallausgabe:", StringComparison.Ordinal) == true ||
                             cutResult.Notice?.StartsWith("MP4Box-Fallback:", StringComparison.Ordinal) == true ||
                             cutResult.Notice?.StartsWith("Experimentelle AAC-Zeitlückenreparatur:", StringComparison.Ordinal) == true
@@ -1499,6 +1551,16 @@ public partial class MainWindow : GeometryWindow
                         if (preparationWorkspace is not null) await Task.Run(preparationWorkspace.Dispose);
                         progress.Flush();
 
+                    }
+
+                    if (revision is not null && ReferenceEquals(revision, _batchEditorJob))
+                    {
+                        if (cutSucceeded && completionViewModel is not null)
+                            await RecordSingleBatchCorrectionAsync(revision, cutRequest, cutPlan, completionViewModel.Result,
+                                analysis, _lastSuccessfulCutEngine ?? engineKind, progressViewModel.ProtocolText);
+                        else
+                            _batchCutWindow?.RecordSingleAttempt(revision.Id,
+                                $"Korrektur im Einzelschnitt ohne neue Ausgabe: {outputTarget.FilePath}\n{progressViewModel.ProtocolText}");
                     }
 
                     if (cutSucceeded && completionViewModel is not null)
@@ -1639,14 +1701,16 @@ public partial class MainWindow : GeometryWindow
         }
     }
 
-    private async Task LoadCutlistDocument(CutlistDocument document, TimeSpan mediaDuration, string? uploadCandidatePath, CutlistRatingSource? serverSource = null)
+    private async Task LoadCutlistDocument(CutlistDocument document, TimeSpan mediaDuration, string? uploadCandidatePath,
+        CutlistRatingSource? serverSource = null, bool confirmedAlternative = false, bool fromServer = false)
     {
+        var importedLocalPath = uploadCandidatePath;
         try
         {
             if (uploadCandidatePath is not null && !LocalCutlistImport.ConfirmAssignment(
                     _viewModel.FilePath, document.General.ApplyToFile, message => MessageBox.Show(
                         this, message, "Cutlist als Vorlage laden", MessageBoxButton.YesNo,
-                        MessageBoxImage.Warning, MessageBoxResult.No) == MessageBoxResult.Yes))
+                        MessageBoxImage.Warning, MessageBoxResult.No) == MessageBoxResult.Yes, confirmedAlternative))
                 return;
 
             var fileSizeMismatch =
@@ -1686,13 +1750,44 @@ public partial class MainWindow : GeometryWindow
             var context = media is null ? null : new CutlistMediaContext(_viewModel.FilePath, media, _cutlistMediaGeneration);
             VideoFrameWindow? tail = null;
             var videoEnd = CutlistImportReview.GetVideoEnd(media, mediaDuration);
-            if (context is not null && CutlistImportReview.NeedsTailProbe(document.Cuts, videoEnd))
+            var sourceFps = document.General.FramesPerSecond;
+            var targetFps = media?.VideoStreams.FirstOrDefault()?.FramesPerSecond;
+            var recordingMatch = CutlistRecordingIdentity.Compare(_viewModel.FilePath, document.General.ApplyToFile);
+            var frameRateConverted = CutlistFrameRateConversion.IsMismatch(sourceFps, targetFps);
+            var preparedDocument = document;
+            if (frameRateConverted)
+            {
+                if (context is null || media is null || !CutlistFrameRateConversion.CanConvert(document, media, recordingMatch))
+                    throw new InvalidDataException($"Die Bildrate der Cutlist ({sourceFps:0.###} fps) weicht vom Film ({targetFps:0.###} fps) ab. " +
+                        "Eine Umrechnung ist nur für eindeutig zugeordnete alternative Aufnahmen mit 25 und 50 fps möglich.");
+
+                using var timeout = CancellationTokenSource.CreateLinkedTokenSource(_mediaInputCancellation.Token);
+                timeout.CancelAfter(TimeSpan.FromSeconds(30));
+                try
+                {
+                    preparedDocument = await CutlistFrameRateConversion.ConvertAsync(document, context.FilePath, media,
+                        videoEnd, CreateCutlistFrameRunner(), timeout.Token);
+                }
+                catch (OperationCanceledException) when (!IsCurrentCutlistContext(context)) { return; }
+                catch (OperationCanceledException error)
+                {
+                    throw new TimeoutException("Die Prüfung der Bildgrenzen hat zu lange gedauert. Die Cutlist wurde nicht geladen.", error);
+                }
+                if (!IsCurrentCutlistContext(context)) return;
+                if (MessageBox.Show(this,
+                        $"Die Cutlist wurde für eine Aufnahme mit {sourceFps:0.###} fps erstellt. Die geladene Aufnahme besitzt {targetFps:0.###} fps.\n\n" +
+                        "Die Schnittgrenzen können auf das Bildraster der geladenen Aufnahme umgerechnet werden. " +
+                        "Bitte kontrolliere anschließend sämtliche Schnittübergänge.\n\nCutlist umrechnen und laden?",
+                        "Cutlist umrechnen", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes)
+                    return;
+                uploadCandidatePath = null;
+            }
+            if (context is not null && (CutlistImportReview.NeedsTailProbe(preparedDocument.Cuts, videoEnd) ||
+                    frameRateConverted && preparedDocument.Cuts[^1].End > videoEnd))
                 tail = await ReadCutlistTailAsync(context.FilePath, media, videoEnd);
             if (context is not null && !IsCurrentCutlistContext(context)) return;
 
-            var review = CutlistImportReview.Analyze(document, mediaDuration, media, tail);
-            if (review.FrameRateMismatch)
-                throw new InvalidDataException(review.FrameRateNotice + " Bitte überprüfe, ob die Cutlist zur Aufnahme passt.");
+            var review = CutlistImportReview.Analyze(preparedDocument, mediaDuration, media, tail);
             var cutPlan = review.Plan;
             if (review.Fragment is { } fragment)
             {
@@ -1705,13 +1800,27 @@ public partial class MainWindow : GeometryWindow
                 if (question.ShowDialog() != true) return;
                 if (question.RemoveFragment)
                 {
-                    cutPlan = CutlistEndFragmentCorrector.BuildCutPlan(document, review.Plan.MediaDuration, fragment);
+                    cutPlan = CutlistEndFragmentCorrector.BuildCutPlan(preparedDocument, review.Plan.MediaDuration, fragment);
                     uploadCandidatePath = null;
                 }
             }
 
+            var defaultAuthor = new CutlistSettingsStore().Load()?.DefaultAuthor ?? string.Empty;
+            var (own, foreignOrigin, protectLocalSource) = importedLocalPath is not null
+                ? await Task.Run(() =>
+                {
+                    var history = (Own: _cutlistUploadHistory.IsOwn(document),
+                        ForeignOrigin: _cutlistUploadHistory.ReadForeignOrigin(document));
+                    var canOverwrite = LocalCutlistImport.CanOverwriteSource(importedLocalPath, recordingMatch,
+                        fromServer || frameRateConverted || fileSizeMismatch is not null, history, document.Info.Author,
+                        defaultAuthor, new VideoFolderSettingsStore().Load().OwnCutlistsDirectory);
+                    return (history.Own, history.ForeignOrigin, !canOverwrite);
+                })
+                : (false, (string?)null, false);
+            if (context is not null && !IsCurrentCutlistContext(context)) return;
             if (!ConfirmCutlistReplacement()) return;
-            if (!await ConfirmRatingDepartureAsync(serverSource) || _isClosed || _shutdownStarted) return;
+            if (!await ConfirmRatingDepartureAsync(serverSource) || _isClosed || _shutdownStarted ||
+                context is not null && !IsCurrentCutlistContext(context)) return;
             var namingState = _cutNamingState;
 
             var suggestedMovieName =
@@ -1736,8 +1845,10 @@ public partial class MainWindow : GeometryWindow
             }
 
             _cutPlanViewModel.LoadCutPlan(cutPlan);
-            _cutlistRatings.Use(serverSource, _viewModel.FilePath,
-                new CutlistSettingsStore().Load()?.DefaultAuthor ?? string.Empty, document.Info.Author);
+            _batchEditorUsesOriginalCutlist = false;
+            _cutlistWork.Import(review.Plan, fromServer, own && !frameRateConverted, foreignOrigin, importedLocalPath,
+                protectLocalSource, document);
+            _cutlistRatings.Use(serverSource, _viewModel.FilePath, defaultAuthor, document.Info.Author);
             _cutNamingState = namingState;
             _lastSavedCutlistFilePath = uploadCandidatePath;
 
@@ -1751,6 +1862,7 @@ public partial class MainWindow : GeometryWindow
 
             MessageBox.Show(
                 this,
+                frameRateConverted ? "Die Cutlist wurde auf das Bildraster der Zielaufnahme umgerechnet und geladen." :
                 review.FrameRateNotice is { } notice ? $"Die Cutlist wurde erfolgreich geladen.\n\n{notice}" : "Die Cutlist wurde erfolgreich geladen.",
                 "Cutlist laden",
                 MessageBoxButton.OK,
@@ -1834,12 +1946,12 @@ public partial class MainWindow : GeometryWindow
             _loadedCutlistAuthor);
         if (!string.IsNullOrWhiteSpace(_lastCutAudioNotice))
             cutlistViewModel.ApplyQuickText(_lastCutAudioNotice);
-        cutlistViewModel.UseOtrCan =
+        cutlistViewModel.SelectedCutEngine =
             (batchEngine ?? CutlistIntendedApplicationResolver.PreferredEngine(
                 _viewModel.FilePath,
                 _loadedIntendedCutApplicationName,
                 _lastSuccessfulCutMediaPath,
-                _lastSuccessfulCutEngine)) == CutEngineKind.OtrCan;
+                _lastSuccessfulCutEngine));
 
         var dialog =
             new CutlistGenerationDialog(
@@ -1851,12 +1963,28 @@ public partial class MainWindow : GeometryWindow
 
         var saveInProgress = false;
         string? savedPath = null;
+        var captureDraft = () => new
+        {
+            cutlistViewModel.SuggestedMovieName, cutlistViewModel.Author, cutlistViewModel.UserComment,
+            cutlistViewModel.SelectedRating, cutlistViewModel.EpgError, cutlistViewModel.ActualContent,
+            cutlistViewModel.MissingBeginning, cutlistViewModel.MissingEnding, cutlistViewModel.MissingVideo,
+            cutlistViewModel.MissingAudio, cutlistViewModel.OtherError, cutlistViewModel.OtherErrorDescription,
+            cutlistViewModel.SelectedCutEngine
+        };
+        var initialDraft = captureDraft();
         dialog.Closing += (_, e) =>
         {
             // Keep the original and upload association stable until this save has finished.
             if (saveInProgress)
             {
                 e.Cancel = true;
+            }
+            else if (savedPath is null && !initialDraft.Equals(captureDraft()))
+            {
+                e.Cancel = MessageBox.Show(dialog,
+                    "Die Änderungen an den Cutlist-Angaben verwerfen?",
+                    "Ungespeicherte Cutlist-Angaben", MessageBoxButton.YesNo, MessageBoxImage.Warning,
+                    MessageBoxResult.No) != MessageBoxResult.Yes;
             }
         };
 
@@ -1887,9 +2015,9 @@ public partial class MainWindow : GeometryWindow
                         "Die Anwendungsversion konnte nicht ermittelt werden.");
 
                 var intendedCutApplication =
-                    cutlistViewModel.UseOtrCan
+                    cutlistViewModel.SelectedCutEngine != CutEngineKind.Mp4Box
                         ? await CutlistIntendedApplicationResolver.ForOtrCanAsync(
-                            new OtrCanSettingsStore().Load())
+                            new OtrCanSettingsStore().Load(), kind: cutlistViewModel.SelectedCutEngine)
                         : CutApplicationSettingsMapper.ToCutApplicationInfo(
                             cutApplicationSettings);
 
@@ -1921,6 +2049,12 @@ public partial class MainWindow : GeometryWindow
                 }
 
                 var overwriteConfirmed = false;
+                if (string.Equals(target.FilePath, _cutlistWork.ProtectedLocalPath, StringComparison.OrdinalIgnoreCase))
+                {
+                    MessageBox.Show(dialog, "Bitte unter einem anderen Namen speichern. Die geladene Vorlage bleibt erhalten.",
+                        "Cutlist speichern", MessageBoxButton.OK, MessageBoxImage.Information);
+                    return;
+                }
                 if (target.Exists)
                 {
                     overwriteConfirmed = MessageBox.Show(
@@ -1937,14 +2071,18 @@ public partial class MainWindow : GeometryWindow
                     }
                 }
 
+                var ownStand = _cutlistWork.CanClaimOwn(cutPlan);
+                var foreignOrigin = _cutlistWork.ForeignOrigin;
                 await Task.Run(() =>
                 {
                     CutlistFileWriter.WriteSafely(target.FilePath, document, overwriteExisting: overwriteConfirmed);
-                    _cutlistUploadHistory.RememberOwn(document);
+                    var originRecorded = foreignOrigin is null || _cutlistUploadHistory.RememberForeignOrigin(document, foreignOrigin);
+                    if (ownStand && originRecorded) _cutlistUploadHistory.RememberOwn(document);
                 });
 
                 savedPath = target.FilePath;
                 _lastSavedCutlistFilePath = target.FilePath;
+                _cutlistWork.Saved(cutPlan, document);
                 _loadedIntendedCutApplicationName = document.General.IntendedCutApplicationName;
                 _cutNamingState = namingState;
 
@@ -2098,12 +2236,26 @@ public partial class MainWindow : GeometryWindow
         var cutlistFileName =
             Path.GetFileName(
                 _lastSavedCutlistFilePath);
+        var fingerprint = CutlistUploadHistory.PublishedStand(document,
+            CutlistUploadHistory.ServerScope(serverSettings.PersonalServerUrl));
+        if (_cutlistUploadHistory.WasUploaded(fingerprint) ||
+            _cutlistUploadHistory.WasUploaded(CutlistUploadHistory.Fingerprint(document)))
+        {
+            MessageBox.Show(this, "Diese Schnittfassung ist bereits als hochgeladen erfasst.",
+                "Cutlist hochladen", MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+
+        var differsFromEditor = !CutlistRangeSnapshot.MatchesEditor(document, _cutPlanViewModel);
+        var standNotice = differsFromEditor
+            ? "Der aktuelle Editorstand weicht von der gespeicherten Cutlist ab. Bei Ja wird ausschließlich der abweichende gespeicherte Stand aus der unten genannten Datei übertragen. Wähle Nein, um zuerst den aktuellen Stand zu speichern.\n\n"
+            : "";
 
         var confirmation =
             MessageBox.Show(
                 this,
-                $"Die gespeicherte Cutlist{Environment.NewLine}" +
-                $"{cutlistFileName}{Environment.NewLine}{Environment.NewLine}" +
+                standNotice + $"Die gespeicherte Cutlist{Environment.NewLine}" +
+                $"{_lastSavedCutlistFilePath}{Environment.NewLine}{Environment.NewLine}" +
                 $"für{Environment.NewLine}" +
                 $"{originalFileName}{Environment.NewLine}{Environment.NewLine}" +
                 "wird auf den persönlichen Cutlist-Server hochgeladen." +
@@ -2111,7 +2263,8 @@ public partial class MainWindow : GeometryWindow
                 "Möchten Sie fortfahren?",
                 "Cutlist hochladen",
                 MessageBoxButton.YesNo,
-                MessageBoxImage.Question);
+                differsFromEditor ? MessageBoxImage.Warning : MessageBoxImage.Question,
+                MessageBoxResult.No);
 
         if (confirmation !=
             MessageBoxResult.Yes)
@@ -2130,6 +2283,9 @@ public partial class MainWindow : GeometryWindow
 
         try
         {
+            using var gate = _cutlistUploadHistory.AcquireUploadLock(fingerprint);
+            if (_cutlistUploadHistory.WasUploaded(fingerprint))
+                throw new InvalidOperationException("Diese Schnittfassung ist bereits als hochgeladen erfasst.");
             var cutlistBytes =
                 CutlistServerUploadPayloadFactory.CreateBytes(
                     document);
@@ -2139,7 +2295,7 @@ public partial class MainWindow : GeometryWindow
                     serverSettings.PersonalServerUrl,
                     cutlistFileName,
                     cutlistBytes);
-            _cutlistUploadHistory.RememberUploaded(CutlistUploadHistory.Fingerprint(document));
+            _cutlistUploadHistory.RememberUploaded(fingerprint);
 
             var serverMessage =
                 string.IsNullOrWhiteSpace(
@@ -2235,11 +2391,13 @@ public partial class MainWindow : GeometryWindow
         await LoadMediaFileCoreAsync(dialog.FileName);
     }
 
-    private async Task LoadMediaFileCoreAsync(string mediaPath)
+    private async Task<bool> LoadMediaFileCoreAsync(string mediaPath, MediaAnalysisResult? probed = null,
+        CutEditingMode? revisionMode = null)
     {
-        if (!await ConfirmRatingDepartureAsync() || _isClosed || _shutdownStarted) return;
+        if (!await ConfirmRatingDepartureAsync() || _isClosed || _shutdownStarted) return false;
         var editingSettings = await Task.Run(() => new AppearanceSettingsStore().Load(), _mediaInputCancellation.Token);
-        if (_isClosed || _mediaInputCancellation.IsCancellationRequested) return;
+        if (_isClosed || _mediaInputCancellation.IsCancellationRequested) return false;
+        if (revisionMode is null) EndBatchRevision();
         _cutlistRatings.Clear();
         ++_cutlistMediaGeneration;
         ClearRepeatableCutReview();
@@ -2248,6 +2406,7 @@ public partial class MainWindow : GeometryWindow
         _playerFrameSearch.SetMedia(null);
         _keyframeNavigation.Reset();
         _cutPlanViewModel.Reset();
+        _cutlistWork.Reset();
 
         _cutNamingState = null;
         _loadedCutlistAuthor = null;
@@ -2257,29 +2416,32 @@ public partial class MainWindow : GeometryWindow
         _lastCutAudioNotice = null;
         _lastSavedCutlistFilePath = null;
 
-        await _viewModel.AnalyzeAsync(mediaPath, _mediaInputCancellation.Token);
-        if (_isClosed || _mediaInputCancellation.IsCancellationRequested) return;
+        if (probed is null) await _viewModel.AnalyzeAsync(mediaPath, _mediaInputCancellation.Token);
+        else await _viewModel.ApplyProbedMediaAsync(mediaPath, probed, _mediaInputCancellation.Token);
+        if (_isClosed || _mediaInputCancellation.IsCancellationRequested) return false;
 
         if (_viewModel.MediaDuration.HasValue &&
             _viewModel.MediaDuration.Value > TimeSpan.Zero)
         {
             _cutPlanViewModel.Initialize(
-                _viewModel.MediaDuration.Value, editingSettings.CutEditing);
+                _viewModel.MediaDuration.Value, revisionMode ?? editingSettings.CutEditing);
+            _cutlistWork.Start(_cutPlanViewModel.CreateCutPlanSnapshot());
         }
 
         try
         {
             await EnsureMediaPlayerInitializedAsync();
 
-            if (_isClosed) return;
+            if (_isClosed) return false;
             await _mediaPlayerService.LoadAsync(
                 mediaPath, _mediaInputCancellation.Token);
 
             ConfigurePlayerFrameSearch(mediaPath);
             _ = LoadKeyframesAsync(mediaPath);
 
-            await SearchCutlistsForCurrentMediaAsync(
-                skipIfNotConfigured: true);
+            if (revisionMode is null)
+                await SearchCutlistsForCurrentMediaAsync(skipIfNotConfigured: true);
+            return _viewModel.AnalysisResult is not null;
         }
         catch (Exception exception)
         {
@@ -2294,5 +2456,6 @@ public partial class MainWindow : GeometryWindow
                     MessageBoxImage.Error);
             }
         }
+        return false;
     }
 }

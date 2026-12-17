@@ -67,7 +67,7 @@ public sealed class Eac3FallbackTests : IDisposable
             Assert.Equal("Mit MP4Box schneiden", retry.Content);
             Assert.True(retry.IsEnabled);
             Assert.False(retry.IsDefault);
-            var buttons = ((StackPanel)retry.Parent).Children.OfType<Button>().ToArray();
+            var buttons = Assert.IsType<WrapPanel>(retry.Parent).Children.OfType<Button>().ToArray();
             Assert.Equal(2, buttons.Count(button => button.Visibility == Visibility.Visible));
             var cancel = buttons[0];
             Assert.True(cancel.IsCancel);

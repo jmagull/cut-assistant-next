@@ -7,6 +7,29 @@ namespace CutAssistantNext.App.Tests;
 public sealed class PlaybackShortcutsTests
 {
     [Fact]
+    public void BatchShortcutDefaultsToShiftBAndPreservesAnExistingBinding()
+    {
+        var shortcuts = new PlaybackShortcuts();
+        var batchGesture = new ShortcutGesture(Key.B, ModifierKeys.Shift);
+        Assert.Equal(batchGesture, shortcuts[PlaybackShortcut.OpenBatchCan]);
+        Assert.Equal(PlaybackShortcut.OpenBatchCan, shortcuts.Match(Key.B, ModifierKeys.Shift));
+        var directory = Directory.CreateTempSubdirectory("can-shortcuts-");
+        var file = Path.Combine(directory.FullName, "shortcuts.json");
+        try
+        {
+            Assert.Null(shortcuts.Assign(PlaybackShortcut.OpenBatchCan, new(Key.None)));
+            Assert.Null(shortcuts.Assign(PlaybackShortcut.FrameForward, batchGesture));
+            shortcuts.Save(file);
+            Assert.Equal(PlaybackShortcut.FrameForward, PlaybackShortcuts.Load(file).Match(Key.B, ModifierKeys.Shift));
+        }
+        finally
+        {
+            File.Delete(file);
+            directory.Delete();
+        }
+    }
+
+    [Fact]
     public void DefaultChordTakesPrecedenceOverSingleFrame()
     {
         var shortcuts = new PlaybackShortcuts();

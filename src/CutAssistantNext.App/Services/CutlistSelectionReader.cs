@@ -15,6 +15,10 @@ internal static class CutlistSelectionReader
         if (!row.CanLoad) throw new InvalidOperationException("Diese Cutlist kann nicht übernommen werden.");
         if (row.Local is { } local)
         {
+            if (row.IsAlternative &&
+                CutlistRecordingIdentity.Compare(currentFilePath, row.Document?.General.ApplyToFile) != row.RecordingMatch)
+                throw new InvalidDataException("Die lokale Cutlist lässt sich der geladenen Aufnahme nicht eindeutig zuordnen.");
+
             foreach (var path in local.Paths)
             {
                 cancellationToken.ThrowIfCancellationRequested();
@@ -34,7 +38,7 @@ internal static class CutlistSelectionReader
         }
         if (row.Server is null || row.ServerUrl is null) throw new InvalidOperationException("Die Herkunft der Cutlist fehlt.");
         var offered = CutlistRecordingIdentity.CutlistSourceName(row.CutlistFileName);
-        var expected = row.IsAlternativeQuality ? CutlistRecordingMatch.AlternativeQuality : CutlistRecordingMatch.Exact;
+        var expected = row.RecordingMatch;
         if (CutlistRecordingIdentity.Compare(currentFilePath, offered) != expected)
             throw new InvalidDataException("Der Server-Treffer lässt sich der geladenen Aufnahme nicht eindeutig zuordnen.");
 

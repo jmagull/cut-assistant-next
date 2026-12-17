@@ -10,20 +10,24 @@ internal sealed class OtrCanMp4BoxFallbackCutService : ICutEngine
     private readonly Func<OtrCanAudioFailureException, CancellationToken, Task<bool>>? confirm;
     private readonly Func<AudioRecoveryOffer, CancellationToken, Task<AudioRecoveryChoice>>? choose;
     private readonly IAacGapRepair? repair;
+    private readonly Func<OtrCanAudioFailureException, CancellationToken, Task<ICutEngine?>>? lightAlternative;
     private readonly IAudioTrackRecovery? trackRecovery;
     private readonly Func<CancellationToken, Task<(bool Available, string? Reason)>>? availability;
     internal bool UsedAacRepair { get; private set; }
     internal OtrCanMp4BoxFallbackCutService(ICutEngine normal, Func<IProgress<CutProgressUpdate>?, CancellationToken, Task<ICutEngine>> alternative, Func<OtrCanAudioFailureException, CancellationToken, Task<bool>> confirm)
     { this.normal = normal; this.alternative = alternative; this.confirm = confirm; }
     internal OtrCanMp4BoxFallbackCutService(ICutEngine normal, Func<IProgress<CutProgressUpdate>?, CancellationToken, Task<ICutEngine>> alternative, Func<AudioRecoveryOffer, CancellationToken, Task<AudioRecoveryChoice>> choose, IAacGapRepair repair, Func<CancellationToken, Task<(bool Available, string? Reason)>> availability,
-        IAudioTrackRecovery? trackRecovery = null)
+        IAudioTrackRecovery? trackRecovery = null,
+        Func<OtrCanAudioFailureException, CancellationToken, Task<ICutEngine?>>? lightAlternative = null)
     {
         this.normal = normal; this.alternative = alternative; this.choose = choose;
         this.repair = repair; this.availability = availability; this.trackRecovery = trackRecovery;
+        this.lightAlternative = lightAlternative;
     }
     internal const string Notice = "MP4Box-Fallback: Nach dem otr-can-Tonfehler ausdrücklich gewählte alternative Schnittmethode. " +
         "Dies ist keine nachgewiesene Audioreparatur. Bitte Bild, Ton, Tonsynchronität und alle Schnittübergänge persönlich kontrollieren.";
     internal bool UsedMp4Box { get; private set; }
+    internal bool UsedOtrCanLight { get; private set; }
 
     public async Task RunAsync(CutRequest request, IProgress<CutProgressUpdate>? progress = null,
         CancellationToken cancellationToken = default) =>
@@ -32,7 +36,7 @@ internal sealed class OtrCanMp4BoxFallbackCutService : ICutEngine
     public async Task<CutResult> RunWithResultAsync(CutRequest request, IProgress<CutProgressUpdate>? progress = null,
         CancellationToken cancellationToken = default)
     {
-        UsedMp4Box = false; UsedAacRepair = false;
+        UsedMp4Box = false; UsedAacRepair = false; UsedOtrCanLight = false;
         try { return await normal.RunWithResultAsync(request, progress, cancellationToken).ConfigureAwait(false); }
         catch (OtrCanAudioFailureException failure)
         {
@@ -49,8 +53,9 @@ internal sealed class OtrCanMp4BoxFallbackCutService : ICutEngine
                 using var tracks = requiresEac3Decision || trackRecovery is null ? null :
                     await trackRecovery.AssessAsync(request, failure, progress, cancellationToken).ConfigureAwait(false);
                 var mp4 = await availability!(cancellationToken).ConfigureAwait(false);
+                var light = lightAlternative is null ? null : await lightAlternative(failure, cancellationToken).ConfigureAwait(false);
                 var offer = new AudioRecoveryOffer(failure, assessment, mp4.Available, mp4.Reason, TrackRecovery: tracks,
-                    CanReencodeEac3: failure.RequiresEac3Reencode && !request.AllowEac3Reencode);
+                    CanReencodeEac3: failure.RequiresEac3Reencode && !request.AllowEac3Reencode, CanUseOtrCanLight: light is not null);
                 var choice = await choose(offer, cancellationToken).ConfigureAwait(false);
                 cancellationToken.ThrowIfCancellationRequested();
                 if (choice == AudioRecoveryChoice.RepairAacGaps)
@@ -67,7 +72,10 @@ internal sealed class OtrCanMp4BoxFallbackCutService : ICutEngine
                     {
                         progress?.Report(new(CutProgressKind.Output, "AAC-Reparatur fehlgeschlagen; keine erfolgreiche Ausgabe: " + error));
                         var unavailable = new AacGapRepairOffer("Der bestätigte Reparaturversuch ist fehlgeschlagen. Kein weiterer Reparaturversuch für diesen Auftrag.");
-                        choice = await choose(offer with { Repair = unavailable, RepairFailure = error.Message }, cancellationToken).ConfigureAwait(false);
+                        choice = await choose(Mp4BoxOrCancel(offer) with
+                        {
+                            Repair = unavailable, RepairFailure = error.Message,
+                        }, cancellationToken).ConfigureAwait(false);
                         cancellationToken.ThrowIfCancellationRequested();
                     }
                 }
@@ -83,7 +91,7 @@ internal sealed class OtrCanMp4BoxFallbackCutService : ICutEngine
                     catch (Exception error) when (error is not OperationCanceledException and not OutOfMemoryException)
                     {
                         progress?.Report(new(CutProgressKind.Output, "Bestätigte E-AC-3-Neukodierung fehlgeschlagen: " + error));
-                        choice = await choose(offer with { CanReencodeEac3 = false, Eac3ReencodeFailure = error.Message }, cancellationToken)
+                        choice = await choose(Mp4BoxOrCancel(offer) with { Eac3ReencodeFailure = error.Message }, cancellationToken)
                             .ConfigureAwait(false);
                         cancellationToken.ThrowIfCancellationRequested();
                     }
@@ -100,25 +108,51 @@ internal sealed class OtrCanMp4BoxFallbackCutService : ICutEngine
                     {
                         progress?.Report(new(CutProgressKind.Output, "Bestätigter Schnitt mit Resttonspuren fehlgeschlagen: " + error));
                         var unavailable = new AudioTrackRecoveryOffer("Der bestätigte Neustart ist fehlgeschlagen. Ein weiterer Versuch ist für diesen Auftrag gesperrt.");
-                        choice = await choose(offer with { TrackRecovery = unavailable, TrackRecoveryFailure = error.Message },
+                        choice = await choose(Mp4BoxOrCancel(offer) with { TrackRecovery = unavailable, TrackRecoveryFailure = error.Message },
                             cancellationToken).ConfigureAwait(false);
                         cancellationToken.ThrowIfCancellationRequested();
                     }
+                }
+                if (choice == AudioRecoveryChoice.OtrCanLight && light is not null)
+                {
+                    progress?.Report(new(CutProgressKind.Output, "Ausdrücklich bestätigter Neustart mit otr-can Light. " + AudioRecoveryOffer.LightNotice));
+                    var lightResult = await light.RunWithResultAsync(request, progress, cancellationToken).ConfigureAwait(false);
+                    UsedOtrCanLight = true;
+                    return lightResult;
                 }
                 if (choice == AudioRecoveryChoice.Cancel) throw new OperationCanceledException("Schnitt durch Benutzerentscheidung abgebrochen; kein weiterer Motor gestartet.", failure, cancellationToken);
                 if (choice != AudioRecoveryChoice.Mp4Box || !mp4.Available) throw new InvalidOperationException("Diese weitere Verarbeitung ist für den Auftrag nicht verfügbar.");
             }
             else if (!await confirm!(failure, cancellationToken).ConfigureAwait(false)) throw;
-            cancellationToken.ThrowIfCancellationRequested();
-            progress?.Report(new(CutProgressKind.Output, "Ausdrücklich bestätigt: vollständiger Neustart mit MP4Box und unveränderten Behaltebereichen."));
-            progress?.Report(new(CutProgressKind.Status, "MP4Box-Verfügbarkeit wird geprüft …"));
-            var engine = await alternative(progress, cancellationToken).ConfigureAwait(false);
-            cancellationToken.ThrowIfCancellationRequested();
-            var result = await engine.RunWithResultAsync(request, progress, cancellationToken).ConfigureAwait(false);
+            var result = await RunMp4BoxAsync(alternative, request, progress, cancellationToken).ConfigureAwait(false);
             UsedMp4Box = true;
-            progress?.Report(new(CutProgressKind.Output, Notice));
-            return new(result.OutputFilePath, result.Timeline, result.TimingKind,
-                Notice + (string.IsNullOrWhiteSpace(result.Notice) ? "" : " " + result.Notice));
+            return result;
         }
+    }
+
+    private static AudioRecoveryOffer Mp4BoxOrCancel(AudioRecoveryOffer offer) => offer with
+    {
+        Repair = offer.Repair.IsAvailable
+            ? new AacGapRepairOffer("Nach dem fehlgeschlagenen Folgeversuch ist keine weitere AAC-Reparatur freigegeben.")
+            : offer.Repair,
+        TrackRecovery = offer.TrackRecovery is { IsAvailable: true }
+            ? new AudioTrackRecoveryOffer("Nach dem fehlgeschlagenen Folgeversuch ist keine weitere Spur-Abwahl freigegeben.")
+            : offer.TrackRecovery,
+        CanReencodeEac3 = false,
+    };
+
+    internal static async Task<CutResult> RunMp4BoxAsync(
+        Func<IProgress<CutProgressUpdate>?, CancellationToken, Task<ICutEngine>> create,
+        CutRequest request, IProgress<CutProgressUpdate>? progress, CancellationToken token)
+    {
+        token.ThrowIfCancellationRequested();
+        progress?.Report(new(CutProgressKind.Output, "Ausdrücklich bestätigt: vollständiger Neustart mit MP4Box und unveränderten Behaltebereichen."));
+        progress?.Report(new(CutProgressKind.Status, "MP4Box-Verfügbarkeit wird geprüft …"));
+        var engine = await create(progress, token).ConfigureAwait(false);
+        token.ThrowIfCancellationRequested();
+        var result = await engine.RunWithResultAsync(request, progress, token).ConfigureAwait(false);
+        progress?.Report(new(CutProgressKind.Output, Notice));
+        return new(result.OutputFilePath, result.Timeline, result.TimingKind,
+            Notice + (string.IsNullOrWhiteSpace(result.Notice) ? "" : " " + result.Notice));
     }
 }

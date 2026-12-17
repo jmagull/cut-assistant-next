@@ -15,6 +15,13 @@ namespace CutAssistantNext.App;
 
 public partial class MainWindow
 {
+    private static FfprobeFrameRunner CreateCutlistFrameRunner()
+    {
+        var settings = new FfmpegSettingsStore().Load() ?? FfmpegSettings.CreateDefault();
+        var ffprobe = new ToolPathResolver().Resolve(BundledToolKind.Ffprobe, settings.FfprobeExecutablePath);
+        return new FfprobeFrameRunner(ffprobe);
+    }
+
     private async Task<VideoFrameWindow?> ReadCutlistTailAsync(string filePath, MediaAnalysisResult? analysis, TimeSpan duration)
     {
         if (analysis?.VideoStreams.FirstOrDefault() is not { } video ||
@@ -26,9 +33,7 @@ public partial class MainWindow
         try
         {
             var start = TimeSpan.FromSeconds(Math.Max(0, duration.TotalSeconds + origin - 3));
-            var settings = new FfmpegSettingsStore().Load() ?? FfmpegSettings.CreateDefault();
-            var ffprobe = new ToolPathResolver().Resolve(BundledToolKind.Ffprobe, settings.FfprobeExecutablePath);
-            return await new FfprobeFrameRunner(ffprobe).RunTailAsync(filePath, video.Index, start, timeout.Token);
+            return await CreateCutlistFrameRunner().RunTailAsync(filePath, video.Index, start, timeout.Token);
         }
         catch (Exception error) when (!_mediaInputCancellation.IsCancellationRequested &&
             error is System.IO.IOException or UnauthorizedAccessException or InvalidOperationException or

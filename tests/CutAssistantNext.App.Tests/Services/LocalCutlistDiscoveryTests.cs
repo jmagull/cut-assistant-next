@@ -178,4 +178,26 @@ public sealed class LocalCutlistDiscoveryTests : IDisposable
         Assert.False(row.CanLoad);
         Assert.Contains("Videoende", row.Details);
     }
+
+    [Theory]
+    [InlineData("Titel_26.11.29_20-15_4plus_150_TVOON_DE.HQ.mp4", "25", true)]
+    [InlineData("Titel_26.11.29_23-05_4plus_150_TVOON_DE.HQ.mp4", "25", false)]
+    [InlineData("Titel_26.11.29_20-15_4plus_150_TVOON_DE.HQ.avi", "25", false)]
+    [InlineData("Titel_26.11.29_20-15_4plus_150_TVOON_DE.HQ.mp4", "50", true)]
+    [InlineData("Titel_26.11.29_20-15_4plus_150_TVOON_DE.HQ.mp4", "30", false)]
+    [InlineData("", "25", false)]
+    public async Task ConfiguredAlternativeRequiresItsOwnProvenanceAndCompatibleFrameRate(string apply, string fps, bool canLoad)
+    {
+        const string stem = "Titel_26.11.29_20-15_4plus_150_TVOON_DE";
+        var movie = Path.Combine(Path.GetDirectoryName(Movie)!, stem + ".HD.mp4");
+        var alternative = Path.Combine(Own, stem + ".HQ.mp4.cutlist");
+        await File.WriteAllBytesAsync(alternative, Bytes(apply: apply, fps: fps));
+
+        var result = await new LocalCutlistDiscoveryService().SearchAsync(Context(movie), Own, includeOtherQualities: true);
+
+        var row = Assert.Single(result.Rows);
+        Assert.Equal(alternative, Assert.Single(row.Local!.Paths));
+        Assert.Equal(canLoad, row.CanLoad);
+        Assert.Equal(canLoad ? "Alternative: HQ" : "Widerspruch", row.Finding);
+    }
 }

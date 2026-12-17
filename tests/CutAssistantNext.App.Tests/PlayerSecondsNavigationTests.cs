@@ -8,6 +8,25 @@ namespace CutAssistantNext.App.Tests;
 public sealed class PlayerSecondsNavigationTests
 {
     [Theory]
+    [InlineData("1", false, "1")]
+    [InlineData("5", false, "1")]
+    [InlineData("10", true, "30")]
+    [InlineData("60", true, "60")]
+    [InlineData("20", true, "30")]
+    [InlineData("20", false, "10")]
+    [InlineData("120", false, "60")]
+    public async Task ChangingPresetUpdatesTheSameSelectionWithoutSeeking(string start, bool increase, string expected)
+    {
+        var service = Player();
+        using var model = new PlaybackViewModel(service) { JumpSecondsText = start };
+        model.ChangeJumpPreset(increase);
+        Assert.Equal(expected, model.JumpSecondsText);
+        Assert.Equal(expected, model.JumpSecondsSetting);
+        Assert.Empty(service.SeekPositions);
+        await model.JumpAsync(1);
+        Assert.Equal(TimeSpan.FromSeconds(100 + int.Parse(expected)), service.Position);
+    }
+    [Theory]
     [InlineData("1", 1)]
     [InlineData("5", 5)]
     [InlineData("10", 10)]

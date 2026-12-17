@@ -204,6 +204,7 @@ public sealed class ResponsiveLayoutTests
                 finally
                 {
                     File.Delete(path);
+                    window.MediaReplacementPrompt = () => true;
                     window.Close();
                     var timeout = DateTime.UtcNow.AddSeconds(10);
                     while (!closed && DateTime.UtcNow < timeout)

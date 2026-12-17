@@ -15,6 +15,21 @@ public sealed class CutlistIntendedApplicationResolverTests
     }
 
     [Fact]
+    public async Task LightKeepsItsOwnIdentityInCutlistAndCorrectionDraft()
+    {
+        var info = await CutlistIntendedApplicationResolver.ForOtrCanAsync(
+            new OtrCanSettings(), new FakeProbe(new ToolProbeResult(0, "otr_can 0.1.7", "")),
+            kind: CutEngineKind.OtrCanLight);
+        Assert.Equal("otr-can Light", info.Name);
+        Assert.Equal("--copy-audio-packets", info.Options);
+        Assert.Equal(CutEngineKind.OtrCanLight,
+            CutlistIntendedApplicationResolver.PreferredEngine(@"C:\Films\A.mp4", info.Name, null, null));
+        Assert.Equal(CutEngineKind.OtrCanLight,
+            CutlistIntendedApplicationResolver.PreferredEngine(@"C:\Films\A.mp4", "MP4Box",
+                @"C:\Films\A.mp4", CutEngineKind.OtrCanLight));
+    }
+
+    [Fact]
     public void SuccessfulCutOfCurrentMediaTakesPrecedenceOverLoadedCutlist()
     {
         Assert.Equal(CutEngineKind.OtrCan,

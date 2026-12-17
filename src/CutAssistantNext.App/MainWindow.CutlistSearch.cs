@@ -15,9 +15,7 @@ public partial class MainWindow
     private bool IsCurrentCutlistContext(CutlistMediaContext context) => !_isClosed && !_shutdownStarted &&
         context.IsCurrent(_viewModel.FilePath, _viewModel.AnalysisResult, _cutlistMediaGeneration);
 
-    private bool ConfirmCutlistReplacement() => !MediaOpenRequest.NeedsReplacementConfirmation(
-        _cutPlanViewModel.RemoveSegments.Count, _cutPlanViewModel.PendingStart.HasValue,
-        _cutNamingState is not null || _loadedCutlistAuthor is not null || _loadedIntendedCutApplicationName is not null) ||
+    private bool ConfirmCutlistReplacement() => !_cutlistWork.NeedsProtection(_cutPlanViewModel) ||
         (CutlistReplacementPrompt?.Invoke() ?? MessageBox.Show(this,
             "Die aktuelle Schnittarbeit durch die ausgewählte Cutlist ersetzen? Bitte bei Bedarf vorher speichern.",
             "Schnittarbeit ersetzen", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) == MessageBoxResult.Yes);
@@ -43,6 +41,9 @@ public partial class MainWindow
         Task? search = null;
         try
         {
+            var settings = await Task.Run(() => new CutlistServerSettingsStore().Load(), cancellation.Token)
+                ?? CutlistServerSettings.CreateDefault();
+            var includeOtherQualities = settings.IncludeOtherQualities;
             search = model.SearchAsync(SearchServerAsync, SearchLocalAsync, cancellation.Token);
             if (!await model.Ready || !IsCurrentCutlistContext(context))
             {
@@ -59,17 +60,40 @@ public partial class MainWindow
             await search;
             if (!accepted || dialog.SelectedResult is not { } selected || !IsCurrentCutlistContext(context)) return;
 
-            if (selected.IsAlternativeQuality &&
-                MessageBox.Show(this, "Die Cutlist stammt aus einer anderen Aufnahmequalität. " +
-                    "Eine abweichende Dateigröße ist dabei erwartbar. Bitte kontrolliere Bildrate und Schnittgrenzen.\n\nCutlist laden?",
-                    "Alternative Cutlist", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes)
-                return;
+            if (selected.IsAlternative)
+            {
+                var warning = selected.IsAlternativeQuality
+                    ? "Die Cutlist stammt aus einer anderen Aufnahmequalität. " +
+                      "Eine abweichende Dateigröße ist dabei erwartbar. Bitte kontrolliere Bildrate und Schnittgrenzen.\n\nCutlist laden?"
+                    : "Die Cutlist stammt aus einem anderen Containerformat. " +
+                      "Bitte kontrolliere Zeitbasis und Schnittgrenzen.\n\nCutlist laden?";
+                if (MessageBox.Show(this, warning, "Alternative Cutlist", MessageBoxButton.YesNo,
+                        MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes)
+                    return;
+            }
 
             // The selected document is re-read or downloaded without touching any local cutlist for writing.
             var imported = await CutlistSelectionReader.ReadAsync(selected, context.FilePath, client.DownloadBytesAsync,
                 _mediaInputCancellation.Token);
             if (IsCurrentCutlistContext(context))
-                await LoadCutlistDocument(imported.Document, duration, imported.LocalFilePath, imported.ServerSource);
+                await LoadCutlistDocument(imported.Document, duration, imported.LocalFilePath, imported.ServerSource,
+                    confirmedAlternative: selected.Local is not null && selected.IsAlternative,
+                    fromServer: selected.Server is not null);
+
+            async Task<CutlistSourceResult> SearchServerAsync(CancellationToken token)
+            {
+                if (string.IsNullOrWhiteSpace(settings.PersonalServerUrl)) return new([], "Nicht eingerichtet");
+                if (!CutlistServerSettingsValidator.TryValidatePersonalServerUrl(settings.PersonalServerUrl, out _))
+                    return new([], "Serveradresse in den Einstellungen ungültig.", true);
+                return await CutlistServerSearch.SearchAsync(client, settings.PersonalServerUrl,
+                    Path.GetFileName(context.FilePath), includeOtherQualities, token);
+            }
+            Task<CutlistSourceResult> SearchLocalAsync(CancellationToken token) => Task.Run(async () =>
+            {
+                var folders = new VideoFolderSettingsStore().Load();
+                return await new LocalCutlistDiscoveryService().SearchAsync(
+                    context, folders.OwnCutlistsDirectory, token, includeOtherQualities);
+            }, token);
         }
         catch (OperationCanceledException) when (_mediaInputCancellation.IsCancellationRequested) { }
         catch (Exception error)
@@ -86,20 +110,5 @@ public partial class MainWindow
             if (!_isClosed) LoadServerCutlistButton.IsEnabled = true;
         }
 
-        async Task<CutlistSourceResult> SearchServerAsync(CancellationToken token)
-        {
-            var settings = await Task.Run(() => new CutlistServerSettingsStore().Load(), token);
-            if (string.IsNullOrWhiteSpace(settings?.PersonalServerUrl)) return new([], "Nicht eingerichtet");
-            if (!CutlistServerSettingsValidator.TryValidatePersonalServerUrl(settings.PersonalServerUrl, out _))
-                return new([], "Serveradresse in den Einstellungen ungültig.", true);
-            return await CutlistServerSearch.SearchAsync(client, settings.PersonalServerUrl,
-                Path.GetFileName(context.FilePath), settings.IncludeOtherQualities, token);
-        }
-
-        Task<CutlistSourceResult> SearchLocalAsync(CancellationToken token) => Task.Run(async () =>
-        {
-            var settings = new VideoFolderSettingsStore().Load();
-            return await new LocalCutlistDiscoveryService().SearchAsync(context, settings.OwnCutlistsDirectory, token);
-        }, token);
     }
 }

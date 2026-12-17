@@ -16,6 +16,10 @@ public sealed class ShortcutFactoryDefaultsTests : IDisposable
     [InlineData("CutEnd", Key.E, ModifierKeys.None)]
     [InlineData("VideoStart", Key.A, ModifierKeys.Shift)]
     [InlineData("VideoEnd", Key.E, ModifierKeys.Shift)]
+    [InlineData("ShuffleBackward", Key.Left, ModifierKeys.Shift)]
+    [InlineData("ShuffleForward", Key.Right, ModifierKeys.Shift)]
+    [InlineData("IncreaseJumpSeconds", Key.Up, ModifierKeys.None)]
+    [InlineData("DecreaseJumpSeconds", Key.Down, ModifierKeys.None)]
     public void FreshProfileAndSingleResetUseFactoryBindings(string name, Key key, ModifierKeys modifiers)
     {
         var action = Enum.Parse<PlaybackShortcut>(name);
@@ -66,6 +70,28 @@ public sealed class ShortcutFactoryDefaultsTests : IDisposable
         Assert.Equal(Key.None, loaded[PlaybackShortcut.VideoStart].Key);
         Assert.Equal(PlaybackShortcut.FrameForward, loaded.Match(Key.A, ModifierKeys.None));
         Assert.Equal(PlaybackShortcut.CutEnd, loaded.Match(Key.E, ModifierKeys.None));
+    }
+
+    [Theory]
+    [InlineData("ShuffleBackward", Key.Left, ModifierKeys.Shift)]
+    [InlineData("ShuffleForward", Key.Right, ModifierKeys.Shift)]
+    [InlineData("IncreaseJumpSeconds", Key.Up, ModifierKeys.None)]
+    [InlineData("DecreaseJumpSeconds", Key.Down, ModifierKeys.None)]
+    public void PersonalBindingsTakePriorityOverClusterFDefaults(string name, Key key, ModifierKeys modifiers)
+    {
+        var action = Enum.Parse<PlaybackShortcut>(name);
+        var saved = PlaybackShortcuts.Definitions.Where(d => d.Action != action)
+            .ToDictionary(d => d.Action, d => d.Standard);
+        saved[PlaybackShortcut.FrameForward] = new(key, modifiers);
+        File.WriteAllText(SettingsPath, JsonSerializer.Serialize(saved));
+        var shortcuts = PlaybackShortcuts.Load(SettingsPath);
+        Assert.Equal(PlaybackShortcut.FrameForward, shortcuts.Match(key, modifiers));
+        Assert.Equal(Key.None, shortcuts[action].Key);
+        Assert.Contains("Bereits belegt", shortcuts.Reset(action));
+        var custom = new ShortcutGesture(Key.F7, ModifierKeys.Control);
+        Assert.Null(shortcuts.Assign(action, custom));
+        shortcuts.Save(SettingsPath);
+        Assert.Equal(action, PlaybackShortcuts.Load(SettingsPath).Match(custom.Key, custom.Modifiers));
     }
 
     private static bool IsCut(PlaybackShortcut action) => action is PlaybackShortcut.CutStart or PlaybackShortcut.CutEnd or PlaybackShortcut.VideoStart or PlaybackShortcut.VideoEnd;

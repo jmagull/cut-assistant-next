@@ -1,5 +1,9 @@
 # Aktueller Projektstand
 
+## Cut Assistant Next 2.0 Build 76 – lokaler Paketsatz
+
+Stand 17.12.2026. Die Dateiversion lautet **2.0.0.76**. Build 76 enthält die Korrektur des Überschreibschutzes für eigene lokale Cutlists. Die persönliche Abnahme wurde abgeschlossen. Die VM bestätigte alle 87 Paket- und 319 Programmdateien. Die Release Notes beschreiben die Änderungen gegenüber Build 73 und die dokumentierte Einschränkung bei wechselnder AC-3-Kanalkonfiguration. [Release Notes](RELEASE-NOTES-2.0.md) · [Windows-11-Paketabnahme](WINDOWS-11-ABNAHME-2.0.md)
+
 ## Cut Assistant Next 1.0.3 Build 63 – technische Abschlussprüfung
 
 Stand 21.11.2026. Der Entwicklungszweig `codex/build63-next` enthält die lokale Prüffassung **1.0.3.63**. Acht Filme aus dem Neun-Aufträge-Batch wurden unter Windows 11 geschnitten, persönlich geprüft und freigegeben. Der neunte Auftrag wurde zur Entscheidung zurückgestellt. Die Abschlussfassung ergänzt die kompakte Fortschrittsanzeige im Batch-Protokoll. Build 62 ist die stabile GitHub-Ausgabe. [Entwicklungsbericht](BUILD63-BATCH-CAN-WPF.md) · [Abschluss- und Paketprüfbericht](BUILD63-ABSCHLUSS-UND-PAKETPRUEFUNG.md) · [Merkliste für CAN 2.0](CAN-2.0-MERKLISTE.md)

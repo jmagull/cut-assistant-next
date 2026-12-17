@@ -19,18 +19,20 @@
                 <TextBlock x:Name="RepairStatusText" Visibility="Collapsed" TextWrapping="Wrap" Margin="0,0,0,12" />
                 <TextBlock x:Name="RepairHintText" TextWrapping="Wrap" Margin="0,0,0,12" Visibility="Collapsed"
                     Text="Nachgewiesene Audiolücken werden gezielt mit Stille überbrückt. Vorhandener Ton bleibt zeitlich unverändert. Der Schnitt wird anschließend vollständig überprüft. Die ursprünglichen fehlenden Audiodaten können nicht wiederhergestellt werden." />
+                <TextBlock x:Name="LightHintText" TextWrapping="Wrap" Margin="0,0,0,12" Visibility="Collapsed" />
                 <TextBlock x:Name="Mp4BoxStatusText" TextWrapping="Wrap" Margin="0,0,0,12"
                            Text="Du kannst den vollständigen Schnitt mit MP4Box erneut starten. CAN verwendet die MP4Box-Konfiguration aus Deinen Einstellungen und dieselben Schnittbereiche. Falls nötig, wird das Video zuvor ohne Neukodierung in eine MP4-Arbeitskopie umgepackt." />
                 <TextBlock x:Name="Mp4BoxHintText" TextWrapping="Wrap" FontWeight="SemiBold"
                            Text="MP4Box ist eine alternative Schnittmethode. Fehlende oder zerstörte Audiodaten werden dadurch nicht wiederhergestellt. Bitte anschließend Bild, Ton, Synchronität und alle Übergänge persönlich kontrollieren." />
             </StackPanel>
         </ScrollViewer>
-        <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,18,0,0">
+        <WrapPanel Grid.Row="2" HorizontalAlignment="Right" Margin="0,18,0,0">
             <Button Content="Abbrechen" Padding="12,8" Margin="0,0,10,0" IsCancel="True" IsDefault="True" ToolTip="Abbrechen (Enter oder Esc)" />
             <Button x:Name="RetryButton" Content="Mit MP4Box erneut schneiden" Padding="12,8" Click="RetryClick" />
+            <Button x:Name="LightButton" Content="Mit otr-can Light schneiden" Padding="12,8" Margin="10,0,0,0" Visibility="Collapsed" Click="LightClick" />
             <Button x:Name="RepairButton" Content="AAC-Zeitlücken reparieren (experimentell)" Padding="12,8" Margin="10,0,0,0" Visibility="Collapsed" Click="RepairClick" />
             <Button x:Name="TrackButton" Content="Mit intakter Tonspur erneut schneiden" Padding="12,8" Margin="10,0,0,0" Visibility="Collapsed" Click="TrackClick" />
             <Button x:Name="Eac3ReencodeButton" Content="E-AC-3 mit otr-can neu kodieren" Padding="12,8" Margin="10,0,0,0" Visibility="Collapsed" Click="Eac3ReencodeClick" />
-        </StackPanel>
+        </WrapPanel>
     </Grid>
 </windows:GeometryWindow>

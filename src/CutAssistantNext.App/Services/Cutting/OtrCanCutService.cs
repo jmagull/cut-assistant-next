@@ -16,6 +16,7 @@ internal sealed class OtrCanCutService : ICutEngine
     private readonly OtrCanToolPaths _tools;
     private readonly int? _retainedAudioStreamIndex;
     private readonly IReadOnlyList<int>? _verifiedAudioStreamIndices;
+    private readonly bool _copyAudioPackets;
     private readonly ICutToolRunner _runner;
     private readonly Func<string, CancellationToken, Task<MediaAnalysisResult>> _analyze;
     private readonly Func<bool, CancellationToken, Task> _checkTools;
@@ -23,9 +24,13 @@ internal sealed class OtrCanCutService : ICutEngine
     internal OtrCanCutService(OtrCanToolPaths tools, ICutToolRunner? runner = null,
         Func<string, CancellationToken, Task<MediaAnalysisResult>>? analyze = null,
         Func<bool, CancellationToken, Task>? checkTools = null,
-        int? retainedAudioStreamIndex = null, IReadOnlyList<int>? verifiedAudioStreamIndices = null)
+        int? retainedAudioStreamIndex = null, IReadOnlyList<int>? verifiedAudioStreamIndices = null,
+        bool copyAudioPackets = false)
     {
         _tools = tools;
+        _copyAudioPackets = copyAudioPackets;
+        if (copyAudioPackets && (retainedAudioStreamIndex is not null || verifiedAudioStreamIndices is not null))
+            throw new ArgumentException("otr-can Light übernimmt alle vorhandenen Tonspuren.");
         _retainedAudioStreamIndex = retainedAudioStreamIndex;
         _verifiedAudioStreamIndices = verifiedAudioStreamIndices?.ToArray();
         _runner = runner ?? new CutToolRunner();
@@ -36,6 +41,15 @@ internal sealed class OtrCanCutService : ICutEngine
     public Task RunAsync(CutRequest request, IProgress<CutProgressUpdate>? progress = null,
         CancellationToken cancellationToken = default) =>
         Task.Run(() => RunCoreAsync(request, progress, cancellationToken), cancellationToken);
+
+    public async Task<CutResult> RunWithResultAsync(CutRequest request, IProgress<CutProgressUpdate>? progress = null,
+        CancellationToken cancellationToken = default)
+    {
+        await RunAsync(request, progress, cancellationToken).ConfigureAwait(false);
+        return CutResult.Planned(request.OutputFilePath, request.KeepSegments, _copyAudioPackets
+            ? "otr-can Light: Tonpakete unverändert übernommen. Kurze hörbare Übergänge sind möglich."
+            : null);
+    }
 
     private async Task RunCoreAsync(CutRequest request, IProgress<CutProgressUpdate>? progress, CancellationToken token)
     {
@@ -61,7 +75,8 @@ internal sealed class OtrCanCutService : ICutEngine
         var expectedOriginal = _verifiedAudioStreamIndices is null
             ? ExpectedOriginal(original, _retainedAudioStreamIndex)
             : ExpectedVerifiedTracks(original, _verifiedAudioStreamIndices);
-        await _checkTools(original.AudioStreams.Any(s => s.CodecName == "mp3"), token).ConfigureAwait(false);
+        await _checkTools(!_copyAudioPackets && original.AudioStreams.Any(s => s.CodecName == "mp3"), token)
+            .ConfigureAwait(false);
         var source = string.Equals(request.SourceFilePath, request.OriginalFilePath, StringComparison.OrdinalIgnoreCase)
             ? original : await _analyze(request.SourceFilePath, token).ConfigureAwait(false);
         if (_retainedAudioStreamIndex is not null || _verifiedAudioStreamIndices is not null ||
@@ -73,10 +88,14 @@ internal sealed class OtrCanCutService : ICutEngine
             throw new ArgumentException("Die Behaltebereiche reichen über die Videolaufzeit hinaus.");
         var cutlist = BuildCutlist(request);
         using var workspace = CutWorkspace.Create(request.OutputFilePath, request.WorkingDirectory, progress);
-        var pcmRate = source.AudioStreams.Sum(track => (long)(track.SampleRate ?? 48000) * (track.Channels ?? 2) * 8);
-        CutStoragePreflight.EnsureSufficient(request.SourceFilePath, workspace.DirectoryPath, request.OutputFilePath,
-            CutStorageEstimate.OtrCan(new FileInfo(request.SourceFilePath).Length,
-                TimeSpan.FromTicks(request.KeepSegments.Sum(segment => segment.Duration.Ticks)), pcmRate, source.Duration), progress);
+        var sourceBytes = new FileInfo(request.SourceFilePath).Length;
+        var estimate = _copyAudioPackets
+            ? CutStorageEstimate.OtrCanLight(sourceBytes)
+            : CutStorageEstimate.OtrCan(sourceBytes,
+                TimeSpan.FromTicks(request.KeepSegments.Sum(segment => segment.Duration.Ticks)),
+                source.AudioStreams.Sum(track => (long)(track.SampleRate ?? 48000) * (track.Channels ?? 2) * 8),
+                source.Duration);
+        CutStoragePreflight.EnsureSufficient(request.SourceFilePath, workspace.DirectoryPath, request.OutputFilePath, estimate, progress);
         var work = Path.Combine(workspace.DirectoryPath, "engine");
         var pending = Path.Combine(workspace.DirectoryPath, "output.mp4");
         Directory.CreateDirectory(work);
@@ -113,20 +132,26 @@ internal sealed class OtrCanCutService : ICutEngine
                     "Bitte verwende gegebenenfalls MP4Box und prüfe anschließend Bild, Ton und Schnittübergänge.", error);
             }
             token.ThrowIfCancellationRequested();
-            Report(CutProgressKind.Status, "OTR-CAN schneidet mit CPU-Encoding …");
+            Report(CutProgressKind.Status, _copyAudioPackets
+                ? "otr-can Light schneidet das Bild framegenau und kopiert den Ton …"
+                : "OTR-CAN schneidet mit CPU-Encoding …");
+            if (_copyAudioPackets)
+                Report(CutProgressKind.Output, "Schnittverfahren: otr-can Light · unveränderte Audio-Paketnutzdaten. Kurze hörbare Übergänge sind möglich.");
             Report(CutProgressKind.Output, "Verwendeter otr-can-Motor: " + _tools.Engine);
             try
             {
                 List<string> arguments = ["-vv", "cut-can", "--input", request.SourceFilePath, "--output", pending,
                     "--index", index, "--temp-dir", work, "--cutlist", cutlist,
                     "--ffmpeg", _tools.Ffmpeg, "--ffprobe", _tools.Ffprobe];
-                if (request.AllowEac3Reencode)
+                if (_copyAudioPackets)
+                    arguments.Add("--copy-audio-packets");
+                else if (request.AllowEac3Reencode)
                     arguments.Add("--allow-eac3-reencode");
                 await _runner.RunAsync(_tools.Engine, arguments,
                     new OtrCanProgressReporter(progress, request.KeepSegments.Count, indexing: false), token).ConfigureAwait(false);
             }
             catch (InvalidOperationException error) when (
-                OtrCanAudioFailureException.IsAudioFailure(error.Message))
+                !_copyAudioPackets && OtrCanAudioFailureException.IsAudioFailure(error.Message))
             {
                 var diagnostic = OtrCanAudioDiagnostic.Read(work, source, request);
                 var failure = new OtrCanAudioFailureException(original, source, error, diagnostic,
@@ -136,11 +161,12 @@ internal sealed class OtrCanCutService : ICutEngine
             if (!File.Exists(pending) || new FileInfo(pending).Length == 0)
                 throw new InvalidOperationException("OTR-CAN hat keine Ausgabedatei erzeugt.");
             Report(CutProgressKind.Status, "MP4-Ausgabe und Tonspuren werden geprüft …");
-            ValidateOutput(expectedOriginal, await _analyze(pending, token).ConfigureAwait(false));
+            ValidateOutput(expectedOriginal, await _analyze(pending, token).ConfigureAwait(false),
+                allowMp3Conversion: !_copyAudioPackets);
             token.ThrowIfCancellationRequested();
             await CutOutputPublisher.PublishAsync(pending, request.OutputFilePath,
                 existed && request.OverwriteExistingOutput, progress, token, expectedTarget).ConfigureAwait(false);
-            Report(CutProgressKind.Status, "OTR-CAN-Schnitt abgeschlossen.");
+            Report(CutProgressKind.Status, _copyAudioPackets ? "otr-can Light abgeschlossen." : "OTR-CAN-Schnitt abgeschlossen.");
             Report(CutProgressKind.Output, "Bitte alle Schnittübergänge und die Tonsynchronität jeder Tonspur kontrollieren.");
         }
         catch (Exception error) when (error is not OperationCanceledException and not OutOfMemoryException)

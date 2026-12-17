@@ -59,6 +59,9 @@ internal sealed class OtrCanProgressReporter(IProgress<CutProgressUpdate>? targe
                     else if (line == "TRACE: Concatenating interval files ...") status = "OTR-CAN: Behaltebereiche zusammenfügen";
                     else if (line == "INFO: Verifying and preparing E-AC-3 audio before video processing") status = "OTR-CAN: E-AC-3-Paketgrenzen und Tonabdeckung vor dem Videoschnitt prüfen";
                     else if (line == "INFO: Stage 1/3: corrected video cutting") status = "OTR-CAN: Video framegenau schneiden";
+                    else if (line == "INFO: Stage 1/3: corrected video cutting for otr-can Light") status = "otr-can Light: Video framegenau schneiden";
+                    else if (line == "INFO: Stage 2/3: muxing unchanged audio packets in otr-can Light") status = "otr-can Light: Tonpakete unverändert übernehmen";
+                    else if (line == "INFO: Stage 3/3: verifying packet payloads, tracks and output timestamps") status = "otr-can Light: MP4-Spuren, Pakete und Zeitstempel prüfen";
                     else if (line == "INFO: Stage 2/3: continuous CPU audio encoding") status = "OTR-CAN: Tonspuren vorbereiten und neu kodieren";
                     else if (line == "INFO: Stage 2/3: verified audio processing") status = "OTR-CAN: Tonspuren verarbeiten und prüfen";
                     else if (line == "INFO: Decoding original audio once and assembling exact kept PCM samples") status = "OTR-CAN: Originalton lesen und Behaltebereiche vorbereiten";

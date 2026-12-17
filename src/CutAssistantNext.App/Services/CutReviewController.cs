@@ -48,6 +48,11 @@ internal sealed class CutReviewController(Window owner, IAppLogger logger,
     internal async Task CloseAsync()
     {
         _closed = true;
+        await CloseCurrentAsync();
+    }
+
+    internal async Task CloseCurrentAsync()
+    {
         if (_window is { } window) await window.CloseSafelyAsync();
     }
 }

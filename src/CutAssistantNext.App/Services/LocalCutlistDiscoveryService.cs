@@ -37,10 +37,13 @@ internal sealed class LocalCutlistDiscoveryService
         _timeout = timeout ?? TimeSpan.FromSeconds(5);
     }
 
-    internal static IReadOnlyList<string> CandidatePaths(string originalPath, string? configuredDirectory)
+    internal static IReadOnlyList<string> CandidatePaths(string originalPath, string? configuredDirectory,
+        bool includeOtherQualities = false)
     {
         var original = Path.GetFullPath(originalPath);
-        var name = CutlistFileName.FromOriginal(original);
+        var names = new List<string> { CutlistFileName.FromOriginal(original) };
+        names.AddRange(CutlistRecordingIdentity.SearchVariants(original, includeOtherQualities)
+            .Select(CutlistFileName.FromOriginal));
         var directories = new List<string>();
         foreach (var directory in new[] { configuredDirectory, Path.GetDirectoryName(original) })
         {
@@ -52,14 +55,14 @@ internal sealed class LocalCutlistDiscoveryService
             }
             catch (Exception error) when (error is ArgumentException or NotSupportedException or PathTooLongException) { }
         }
-        return directories.Select(directory => Path.Combine(directory, name)).ToArray();
+        return directories.SelectMany(directory => names.Select(name => Path.Combine(directory, name))).ToArray();
     }
 
     internal async Task<CutlistSourceResult> SearchAsync(CutlistMediaContext context, string? configuredDirectory,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default, bool includeOtherQualities = false)
     {
-        // Only these exact paths are ever opened; neither directories nor other filenames are enumerated.
-        var reads = CandidatePaths(context.FilePath, configuredDirectory).Select(async path =>
+        // Probe only paths derived from the current recording and the supported OTR formats.
+        var reads = CandidatePaths(context.FilePath, configuredDirectory, includeOtherQualities).Select(async path =>
         {
             try
             {
@@ -85,16 +88,22 @@ internal sealed class LocalCutlistDiscoveryService
         foreach (var result in results)
         {
             if (result.Candidate is not { } candidate) continue;
-            var duplicate = rows.FirstOrDefault(row => row.Local?.HasSameContent(candidate) == true);
+            var row = CutlistResultRow.FromLocal(candidate, context, includeOtherQualities);
+            var duplicate = rows.FirstOrDefault(existing => existing.CanLoad == row.CanLoad &&
+                existing.RecordingMatch == row.RecordingMatch && existing.Local?.HasSameContent(candidate) == true);
             if (duplicate?.Local is not null)
             {
                 duplicate.Local.Paths.AddRange(candidate.Paths);
                 continue;
             }
-            rows.Add(CutlistResultRow.FromLocal(candidate, context));
+            rows.Add(row);
         }
         var errors = results.Where(result => result.Error is not null).Select(result => result.Error);
-        return new CutlistSourceResult(rows, $"{rows.Count} Treffer" +
+        var alternativeCount = rows.Count(row => row.IsAlternative);
+        var status = includeOtherQualities || alternativeCount > 0
+            ? $"{rows.Count} Treffer ({alternativeCount} alternativ)"
+            : $"{rows.Count} Treffer";
+        return new CutlistSourceResult(rows, status +
             (errors.Any() ? " · " + string.Join("; ", errors) : string.Empty), errors.Any());
     }
 

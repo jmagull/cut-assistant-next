@@ -41,10 +41,9 @@ public partial class MainWindow
                     confirmReplacement ?? (() => MessageBox.Show(_spotlightWindow ?? (Window)this,
                         "Die aktuelle Schnittarbeit einschließlich eines offenen Anfangs durch die Spotlight-Bereiche ersetzen? Bitte bei Bedarf vorher die CAN-Cutlist speichern.",
                         "Schnittbereiche übernehmen", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) == MessageBoxResult.Yes),
-                    _cutNamingState is not null || _loadedCutlistAuthor is not null || _loadedIntendedCutApplicationName is not null);
+                    work: _cutlistWork);
                 if (applied)
                 {
-                    _lastSavedCutlistFilePath = null; _loadedCutlistAuthor = null; _loadedIntendedCutApplicationName = null;
                     _lastSuccessfulCutMediaPath = null; _lastSuccessfulCutEngine = null; _lastCutAudioNotice = null;
                     _logger.Information($"Spotlight-CAN: {segments.Count} Entfernen-Bereiche direkt übernommen.");
                 }

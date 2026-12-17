@@ -1,5 +1,13 @@
 # Build 55 – Sekundensteuerung im CAN-Hauptplayer
 
+## Ergänzung aus Build 74 · Cluster F
+
+Die Sprungweitenkürzel ändern die vorhandene Textbindung des Auswahlfeldes im `PlaybackViewModel`. Der bestehende Geometriespeicher übernimmt beim Schließen weiterhin den letzten gültigen Wert über `SeekStepSeconds`. Die vorhandenen Einzelbild-, Keyframe- und Sekundensprungaktionen verwenden weiterhin die gemeinsame Navigation. Auch die neuen Schnittshuffle-Kürzel können die konfigurierte Tastenwiederholung nutzen und rufen dieselbe Grenzsuche und denselben Seek wie die Schaltflächen auf.
+
+Das Mausrad gilt für das aktive Hauptfenster und trifft ausschließlich das native Videofenster. Die vorhandenen Einzelbildaktionen werden ohne Wiederholtimer ausgeführt. Teilbewegungen summieren sich je Richtung zu 120 Delta-Einheiten pro Bild. Während eines laufenden Befehls bleiben höchstens vier Schritte offen. Ein Richtungswechsel ersetzt noch nicht ausgeführte Schritte und Teilbewegungen der alten Richtung. Beim Medienwechsel oder Deaktivieren leert CAN den Rückstand. Video- und Schnittposition, Timeline sowie Frame-Anzeige werden aus den bestehenden Player-Meldungen aktualisiert.
+
+Der native Renderer von libmpv hat einen eigenen GUI-Thread und verarbeitet Mausradnachrichten selbst. CAN beobachtet deshalb zusätzlich die Nachrichtenwarteschlange der zum eigenen Videohost gehörenden Renderer-Threads. Bei pausiertem Video, aktivem Hauptfenster und einem Treffer auf der sichtbaren Videofläche reicht CAN die Nachricht einmal an den Videohost weiter. Die WPF- und Host-Pfade bleiben für direkt dorthin zugestellte Nachrichten verfügbar. Die Registrierung endet mit dem Videohost und ist auf Fenster-Threads desselben Prozesses begrenzt.
+
 **Nachtrag zur Videoende-Logik:** Die frühere Sondermarkierung „letztes Behaltebild“ ist ersetzt. **Schnitt bis Videoende abschließen** beendet jetzt ausschließlich einen offenen Entfernen-Bereich an der tatsächlichen Mediendauer. Aktueller Stand und Prüfergebnisse im [EOF-Korrekturbericht](SPOTLIGHT-VIDEOENDE-BUILD55.md). Die nachstehenden Angaben zur früheren Videoende-Sondermarkierung sind historisch.
 
 ## Ergebnis

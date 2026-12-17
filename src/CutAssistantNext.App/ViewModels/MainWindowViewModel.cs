@@ -226,9 +226,18 @@ public sealed class MainWindowViewModel : INotifyPropertyChanged
         private set => SetProperty(ref _channelLayout, value);
     }
 
-    public async Task AnalyzeAsync(
+    internal Task<MediaAnalysisResult> ProbeAsync(string mediaFilePath, CancellationToken token) =>
+        _mediaAnalysisRunner.RunAsync(mediaFilePath, token);
+
+    public Task AnalyzeAsync(string mediaFilePath, CancellationToken cancellationToken = default) =>
+        AnalyzeCoreAsync(mediaFilePath, cancellationToken, null);
+
+    internal Task ApplyProbedMediaAsync(string mediaFilePath, MediaAnalysisResult analysis, CancellationToken token) =>
+        AnalyzeCoreAsync(mediaFilePath, token, analysis);
+
+    private async Task AnalyzeCoreAsync(
         string mediaFilePath,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken, MediaAnalysisResult? probed)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(mediaFilePath);
 
@@ -251,7 +260,7 @@ public sealed class MainWindowViewModel : INotifyPropertyChanged
             FileName = Path.GetFileName(fullMediaFilePath);
             FilePath = fullMediaFilePath;
 
-            var result = await _mediaAnalysisRunner.RunAsync(
+            var result = probed ?? await ProbeAsync(
                 fullMediaFilePath,
                 cancellationToken);
 

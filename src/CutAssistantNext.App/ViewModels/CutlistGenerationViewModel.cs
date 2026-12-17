@@ -20,7 +20,7 @@ public sealed class CutlistGenerationViewModel : INotifyPropertyChanged
     private string _defaultNameTemplate;
     private string _suggestedMovieName;
     private string _author;
-    private bool _useOtrCan;
+    private CutEngineKind _selectedCutEngine;
     private string _userComment =
         "Mit Cut Assistant Next geschnitten.";
     private int? _selectedRating;
@@ -120,13 +120,13 @@ public sealed class CutlistGenerationViewModel : INotifyPropertyChanged
         SuggestedMovieName = name;
     }
 
-    public bool UseOtrCan
+    public CutEngineKind SelectedCutEngine
     {
-        get => _useOtrCan;
+        get => _selectedCutEngine;
         set
         {
-            if (_useOtrCan == value) return;
-            _useOtrCan = value;
+            if (_selectedCutEngine == value) return;
+            _selectedCutEngine = value;
             OnPropertyChanged();
         }
     }

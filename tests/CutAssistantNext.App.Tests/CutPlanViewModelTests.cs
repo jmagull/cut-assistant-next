@@ -588,6 +588,61 @@ public sealed class CutPlanViewModelTests
             viewModel.EstimatedOutputDurationText);
     }
 
+    [Theory]
+    [InlineData(CutEditingMode.Remove, 1500, 1000)]
+    [InlineData(CutEditingMode.Remove, 7000, 3000)]
+    [InlineData(CutEditingMode.Remove, 12000, 5500)]
+    [InlineData(CutEditingMode.Keep, 1500, 500)]
+    [InlineData(CutEditingMode.Keep, 7000, 4000)]
+    [InlineData(CutEditingMode.Keep, 12000, 4500)]
+    [InlineData(CutEditingMode.Keep, -1, 0)]
+    public void ProjectedPositionUsesOnlyCompletedRanges(CutEditingMode mode, int position, int expected)
+    {
+        var plan = new CutPlanViewModel();
+        Assert.Null(plan.GetEstimatedOutputPosition(TimeSpan.Zero));
+        plan.Initialize(TimeSpan.FromSeconds(10), mode);
+        plan.SetStart(TimeSpan.FromSeconds(1));
+        plan.SetEnd(TimeSpan.FromSeconds(4));
+        plan.SetStart(TimeSpan.FromSeconds(6));
+        plan.SetEnd(TimeSpan.FromMilliseconds(7500));
+        plan.SetStart(TimeSpan.FromSeconds(8));
+
+        Assert.Equal(TimeSpan.FromMilliseconds(expected),
+            plan.GetEstimatedOutputPosition(TimeSpan.FromMilliseconds(position)));
+        Assert.Equal(plan.EstimatedOutputDuration, plan.GetEstimatedOutputPosition(TimeSpan.FromSeconds(10)));
+    }
+
+    [Fact]
+    public void ProjectedPositionTracksEquivalentModesAndChangesAtTheMediaEdges()
+    {
+        static TimeSpan T(int milliseconds) => TimeSpan.FromMilliseconds(milliseconds);
+        var plan = new CutPlanViewModel();
+        plan.Initialize(T(10001));
+        Assert.Equal(T(10001), plan.GetEstimatedOutputPosition(T(10001)));
+        plan.SetStart(T(0));
+        plan.SetEnd(T(2501));
+        plan.SetStart(T(2501));
+        plan.SetEnd(T(3001));
+        plan.SetStart(T(8002));
+        plan.SetEnd(T(10001));
+        var positions = new[] { T(0), T(3000), T(3002), T(4500), T(8002), T(10001) };
+        var expected = new TimeSpan?[] { T(0), T(0), T(1), T(1499), T(5001), T(5001) };
+        Assert.Equal(expected, positions.Select(plan.GetEstimatedOutputPosition).ToArray());
+        var saved = plan.CreateCutPlanSnapshot();
+        plan.Initialize(T(10001), CutEditingMode.Keep);
+        Assert.Equal(T(0), plan.GetEstimatedOutputPosition(T(10001)));
+        plan.SetStart(T(3001));
+        plan.SetEnd(T(8002));
+        Assert.Equal(expected, positions.Select(plan.GetEstimatedOutputPosition).ToArray());
+        plan.LoadCutPlan(saved);
+        Assert.Equal(expected, positions.Select(plan.GetEstimatedOutputPosition).ToArray());
+        var kept = Assert.Single(plan.MarkedSegments);
+        plan.Replace(kept, T(3002), T(7500));
+        Assert.Equal(T(4498), plan.GetEstimatedOutputPosition(T(10001)));
+        Assert.True(plan.Remove(Assert.Single(plan.MarkedSegments)));
+        Assert.Equal(T(0), plan.GetEstimatedOutputPosition(T(10001)));
+    }
+
     [Fact]
     public void LoadCutPlan_CopiesPlanAndResetsEditingState()
     {

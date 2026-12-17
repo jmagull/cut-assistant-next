@@ -2,6 +2,8 @@
 
 Prüffassung vom **27.11.2026**. Ausgangspunkt ist der [Untersuchungsbericht zur Fassung 2.0.0.69](CAN-2.0.0.69-Cutlist-Suche-Untersuchungsbericht-2026-11-27.md).
 
+Die hier dokumentierte Zuordnung ist der Stand von Build 70. [Erweiterungen in Build 74](CUTLIST-ZUORDNUNG-BUILD74-20261203.md)
+
 ## Regeln
 
 - Ein OTR-Treffer braucht einen vollständigen Aufnahmestamm mit Titel-/Folgenblock, gültigem Kalenderdatum und gültiger Startzeit, Senderkennung und positiver nomineller Minutenzahl. Der Stamm wird ohne Beachtung der Groß-/Kleinschreibung verglichen. Senderkennungen und Zeitwerte bleiben unverändert.

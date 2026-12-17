@@ -38,12 +38,11 @@ public partial class MainWindow
             if (revision != _recommendationRevision || _isClosed || _shutdownStarted) return;
             var plan = _cutPlanViewModel.CreateCutPlanSnapshot();
             var keyframes = _keyframeNavigation.Index;
-            var (mp4Box, otrCan) = await Task.Run(async () =>
+            var (mp4Box, otrCan, light) = await Task.Run(async () =>
             {
                 var resolver = new ToolPathResolver();
                 var cut = new CutApplicationSettingsStore().Load();
                 var ffmpeg = new FfmpegSettingsStore().Load() ?? FfmpegSettings.CreateDefault();
-                var native = AudioDevelopmentEngine.Resolve(new OtrCanSettingsStore().Load(), AppContext.BaseDirectory);
                 var box = resolver.TryResolve(BundledToolKind.Mp4Box, cut?.ExecutablePath);
                 var ff = resolver.TryResolve(BundledToolKind.Ffmpeg, ffmpeg.FfmpegExecutablePath);
                 var probe = resolver.TryResolve(BundledToolKind.Ffprobe, ffmpeg.FfprobeExecutablePath);
@@ -51,18 +50,24 @@ public partial class MainWindow
                 var token = _mediaInputCancellation.Token;
                 bool canMp4Box = box is not null && File.Exists(box) && (probe is null ||
                     await checks.GetKnownResultAsync(ToolFunction.Mp4BoxSplitConcat, [box, probe], token) is not { Compatible: false });
+                OtrCanSettings native;
+                try { native = AudioDevelopmentEngine.Resolve(new OtrCanSettingsStore().Load(), AppContext.BaseDirectory); }
+                catch (FileNotFoundException) { return (canMp4Box, false, false); }
                 bool canOtr = ff is not null && probe is not null && File.Exists(ff) && File.Exists(probe) &&
                     File.Exists(native.ExecutablePath) && File.Exists(native.FfmsIndexExecutablePath) &&
                     await checks.GetKnownResultAsync(ToolFunction.FfmpegStreamcopy, [ff, probe], token) is not { Compatible: false };
-                return (canMp4Box, canOtr);
+                if (!canOtr) return (canMp4Box, false, false);
+                var hasEac3 = media.AudioStreams.Any(track => track.CodecName == "eac3");
+                var (regular, light) = await new OtrCanToolChecker().CheckEngineModesAsync(native.ExecutablePath, hasEac3, token);
+                return (canMp4Box, regular, light);
             });
             if (revision != _recommendationRevision || _isClosed || _shutdownStarted ||
                 !ReferenceEquals(media, _viewModel.AnalysisResult)) return;
-            CutEngineRecommendationText.Text = CutEngineRecommendation.Evaluate(media, plan, keyframes, mp4Box, otrCan);
+            CutEngineRecommendationText.Text = CutEngineRecommendation.Evaluate(media, plan, keyframes, mp4Box, otrCan, light);
             CutEngineRecommendationText.Visibility = Visibility.Visible;
         }
-        catch (OperationCanceledException) when (_isClosed || _shutdownStarted) { }
-        catch (Exception error) when (error is IOException or UnauthorizedAccessException or ArgumentException or InvalidOperationException)
+        catch (OperationCanceledException) { }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException or ArgumentException or InvalidOperationException or TimeoutException or System.ComponentModel.Win32Exception)
         {
             _logger.Warning($"Schnittmotor-Empfehlung konnte nicht ermittelt werden: {error.Message}");
         }

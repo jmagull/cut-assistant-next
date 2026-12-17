@@ -9,7 +9,9 @@ internal enum CutlistRecordingMatch
     Unclear,
     Different,
     Exact,
-    AlternativeQuality
+    AlternativeQuality,
+    AlternativeContainer,
+    AlternativeQualityAndContainer
 }
 
 internal static partial class CutlistRecordingIdentity
@@ -29,12 +31,24 @@ internal static partial class CutlistRecordingIdentity
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.NonBacktracking, 1000)]
     private static partial Regex OtrStemPattern();
 
-    internal static IReadOnlyList<(string FileName, string Quality)> OtherQualities(string fileName)
+    internal static IReadOnlyList<string> SearchVariants(string fileName, bool includeOtherQualities)
     {
-        if (ParseOtr(Path.GetFileName(fileName)) is not { } recording) return [];
-        return Formats.Where(format => format.Quality != recording.Format.Quality)
-            .Select(format => (recording.Stem + format.Suffix, format.Quality)).ToArray();
+        var name = Path.GetFileName(fileName);
+        if (ParseOtr(name) is not { } recording) return [];
+        return Formats.Where(format => includeOtherQualities || format.Quality == recording.Format.Quality)
+            .Select(format => recording.Stem + format.Suffix)
+            .Where(variant => !Same(name, variant)).ToArray();
     }
+
+    internal static bool IsAlternative(CutlistRecordingMatch match) =>
+        match == CutlistRecordingMatch.AlternativeContainer || ChangesQuality(match);
+
+    internal static bool ChangesQuality(CutlistRecordingMatch match) =>
+        match is CutlistRecordingMatch.AlternativeQuality or CutlistRecordingMatch.AlternativeQualityAndContainer;
+
+    internal static bool CanOffer(CutlistRecordingMatch match, bool includeOtherQualities) =>
+        match is CutlistRecordingMatch.Exact or CutlistRecordingMatch.AlternativeContainer ||
+        (includeOtherQualities && ChangesQuality(match));
 
     internal static string CutlistSourceName(string cutlistFileName) =>
         cutlistFileName.EndsWith(CutlistExtension, StringComparison.OrdinalIgnoreCase)
@@ -57,14 +71,14 @@ internal static partial class CutlistRecordingIdentity
         var other = ParseOtr(candidate);
         if (recording is null || other is null) return CutlistRecordingMatch.Unclear;
         if (!Same(recording.Stem, other.Stem)) return CutlistRecordingMatch.Different;
+        var sameContainer = recording.Format.Container == other.Format.Container;
         if (recording.Format.Quality != other.Format.Quality)
         {
             candidateQuality = other.Format.Quality;
-            return CutlistRecordingMatch.AlternativeQuality;
+            return sameContainer ? CutlistRecordingMatch.AlternativeQuality : CutlistRecordingMatch.AlternativeQualityAndContainer;
         }
 
-        return recording.Format.Container == other.Format.Container
-            ? CutlistRecordingMatch.Exact : CutlistRecordingMatch.Different;
+        return sameContainer ? CutlistRecordingMatch.Exact : CutlistRecordingMatch.AlternativeContainer;
     }
 
     private static bool IsFileName(string? name) =>

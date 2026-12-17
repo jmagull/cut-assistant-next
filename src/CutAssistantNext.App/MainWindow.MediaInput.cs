@@ -81,11 +81,11 @@ public partial class MainWindow
         finally { _mediaLoadInProgress = false; }
     }
 
-    private bool ConfirmMediaReplacement() => !MediaOpenRequest.NeedsReplacementConfirmation(
-        _cutPlanViewModel.RemoveSegments.Count, _cutPlanViewModel.PendingStart.HasValue, _cutNamingState is not null) ||
-        (MediaReplacementPrompt?.Invoke() ?? MessageBox.Show(this,
-            "Eine andere Videodatei laden und die aktuelle Schnittarbeit verwerfen? Bitte bei Bedarf vorher die Cutlist speichern.",
-            "Videodatei wechseln", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) == MessageBoxResult.Yes);
+    private bool ConfirmMediaReplacement(
+        string message = "Eine andere Videodatei laden und die aktuelle Schnittarbeit verwerfen? Bitte bei Bedarf vorher die Cutlist speichern.",
+        string title = "Videodatei wechseln") => !_cutlistWork.NeedsProtection(_cutPlanViewModel) ||
+        (MediaReplacementPrompt?.Invoke() ?? MessageBox.Show(this, message, title,
+            MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) == MessageBoxResult.Yes);
 
     private void ShowMediaInputError(Exception error)
     {

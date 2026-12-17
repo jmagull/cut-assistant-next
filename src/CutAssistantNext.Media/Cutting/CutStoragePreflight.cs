@@ -12,6 +12,12 @@ public sealed record CutStorageEstimate(long WorkingBytes, long TargetBytes, str
         checked(sourceBytes * 3 + 256 * MiB), checked(sourceBytes * 3 / 2 + 64 * MiB),
         "MP4Box: volle Quelldateigröße als vorsichtige Basis; Segmente, Zusammenfügen, Werkzeugreserve und zusätzliche Zielkopie.");
 
+    public static CutStorageEstimate OtrCanLight(long sourceBytes) =>
+        OtrCan(sourceBytes, TimeSpan.Zero, 0) with
+        {
+            Basis = "otr-can Light: volle Quelldateigröße, Segmente, Zusammenfügen, Tonpaketkopie, Index-/Werkzeugreserve und zusätzliche Zielkopie."
+        };
+
     public static CutStorageEstimate OtrCan(long sourceBytes, TimeSpan keptDuration, long pcmBytesPerSecond, TimeSpan? sourceDuration = null) => new(
         checked(sourceBytes * 6 + (long)Math.Ceiling(((sourceDuration ?? keptDuration).TotalSeconds + keptDuration.TotalSeconds) * pcmBytesPerSecond) + 512 * MiB),
         checked(sourceBytes * 3 / 2 + 64 * MiB),

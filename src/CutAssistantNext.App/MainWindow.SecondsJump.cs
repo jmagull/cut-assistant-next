@@ -1,7 +1,11 @@
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Interop;
+using CutAssistantNext.App.Controls;
 using CutAssistantNext.App.Dialogs;
+using CutAssistantNext.App.Services;
 using CutAssistantNext.App.Settings;
 using CutAssistantNext.App.ViewModels;
 
@@ -15,10 +19,22 @@ public partial class MainWindow
     private Key _pendingStandaloneKey;
     private ShortcutGesture _heldGesture;
     private Button? _navigationButton;
+    private readonly FrameWheelInput _frameWheel = new();
+    private bool _drainingFrameWheel;
+    private VideoWheelMessageBridge? _videoWheelBridge;
 
     private void InitializeSecondsJump()
     {
         PreviewKeyUp += Navigation_PreviewKeyUp;
+        PreviewMouseWheel += Video_PreviewMouseWheel;
+        VideoHost.MessageHook += VideoWindow_MessageHook;
+        VideoHost.VideoWindowHandleCreated += (_, _) => AttachVideoWheelBridge();
+        VideoHost.VideoWindowHandleDestroying += (_, _) =>
+        {
+            _videoWheelBridge?.Dispose();
+            _videoWheelBridge = null;
+        };
+        if (VideoHost.IsVideoWindowReady) AttachVideoWheelBridge();
         PreviewLostKeyboardFocus += (_, _) => StopSecondsJump();
         Deactivated += (_, _) =>
         {
@@ -31,9 +47,22 @@ public partial class MainWindow
         };
         _playbackViewModel.PropertyChanged += (_, e) =>
         {
+            if (e.PropertyName is nameof(PlaybackViewModel.CanStepFrame) or nameof(PlaybackViewModel.CanSeek))
+                _videoWheelBridge?.SetEnabled(_playbackViewModel.CanStepFrame && _playbackViewModel.CanSeek);
             if (e.PropertyName == nameof(PlaybackViewModel.CanSeek) && !_playbackViewModel.CanSeek)
                 StopSecondsJump();
         };
+    }
+
+    private void AttachVideoWheelBridge()
+    {
+        var host = VideoHost.VideoWindowHandle;
+        var main = new WindowInteropHelper(this).Handle;
+        if (host == 0 || main == 0 || _videoWheelBridge is not null) return;
+        _videoWheelBridge = new VideoWheelMessageBridge(host,
+            (x, y) => MpvVideoHost.IsForegroundWindow(main) && MpvVideoHost.IsNativeVideoWindowAt(host, x, y),
+            message => _logger.Error(message, new InvalidOperationException(message)));
+        _videoWheelBridge.SetEnabled(_playbackViewModel.CanStepFrame && _playbackViewModel.CanSeek);
     }
 
     private bool CanNavigate(PlaybackShortcut action) => !_isClosed && !_mediaLoadInProgress && !_frameLoupeOpening &&
@@ -43,6 +72,8 @@ public partial class MainWindow
             PlaybackShortcut.FrameBackward or PlaybackShortcut.FrameForward => _playbackViewModel.CanStepFrame,
             PlaybackShortcut.KeyframeBackward => _keyframeNavigation.CanPrevious,
             PlaybackShortcut.KeyframeForward => _keyframeNavigation.CanNext,
+            PlaybackShortcut.ShuffleBackward or PlaybackShortcut.ShuffleForward =>
+                !_schnittshuffleSeeking && _cutPlanViewModel.CanShuffleBoundaries && _playbackViewModel.CanSeek,
             _ => _playbackViewModel.CanSeek
         });
 
@@ -114,11 +145,79 @@ public partial class MainWindow
     private void StopSecondsJump()
     {
         _pendingStandaloneKey = Key.None;
+        _frameWheel.Clear();
         _secondsJump.Stop();
         _navigationKey = Key.None;
         var button = _navigationButton;
         _navigationButton = null;
         if (button?.IsMouseCaptured == true) button.ReleaseMouseCapture();
+    }
+
+    private void Video_PreviewMouseWheel(object sender, MouseWheelEventArgs e)
+    {
+        if (e.Handled || !IsActive || Content is not UIElement root) return;
+        var point = e.GetPosition(root);
+        var screen = root.PointToScreen(point);
+        var windowAtPoint = MpvVideoHost.WindowAtScreenPoint((int)Math.Round(screen.X), (int)Math.Round(screen.Y));
+        var main = new WindowInteropHelper(this).Handle;
+        e.Handled = TryHandleVideoPreviewWheel(e.Delta, root, point, IsActive, main, windowAtPoint);
+    }
+
+    internal bool TryHandleVideoPreviewWheel(int delta, UIElement root, Point point, bool active, nint main, nint windowAtPoint)
+    {
+        if (!active || !VideoHost.IsVisible || !VideoHost.IsVideoWindowReady) return false;
+        var ownedHit = windowAtPoint != 0 && (windowAtPoint == main ||
+            MpvVideoHost.IsNativeVideoWindow(VideoHost.VideoWindowHandle, windowAtPoint));
+        var inBounds = new Rect(VideoHost.RenderSize).Contains(root.TranslatePoint(point, VideoHost));
+        // WPF can receive a wheel hit on the black border around the hosted HWND.
+        // Its visual hit test also accounts for clipping and controls drawn across the preview.
+        var visual = ownedHit && inBounds ? root.InputHitTest(point) : null;
+        var videoHit = ReferenceEquals(visual, VideoDropBorder) || ReferenceEquals(visual, VideoHost);
+        return videoHit && TryNavigateWithFrameWheel(delta);
+    }
+
+    private nint VideoWindow_MessageHook(nint hwnd, int message, nint wParam, nint lParam, ref bool handled)
+    {
+        if (message != VideoWheelMessageBridge.WheelMessage) return 0;
+        var x = unchecked((short)lParam);
+        var y = unchecked((short)(lParam >> 16));
+        var hit = IsActive && VideoHost.IsVideoWindowAt(x, y);
+        if (hit)
+            handled = TryNavigateWithFrameWheel(unchecked((short)(wParam >> 16)));
+        return 0;
+    }
+
+    internal bool TryNavigateWithFrameWheel(int delta)
+    {
+        if (delta == 0 || !_playbackViewModel.CanSeek || !CanNavigate(PlaybackShortcut.FrameForward) || _schnittshuffleSeeking ||
+            (!_drainingFrameWheel && _secondsJump.IsBusy))
+            return false;
+
+        _frameWheel.Add(delta);
+        if (!_drainingFrameWheel) _ = DrainFrameWheelAsync();
+        return true;
+    }
+
+    private async Task DrainFrameWheelAsync()
+    {
+        _drainingFrameWheel = true;
+        try
+        {
+            while (_frameWheel.TryTake(out var direction))
+            {
+                var action = direction > 0 ? PlaybackShortcut.FrameForward : PlaybackShortcut.FrameBackward;
+                if (!CanRepeatNavigation(action))
+                {
+                    _frameWheel.Clear();
+                    break;
+                }
+                await _secondsJump.JumpOnceAsync((int)action);
+            }
+        }
+        finally
+        {
+            _drainingFrameWheel = false;
+        }
     }
 
     private Task ExecuteNavigationAsync(int code) => ExecutePlaybackActionAsync(async () =>
@@ -128,6 +227,10 @@ public partial class MainWindow
             var token = _mediaInputCancellation.Token;
             switch ((PlaybackShortcut)code)
             {
+                case PlaybackShortcut.ShuffleBackward:
+                case PlaybackShortcut.ShuffleForward:
+                    await SeekSchnittshuffleAsync(forward: code > 0);
+                    break;
                 case PlaybackShortcut.FrameBackward: await _playbackViewModel.StepBackwardAsync(token); break;
                 case PlaybackShortcut.FrameForward: await _playbackViewModel.StepForwardAsync(token); break;
                 case PlaybackShortcut.KeyframeBackward:
@@ -186,10 +289,18 @@ public partial class MainWindow
         _cutPlanViewModel.UpdateCancelCutGesture(cancel);
         PendingStartLabel.ToolTip = $"{cancel} verwirft den offenen Anfang samt Vorschau.";
         PlayPauseButton.ToolTip = Caption(PlaybackShortcut.TogglePlayback);
+        OpenBatchCanButton.ToolTip = Caption(PlaybackShortcut.OpenBatchCan);
         JumpBackwardButton.ToolTip = Caption(PlaybackShortcut.SecondsBackward);
         JumpForwardButton.ToolTip = Caption(PlaybackShortcut.SecondsForward);
+        JumpSecondsPicker.ToolTip = $"{Caption(PlaybackShortcut.DecreaseJumpSeconds)} / {Caption(PlaybackShortcut.IncreaseJumpSeconds)}";
         StepBackwardButton.ToolTip = Caption(PlaybackShortcut.FrameBackward);
         StepForwardButton.ToolTip = Caption(PlaybackShortcut.FrameForward);
+        var previousCut = Caption(PlaybackShortcut.ShuffleBackward);
+        var nextCut = Caption(PlaybackShortcut.ShuffleForward);
+        SchnittshuffleStartButton.ToolTip = previousCut;
+        SchnittshuffleEndButton.ToolTip = nextCut;
+        AutomationProperties.SetName(SchnittshuffleStartButton, previousCut);
+        AutomationProperties.SetName(SchnittshuffleEndButton, nextCut);
         CutStartButton.ToolTip = Caption(PlaybackShortcut.CutStart);
         CutEndButton.ToolTip = Caption(PlaybackShortcut.CutEnd);
         VideoStartButton.ToolTip = Caption(PlaybackShortcut.VideoStart);

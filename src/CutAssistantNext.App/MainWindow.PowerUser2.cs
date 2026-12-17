@@ -79,7 +79,12 @@ public partial class MainWindow
         Power2PendingBorder.SetResourceReference(Border.BackgroundProperty, SystemColors.WindowBrushKey);
         PowerCutMarkersGrid.Visibility = Visibility.Collapsed;
         Power2EditingDock.Visibility = Visibility.Visible;
-        foreach (var button in _standardToolAppearance.Keys) CompactButton(button, true);
+        foreach (var button in _standardToolAppearance.Keys)
+        {
+            var margin = button.Margin;
+            CompactButton(button, true);
+            if (_cutEngineButtons.Contains(button) || button == ReopenCutReviewButton) button.Margin = margin;
+        }
         foreach (var button in _standardPlaybackAppearance.Keys)
         {
             CompactButton(button, false);

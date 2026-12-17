@@ -8,7 +8,7 @@ Ein maximiert geschlossenes Fenster öffnet wieder maximiert. Ein zuvor minimier
 
 ## 1. Einmalig einrichten
 
-Starte CAN aus dem Startmenü oder direkt über `CutAssistantNext.App.exe` im vollständig entpackten Portable-Ordner. Das Hauptfenster zeigt **Cut Assistant Next · 2.0**. Setup und Portable verwenden das CAN-Profil des angemeldeten Windows-Benutzers. Die Systemvoraussetzungen und der Upgradepfad stehen in der [README](../README.md).
+Starte CAN aus dem Startmenü oder direkt über `CutAssistantNext.App.exe` im vollständig entpackten Portable-Ordner. Die Kopfzeile zeigt **Cut Assistant Next · 2.0** und die Build-Nummer der laufenden Version. Setup und Portable verwenden das CAN-Profil des angemeldeten Windows-Benutzers. Die Systemvoraussetzungen und der Upgradepfad stehen in der [README](../README.md).
 
 | Einstellung | Verwendung |
 | --- | --- |
@@ -30,13 +30,27 @@ Die drei Ansichten Standard, Power-User 1 und Power-User 2 organisieren dieselbe
 
 ## 3. Eine Cutlist wählen oder selbst beginnen
 
+Unter der Timeline zeigt **Geschnitten** die geschätzte Position im späteren Film und dessen geschätzte Gesamtdauer. Innerhalb eines entfernten Bereichs bleibt die geschätzte Position konstant. Die Anzeige folgt der Wiedergabe und dem Positionsregler und berücksichtigt abgeschlossene rote oder grüne Bereiche. Die Originalposition bleibt separat sichtbar.
+
+**Batch-CAN** steht in allen drei Ansichten neben **Namensmaske**. Das Fenster lässt sich auch ohne geladene Aufnahme unter **Werkzeuge → Batch-CAN** oder mit **Umschalt+B** öffnen. Unter **Einstellungen → Tastenkürzel** kannst du das Kürzel ändern.
+
 CAN sucht beim Öffnen der Aufnahme und über die Schaltfläche für die Cutlist-Suche. In der gemeinsamen Liste erscheinen passende Server-Treffer und die gefundenen lokalen Dateien. Bei OTR-Aufnahmen vergleicht CAN Titel- und Folgenblock, Datum, Aufnahmebeginn, Sender und nominelle Dauer. Der Befund **Aufnahme zugeordnet** bezieht sich auf den gemeldeten Dateinamen. CAN prüft beim Herunterladen zusätzlich den Originalnamen aus der Cutlist.
 
-Mit **Auch Cutlists anderer Aufnahmequalitäten anzeigen** in den Cutlist-Einstellungen erhältst du gekennzeichnete Alternativen derselben Ausstrahlung. Bestätige die Rückfrage und prüfe die Schnittgrenzen im Film. Andere Aufnahmequalitäten können abweichende Bildraten oder Schnittgrenzen haben.
+Bei derselben OTR-Ausstrahlung berücksichtigt CAN die unterstützten AVI- und MP4-Fassungen. Die Trefferliste zeigt die Quelle, das Format und die alternative Fassung an. Liegt dieselbe Cutlist auf dem Server und lokal vor, erscheinen beide Treffer.
+
+**Auch Cutlists anderer Aufnahmequalitäten anzeigen** ist ab Build 74 standardmäßig aktiviert. Die Option gilt für den Server, den Aufnahmeordner und den eingestellten Cutlist-Ordner. Deine gespeicherte Auswahl bleibt nach einem Neustart oder Upgrade erhalten. Bei ausgeschalteter Option bleiben Treffer mit gleicher Aufnahmequalität in einem anderen unterstützten Container sichtbar. Bestätige vor der Übernahme die Rückfrage zur abweichenden Fassung und prüfe die Schnittgrenzen im Film. Bei einer deutlich abweichenden Dateigröße folgt die separate Größenrückfrage.
+
+Bei derselben Ausstrahlung in einer alternativen Aufnahmefassung kann CAN Cutlists zwischen **25 und 50 fps** in beide Richtungen übernehmen. Nach den bisherigen Sicherheitsrückfragen prüft CAN die tatsächlichen Bildzeiten der geladenen Datei und fragt, ob du die Grenzen auf dieses Bildraster umrechnen und laden möchtest. Die Schnittzeiten werden nur auf benachbarte Bildgrenzen gerundet. Bei unbelegten Grenzen oder wesentlich abweichendem Videoende bleibt die Cutlist ungeladen. Prüfe danach alle Übergänge im Film. Beim Speichern verwendet CAN Dateiname, Größe und Bildrate der geladenen Aufnahme. Die Vorlage bleibt erhalten.
+
+**CAN erspart das Suchen. Der Schnitt-Master entscheidet.** Fremde Cutlists liefern eine Schnittvorlage. CAN übernimmt ihre Zeiten ohne automatische Verschiebung oder Streckung und ermittelt passende Framegrenzen der Zielaufnahme. Prüfe und korrigiere die Übergänge besonders bei verschiedenen Aufnahmequalitäten und Bildraten. Mit **Nein** bleibt dein bisheriger Schnittstand erhalten. Ein aus der Vorlage übernommener Filmnamensvorschlag kann weiterhin einen Zusatz wie **HQ** enthalten und lässt sich frei bearbeiten. [Technische Details zur Bildratenübernahme](CUTLIST-BILDRATE-BUILD75.md)
+
+Eigene lokale Cutlists zur identischen Aufnahme lassen sich nach der regulären Ja-/Nein-Abfrage am selben Pfad speichern. Bei einer Bestandsdatei ohne CAN-Herkunftsmarker müssen der Autor mit deinem eingestellten Autor und der Speicherort mit **Eigene Cutlists** übereinstimmen. Fremde, nicht eindeutig zuordenbare und qualitäts- oder bildratenübergreifend übernommene Vorlagen bearbeitest du als neue Datei mit **Speichern unter**.
+
+Wenn einzelne Serverabfragen fehlschlagen, zeigt CAN die verwertbaren Treffer und einen Hinweis auf die unvollständige Suche an. [Technische Regeln zur Cutlist-Suche](CUTLIST-ZUORDNUNG-BUILD74-20261203.md)
 
 Öffnest du über **Cutlist laden** eine lokale Datei mit unklarer oder abweichender Herkunft, kannst du sie nach ausdrücklicher Bestätigung als Vorlage verwenden. Prüfe dann die Grenzen in der aktuellen Aufnahme. Dateigröße, Bildrate, Schnittgrenzen und kurze Endfragmente werden wie bisher geprüft.
 
-Mit **Cutlist erzeugen** speicherst du einen eigenen Schnittplan. Ein offener Anfang ist vorher abzuschließen. Die Namensmaske und der Skriptkatalog können den vorgeschlagenen Filmnamen befüllen. Der technische Dateiname der Cutlist bleibt der Originalaufnahme zugeordnet. Prüfe vor dem Speichern den Zielordner, insbesondere wenn bereits eine gleichnamige Cutlist existiert.
+Mit **Cutlist erzeugen** speicherst du den aktuellen Schnittplan. Ein offener Anfang ist vorher abzuschließen. Die Namensmaske und der Skriptkatalog können den vorgeschlagenen Filmnamen befüllen. Der technische Dateiname der Cutlist bleibt der Originalaufnahme zugeordnet. Prüfe vor dem Speichern den Zielordner. Wenn du die Schnitte einer fremden Cutlist verändert hast, kannst du die bearbeitete Fassung mit Verweis auf den ursprünglichen Autor als eigene Arbeit speichern. Eine unveränderte Kopie bleibt der fremden Quelle zugeordnet.
 
 Bei einer tatsächlich verwendeten fremden Server-Cutlist bietet CAN **Bewerten** an. Die Skala reicht von 0 bis 5. **Absenden**, **Überspringen** und **Abbrechen** haben eigene Wirkungen. Das Hochladen einer eigenen Cutlist wird im entsprechenden Cutlist-Ablauf ausdrücklich ausgelöst. [Details zur Bewertung](CUTLIST-BEWERTUNG-BUILD55.md)
 
@@ -44,9 +58,13 @@ Bei einer tatsächlich verwendeten fremden Server-Cutlist bietet CAN **Bewerten*
 
 - **Rot** markiert Bereiche, die entfernt werden. Beispiel Werbung zwischen zwei Programmteilen.
 - **Grün** markiert Bereiche, die der fertige Film behalten soll. Prüfe vor dem Start die Anzahl und Dauer der Behaltebereiche.
-- Beim **Schnittshuffle** den Schnitt auswählen und zwischen Anfang und Ende wechseln. Fortgesetztes Wechseln führt zum benachbarten Schnitt. Einzelbildkorrekturen aktualisieren die Auswahl in Tabelle und Timeline.
-- Für unsichere Übergänge die **Frame-Lupe** verwenden. Mit den Keyframe-Tasten prüfen, wo MP4Box sauber ansetzen kann. Der framegenaue Weg steht über otr-can bereit.
+- Beim **Schnittshuffle** mit den beiden Schaltflächen oder mit **Umschalt+←** und **Umschalt+→** zwischen Schnittgrenzen wechseln. Beide Tastenkürzel sind unter **Einstellungen → Tastenkürzel** änderbar. Fortgesetztes Wechseln führt zum benachbarten Schnitt. Einzelbildkorrekturen aktualisieren die Auswahl in Tabelle und Timeline.
+- Mit **↑** oder **↓** wechselst du während der Filmsuche zwischen **1, 5, 10, 30 und 60 Sekunden**. Die Auswahl neben den Sekundenpfeilen zeigt die aktive Sprungweite. Erst ein anschließender Sekundensprung bewegt die Filmposition. Du kannst weiterhin eigene Werte im Feld eingeben. Beim regulären Beenden speichert CAN den letzten gültigen Wert.
+- Bei pausierter Wiedergabe über der Videovorschau im Hauptfenster geht ein Mausrad-Rastschritt nach oben ein Bild vor und nach unten ein Bild zurück. Das Mausrad reagiert sofort. Bei sehr schnellem Drehen begrenzt CAN den Rückstand, damit die Vorschau zügig auf einen Richtungswechsel reagiert.
+- Für unsichere Übergänge die **Frame-Lupe** verwenden. Mit den Keyframe-Tasten prüfen, wo MP4Box sauber ansetzen kann. Für framegenaue Schnitte stehen otr-can Light und otr-can zur Verfügung.
 - Im **Spotlight-CAN** grobe Werbegrenzen visuell finden und an CAN zurückgeben. Einen offenen Entfernen-Bereich kannst du dort bis zum tatsächlichen Videoende abschließen. [Spotlight-Bedienung](SPOTLIGHT-README.md)
+
+CAN vergleicht die Bereiche, die im fertigen Film bleiben. Ein Wechsel zwischen Rot und Grün und das exakte Zurücksetzen geänderter Grenzen gelten daher als unveränderter Schnittstand. Bei ungesicherten Schnitten oder einem offenen Schnittanfang fragt CAN vor dem Verlassen des aktuellen Schnittplans nach. Geänderte Angaben im Dialog **Cutlist erzeugen** werden beim Abbrechen gesondert behandelt.
 
 ## 5. Namen für Film und Cutlist festlegen
 
@@ -58,13 +76,21 @@ Nach dem bestätigten Schnittstart, Einreihen oder Speichern einer Cutlist stehe
 
 ## 6. Videos schneiden und kontrollieren
 
+Bei geeigneten Keyframe-Grenzen empfiehlt CAN **MP4Box – schnell, keyframeorientiert**. Andernfalls empfiehlt CAN je nach technischer Eignung **otr-can Light – framegenau, Ton kopieren** und **otr-can – framegenau, Ton neu kodieren** gleichberechtigt. Alle technisch verfügbaren Verfahren bleiben manuell auswählbar. Im Dialog **Cutlist erzeugen** erscheinen sie in derselben Reihenfolge unter **Vorgesehener Schnittmotor**.
+
 ### MP4Box
 
 Für einen schnellen MP4-Schnitt einen geeigneten Satz Keyframe-Grenzen wählen. Bei mehreren Bereichen führt CAN die Segmente zusammen. Die vorhandenen Tonspuren und die Ausgabeordner in der Vorbereitung prüfen. Bei ungeeigneten Übergängen können kurze Bildblitzer auftreten. Prüfe nach dem Schnitt besonders die Werbegrenzen.
 
+### otr-can Light
+
+Light schneidet das Bild framegenau und übernimmt die vorhandenen komprimierten Tonpakete sämtlicher Spuren. An Schnittstellen sind kurze hörbare Übergänge möglich. Prüfe im Kontrollplayer die Übergänge, die Tonspuren und die Synchronität am Filmende.
+
+Eine AC-3-Tonspur, die innerhalb derselben Aufnahme zwischen Stereo und Dolby Digital 5.1 wechselt, kann einen kontrollierten Abbruch auslösen. Im Praxistest mit „Bon Appetit“ brach Light bei der abschließenden Audiokanalprüfung ab. Reguläres otr-can hielt bei der PCM-Verarbeitung an. Der anschließende Schnitt mit MP4Box war erfolgreich. Nach einem solchen Befund kannst du MP4Box als Schnittverfahren wählen und Bild, Ton und Übergänge im Kontrollplayer prüfen. Die Ursache des Kanalprüfungsfehlers ist noch offen. [Build-76-Praxisnachweis](CAN-BUILD76-PRAXISNACHWEISE-20261217.md)
+
 ### otr-can und E-AC-3
 
-Wenn die Grenze auf einem konkreten Bild liegen soll, otr-can wählen. CAN prüft Werkzeuge, Zeitstruktur und Audioverarbeitung und zeigt Fortschritt im Schnittfenster. Bei geeigneter Paketlage kann otr-can E-AC-3 kopieren. Bei einem bildgenauen Schnitt innerhalb eines Pakets kann CAN die verlustbehaftete E-AC-3-Neukodierung ausdrücklich anbieten. Vor Zustimmung Audioformat und mögliche Auswirkungen beachten. Bei AAC-Lücken oder nicht verarbeitbaren Spuren stehen nur die vom Dialog für den konkreten Befund angebotenen Entscheidungen bereit. [Schnittmotoren und Audio](CAN-2.0-FUNKTIONEN.md#mp4box-und-otr-can)
+Wenn die Grenze auf einem konkreten Bild liegen soll, otr-can wählen. CAN prüft Werkzeuge, Zeitstruktur und Audioverarbeitung und zeigt Fortschritt im Schnittfenster. Bei geeigneter Paketlage kann otr-can E-AC-3 kopieren. Bei einem bildgenauen Schnitt innerhalb eines Pakets kann CAN die verlustbehaftete E-AC-3-Neukodierung ausdrücklich anbieten. Vor Zustimmung Audioformat und mögliche Auswirkungen beachten. Bei einem Audioabbruch zeigt der Dialog die verfügbaren Möglichkeiten. **Mit otr-can Light schneiden** startet im Einzelbetrieb nach deiner Wahl mit denselben Schnittgrenzen und vorhandenen Tonpaketen. In Batch-CAN wird der Auftrag für den nächsten Start eingereiht. Vorhandene Tonfehler können hörbar bleiben. Prüfe danach Bild, Ton und Synchronität. [Schnittmotoren und Audio](CAN-2.0-FUNKTIONEN.md#mp4box-und-otr-can)
 
 ### Arbeitsordner und Speicherplatz
 
@@ -76,13 +102,21 @@ Nach dem Schnitt den Film im Kontrollplayer öffnen. Bild, Ton und Synchronität
 
 ## 7. Stapeln mit Batch-CAN
 
-Gespeicherte Cutlist und gewünschten Schnittmotor wählen. Im Benennungsdialog Ziel und Namen bestätigen und **In Batch** anklicken. Das Batch-Fenster zeigt Fortschritt, zu entscheidende Situationen, Fehler und fertige Aufträge. Bei einer Entscheidung bearbeitet CAN nach Möglichkeit die nächsten geeigneten Aufträge weiter. Fertige Ausgaben im Kontrollplayer prüfen und manuell freigeben. Der bei der Einreihung bestätigte Ausgabename bleibt beim Auftrag. Die Warteschlange gilt für die laufende Sitzung. [Batch-CAN im Detail](BUILD63-BATCH-CAN-WPF.md)
+Gewünschten Schnittmotor wählen, im Benennungsdialog Ziel und Namen bestätigen und **In Batch** anklicken. Eine passende lokale Cutlist verwendet CAN direkt. Für einen nachweislich veröffentlichten Schnittstand ohne lokale Kopie kannst du **Lokal speichern** oder **Direkt zu Batch-CAN** wählen. Hast du eine vorhandene Cutlist bearbeitet, ist die direkte Übergabe nach einer Verlustwarnung möglich. Diese Änderungen bleiben dann nur in der laufenden Batch-Sitzung erhalten. Bei einem neuen eigenen Schnittstand ohne passende Datei ist lokales Speichern Pflicht. Ein abgebrochener Speichervorgang reiht keinen Auftrag ein. [Batch-CAN im Detail](BUILD63-BATCH-CAN-WPF.md)
 
-Nach Ende des Laufs bleibt der **Batch-Abschlusshinweis** im Hauptfenster sichtbar. Er nennt fertige Ergebnisse, fehlgeschlagene Aufträge und offene Entscheidungen. Ein Klick öffnet die Batch-Übersicht. **Hinweis ausblenden** bestätigt ihn. Nach **Als geprüft freigeben** kann eine als eigene bekannte Cutlist per **Cutlist auf Server hochladen** ausdrücklich veröffentlicht werden. **Ohne Upload fortfahren** schließt den Cutlist-Schritt ohne Upload ab. Fehlgeschlagene Uploads bleiben sichtbar und können erneut versucht werden.
+Das Batch-Fenster zeigt Fortschritt, offene Entscheidungen, Fehler und fertige Aufträge. Prüfe fertige Ausgaben im Kontrollplayer und gib sie manuell frei. Bei einer unveränderten fremden Cutlist verschwindet der Film nach der Freigabe und einer gegebenenfalls abgeschlossenen oder übersprungenen Bewertung automatisch aus **Prüfen**.
+
+Mit **Cutlist überarbeiten** öffnest du aus **Prüfen** die Originalaufnahme mit den Bereichen des Auftrags. Das funktioniert auch bei einer Cutlist, die nur in der Batch-Sitzung vorliegt. Wähle für den korrigierten Schnitt einen freien Ausgabenamen. Während der Überarbeitung bleibt der bisherige Film erhalten und seine Freigabe ist gesperrt. Scheitert ein neu eingereihter Korrekturauftrag, führt **Bisherigen Film wieder prüfen** zum ursprünglichen Auftrag zurück.
+
+Nach einem erfolgreichen Einzelschnitt wählst du in Batch-CAN **Korrektur prüfen**. Prüfe die Ausgabe im Kontrollplayer und bestätige anschließend **Geprüfte Korrektur übernehmen**. Die Freigabe gilt für die korrigierte Ausgabe. **Überarbeitung beenden** stellt den bisherigen Film wieder zur Prüfung. Ungesicherte Schnitte bleiben dabei im Hauptfenster und können dort gespeichert werden.
+
+Nach Ende des Laufs bleibt der **Batch-Abschlusshinweis** im Hauptfenster sichtbar. Er nennt fertige Ergebnisse, fehlgeschlagene Aufträge und offene Entscheidungen. Ein Klick öffnet die Batch-Übersicht. **Hinweis ausblenden** bestätigt ihn. Nach **Als geprüft freigeben** kann eine als eigene bekannte Cutlist per **Cutlist auf Server hochladen** ausdrücklich veröffentlicht werden. Unveränderte fremde Schnittbereiche und eigene Schnittstände, die für dieselbe Aufnahme und dasselbe Serverkonto bereits hochgeladen wurden, erzeugen keine Upload-Entscheidung. Eine Änderung am Filmtitel oder Kommentar allein reicht dafür ebenfalls nicht aus. **Ohne Upload fortfahren** schließt den Cutlist-Schritt ab. Fehlgeschlagene Uploads bleiben sichtbar und können erneut versucht werden.
 
 Für eine fremde bewertbare Server-Cutlist führt **Über Cutlist-Bewertung entscheiden** zur Bewertung oder zum bewussten Überspringen. Sobald keine Aufgabe mehr offen ist, verschwindet der Film aus **Prüfen**. Seine Freigabe zählt in der laufenden Sitzung weiter.
 
-Bei nachgewiesener AAC-Zeitlücke bietet **Entscheidung erforderlich** die experimentelle Reparatur an. Sie benötigt eine ausdrückliche Bestätigung und einen neuen Batch-Start. Nach dem Schnitt prüfst und bestätigst du das Ergebnis wie jeden anderen Film. Ein neuer Batch-Start liest die gespeicherten Werkzeugpfade auch für wartende Wiederholungsaufträge ein. Im Protokoll stehen die verwendeten Werkzeuge. Unter **Einstellungen → Schnittanwendung → MP4Box-Funktion prüfen** kannst du Pfad, Version und Teststatus prüfen.
+Bei einem otr-can-Tonfehler zeigt das aktive Batch-Fenster eine Entscheidungshilfe mit Filmname und, falls nachgewiesen, der Dauer der Audiolücke. Über **Audio-Entscheidung öffnen** kannst du sie erneut aufrufen. **Nein** lässt den Auftrag zur späteren Entscheidung stehen. **Technische Details** öffnet das vollständige Protokoll. Je nach Befund kannst du MP4Box, geprüfte Resttonspuren, E-AC-3-Neukodierung oder die experimentelle AAC-Zeitlückenreparatur wählen. Weitere Aufträge laufen unabhängig weiter. Ein gewählter Folgeversuch wartet auf den nächsten Batch-Start und übernimmt dann die gespeicherten Werkzeugpfade.
+
+Bei einem sehr kurzen letzten Behaltebereich kann MP4Box unter Umständen kein nutzbares Bild liefern. Verwende dann die Endbereichsprüfung im MP4Box-Einzelschnitt oder korrigiere die Schnittgrenzen und reihe neu ein. Prüfe nach einem Wechsel zu MP4Box Bild, Ton, Synchronität und Übergänge.
 
 ## 8. Filmteile im Klebecenter verbinden
 
@@ -99,3 +133,7 @@ Im **Klebecenter** zwei bereits geschnittene MP4-Teile auswählen. CAN zeigt die
 | Beschädigte Skripteinstellung | Katalogmeldung beachten. Mitgelieferte Vorlagen sind weiterhin auswählbar. Die betroffene Benutzerskriptdatei vor Änderungen separat sichern. |
 
 Für die persönliche 2.0-Prüfung stehen die [Windows-11-Abnahme](WINDOWS-11-ABNAHME-2.0.md) und die [Gegenprüfung](WINDOWS-11-GEGENPRUEFUNG-2.0.md) bereit.
+
+## Danksagung
+
+Michael Picht (mipi) und den Mitwirkenden an otr und otr-utils wird für die technische Grundlage von otr-can und otr-can Light gedankt. Martin wird für die Idee der visuellen Werbesuche und die ursprüngliche AutoIt-Implementierung gedankt. [Herkunft und Danksagung](DANKSAGUNG.md)

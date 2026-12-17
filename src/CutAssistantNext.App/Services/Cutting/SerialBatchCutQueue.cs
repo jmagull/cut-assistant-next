@@ -10,9 +10,14 @@ internal sealed record BatchCutJob(CutEngineKind Engine, CutRequest Request)
     internal Guid Id { get; } = Guid.NewGuid();
     internal CutEditingMode EditingMode { get; init; }
     internal string? SavedCutlistPath { get; init; }
+    internal BatchCutlistStorage? DirectCutlistMode { get; init; }
     internal BatchCutlistUpload? OwnCutlistUpload { get; init; }
     internal UsedCutlistRatingContext? CutlistRating { get; init; }
     internal string? AacRepairConsent { get; init; }
+    internal string? TrackRecoveryConsent { get; init; }
+    internal bool UseMp4BoxFallback { get; init; }
+    internal BatchCutEditorSnapshot? EditorSnapshot { get; init; }
+    internal Guid? PreviousJobId { get; init; }
     internal bool UseOutputDirectoryForTemp { get; init; }
     internal BatchCutDecision? PreparationDecision { get; init; }
 }
@@ -31,9 +36,12 @@ internal sealed record BatchCutOutcome(
     BatchCutDecision? Decision = null);
 
 internal sealed record BatchAacRepair(string Evidence, string Description);
+internal sealed record BatchAudioGap(int Count, decimal Milliseconds);
 
 internal sealed record BatchCutDecision(string Diagnosis, IReadOnlyList<string> Options, bool CanChooseDifferentOutput = false,
-    bool CanAuthorizeEac3Reencode = false, BatchAacRepair? AacRepair = null)
+    bool CanAuthorizeEac3Reencode = false, BatchAacRepair? AacRepair = null,
+    bool CanUseMp4Box = false, string? VerifiedTracks = null, bool IsAudioDecision = false,
+    IReadOnlyList<string>? UnavailableReasons = null, BatchAudioGap? AudioGap = null, bool CanUseOtrCanLight = false)
 {
     internal static BatchCutDecision OutputExists(string path) =>
         new($"Der Zielname ist bereits belegt: {path}",
@@ -47,6 +55,9 @@ internal sealed record BatchCutDecision(string Diagnosis, IReadOnlyList<string> 
         if (job.AacRepairConsent is { } consent && offer.Repair.IsAvailable && offer.RepairFailure is null &&
             string.Equals(offer.Repair.Evidence, consent, StringComparison.Ordinal))
             return Task.FromResult(AudioRecoveryChoice.RepairAacGaps);
+        if (job.TrackRecoveryConsent is { } trackConsent &&
+            string.Equals(TrackEvidence(offer), trackConsent, StringComparison.Ordinal))
+            return Task.FromResult(AudioRecoveryChoice.RetainVerifiedTracks);
 
         var decision = FromAudioOffer(offer);
         return Task.FromException<AudioRecoveryChoice>(decision is null
@@ -56,21 +67,39 @@ internal sealed record BatchCutDecision(string Diagnosis, IReadOnlyList<string> 
     internal static BatchCutDecision? FromAudioOffer(AudioRecoveryOffer offer)
     {
         var options = new List<string>();
+        var unavailable = new List<string>();
         if (offer.CanReencodeEac3)
-            options.Add("E-AC-3-Neukodierung bestätigen und mit unveränderten Behaltebereichen erneut einreihen.");
-        if (offer.Mp4BoxAvailable) options.Add("Im Einzelschnitt einen vollständigen Neustart mit MP4Box bestätigen.");
+            options.Add(AudioRecoveryOffer.Eac3ReencodeNotice);
+        if (offer.Mp4BoxAvailable) options.Add(OtrCanMp4BoxFallbackCutService.Notice);
+        else unavailable.Add(offer.Mp4BoxStatus);
+        if (offer.CanUseOtrCanLight) options.Add(AudioRecoveryOffer.LightNotice);
         var repair = offer.Repair.IsAvailable && offer.Repair.Evidence is { } evidence && offer.RepairFailure is null
             ? new BatchAacRepair(evidence, offer.Repair.Description) : null;
-        if (repair is not null)
-            options.Add("AAC-Zeitlücken reparieren (experimentell) und erneut einreihen.");
-        else if (offer.Repair.IsAvailable)
-            options.Add("Im Einzelschnitt die experimentelle AAC-Reparatur erneut prüfen und bestätigen.");
-        if (offer.TrackRecovery?.Restart is not null) options.Add("Im Einzelschnitt die geprüften Resttonspuren wählen.");
+        if (repair is not null) options.Add(repair.Description);
+        else unavailable.Add(offer.Repair.IsAvailable
+            ? "Die AAC-Reparatur hat keinen erneut überprüfbaren Nachweis für Batch-CAN."
+            : offer.RepairStatus);
+        var tracks = TrackEvidence(offer);
+        if (tracks is not null) options.Add(tracks);
+        else if (offer.TrackStatus is { } trackStatus) unavailable.Add(trackStatus);
         if (offer.Failure.IsEac3PacketCopyRejected)
             options.Add("Behaltebereiche prüfen und den Auftrag mit passenden E-AC-3-Paketgrenzen neu vorbereiten.");
-        return options.Count == 0 ? null : new(offer.Diagnosis, options.AsReadOnly(),
-            CanAuthorizeEac3Reencode: offer.CanReencodeEac3, AacRepair: repair);
+        var diagnosis = offer.Diagnosis;
+        if (!string.Equals(diagnosis, offer.Failure.Message, StringComparison.Ordinal))
+            diagnosis += Environment.NewLine + offer.Failure.Message;
+        var gap = offer.Failure.Diagnostic is { Classification: "source_coverage_gap", SampleRate: > 0 } diagnostic &&
+            diagnostic.Issues.Count > 0
+            ? new BatchAudioGap(diagnostic.Issues.Count,
+                diagnostic.Issues.Sum(issue => (decimal)issue.MissingSamples) * 1000 / diagnostic.SampleRate)
+            : null;
+        return new(diagnosis, options.AsReadOnly(), CanAuthorizeEac3Reencode: offer.CanReencodeEac3,
+            AacRepair: repair, CanUseMp4Box: offer.Mp4BoxAvailable, VerifiedTracks: tracks, IsAudioDecision: true,
+            UnavailableReasons: unavailable.AsReadOnly(), AudioGap: gap, CanUseOtrCanLight: offer.CanUseOtrCanLight);
     }
+
+    private static string? TrackEvidence(AudioRecoveryOffer offer) =>
+        offer.TrackRecovery is { IsAvailable: true } track && offer.TrackRecoveryFailure is null &&
+        offer.RepairFailure is null && offer.Eac3ReencodeFailure is null ? track.Description : null;
 }
 
 internal sealed class BatchCutDecisionException(BatchCutDecision decision, Exception? inner = null)
@@ -114,6 +143,7 @@ internal sealed class SerialBatchCutQueue(Func<BatchCutJob, IProgress<CutProgres
                     throw new FileNotFoundException($"Der Quellfilm ist nicht erreichbar: {request.OriginalFilePath}", request.OriginalFilePath);
                 if (!File.Exists(request.SourceFilePath))
                     throw new FileNotFoundException($"Die Arbeitsdatei ist nicht erreichbar: {request.SourceFilePath}", request.SourceFilePath);
+                job.EditorSnapshot?.Source.Verify(request.OriginalFilePath);
                 if (request.OverwriteExistingOutput || File.Exists(request.OutputFilePath) ||
                     Directory.Exists(request.OutputFilePath))
                     throw new BatchCutDecisionException(BatchCutDecision.OutputExists(request.OutputFilePath));

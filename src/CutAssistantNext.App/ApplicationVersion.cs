@@ -17,6 +17,8 @@ public static class ApplicationVersion
 
     public static string NumericVersion => FileVersion.ToString(3);
     public static string TechnicalVersion => FileVersion.ToString(4);
+    public static string BuildLabel => FormatBuildLabel(FileVersion);
+    internal static string FormatBuildLabel(Version fileVersion) => $"Build {fileVersion.Revision}";
     internal static string? CandidateName => Candidate;
 
     public static string DisplayName =>

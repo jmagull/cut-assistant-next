@@ -41,37 +41,67 @@ internal sealed class ConfiguredCutEngineFactory
         {
             CutEngineKind.Mp4Box => _mp4BoxFactory.Create(progress),
             CutEngineKind.OtrCan => CreateNativeWithFallback(settings, progress),
+            CutEngineKind.OtrCanLight => CreateLight(settings),
             _ => throw new ArgumentOutOfRangeException(nameof(kind))
         };
+
+    private ICutEngine CreateLight(OtrCanSettings settings)
+    {
+        var (native, ffmpeg, paths) = ResolveNative(settings, _ffmpegSettings);
+        return CreateCheckedOtrCan(native, ffmpeg, paths, copyAudioPackets: true);
+    }
 
     private ICutEngine CreateNativeWithFallback(OtrCanSettings settings, IProgress<CutProgressUpdate>? progress)
     {
         var normal = _otrCanFactory(settings);
         if (_confirmMp4BoxFallback is null && _chooseAudioRecovery is null) return normal;
-        async Task<ICutEngine> Alternative(IProgress<CutProgressUpdate>? reporter, CancellationToken token)
-        {
-            var alternative = await _mp4BoxFactory.CreateCheckedAsync(reporter, token, toolSettings: _ffmpegSettings).ConfigureAwait(false);
-            var ffmpeg = _ffmpegSettings ?? new FfmpegSettingsStore().Load() ?? FfmpegSettings.CreateDefault();
-            var resolver = new ToolPathResolver();
-            var ffmpegPath = resolver.Resolve(BundledToolKind.Ffmpeg, ffmpeg.FfmpegExecutablePath);
-            var ffprobePath = resolver.Resolve(BundledToolKind.Ffprobe, ffmpeg.FfprobeExecutablePath);
-            return new Mp4BoxFallbackPreparation(alternative, new FfprobeRunner(ffprobePath).RunAsync,
-                (input, output, analysis, updates, cancellation) => VideoPreparation.PrepareAsync(
-                    input, output, analysis, ffmpegPath, ffprobePath, updates ?? new Progress<CutProgressUpdate>(), cancellation));
-        }
         if (_chooseAudioRecovery is not null)
         {
             var (native, ffmpeg, paths) = ResolveNative(settings, _ffmpegSettings);
-            return new OtrCanMp4BoxFallbackCutService(normal, Alternative, _chooseAudioRecovery,
+            return new OtrCanMp4BoxFallbackCutService(normal, CreateMp4BoxFallbackAsync, _chooseAudioRecovery,
                 new AacGapRepairService(paths, captureConsentEvidence: _captureBatchEvidence), _mp4BoxFactory.CheckAvailabilityAsync,
-                new OtrCanAudioTrackRecovery(paths, indices => CreateCheckedOtrCan(native, ffmpeg, paths, verifiedIndices: indices)));
+                new OtrCanAudioTrackRecovery(paths, indices => CreateCheckedOtrCan(native, ffmpeg, paths, verifiedIndices: indices)),
+                async (failure, token) =>
+                {
+                    if (!failure.CanCopyAudioWithLight) return null;
+                    var tools = await new OtrCanToolChecker().CheckAsync(native, ffmpeg, token, requireLight: true).ConfigureAwait(false);
+                    return tools.All(tool => tool.IsAvailable)
+                        ? CreateCheckedOtrCan(native, ffmpeg, paths, copyAudioPackets: true)
+                        : null;
+                });
         }
-        return new OtrCanMp4BoxFallbackCutService(normal, Alternative, _confirmMp4BoxFallback!);
+        return new OtrCanMp4BoxFallbackCutService(normal, CreateMp4BoxFallbackAsync, _confirmMp4BoxFallback!);
+    }
+
+    internal ICutEngine CreateConfirmedMp4BoxFallback() => new ConfirmedMp4BoxFallback(CreateMp4BoxFallbackAsync);
+
+    private async Task<ICutEngine> CreateMp4BoxFallbackAsync(IProgress<CutProgressUpdate>? reporter, CancellationToken token)
+    {
+        var alternative = await _mp4BoxFactory.CreateCheckedAsync(reporter, token, toolSettings: _ffmpegSettings).ConfigureAwait(false);
+        var ffmpeg = _ffmpegSettings ?? new FfmpegSettingsStore().Load() ?? FfmpegSettings.CreateDefault();
+        var resolver = new ToolPathResolver();
+        var ffmpegPath = resolver.Resolve(BundledToolKind.Ffmpeg, ffmpeg.FfmpegExecutablePath);
+        var ffprobePath = resolver.Resolve(BundledToolKind.Ffprobe, ffmpeg.FfprobeExecutablePath);
+        return new Mp4BoxFallbackPreparation(alternative, new FfprobeRunner(ffprobePath).RunAsync,
+            (input, output, analysis, updates, cancellation) => VideoPreparation.PrepareAsync(
+                input, output, analysis, ffmpegPath, ffprobePath, updates ?? new Progress<CutProgressUpdate>(), cancellation));
+    }
+
+    private sealed class ConfirmedMp4BoxFallback(
+        Func<IProgress<CutProgressUpdate>?, CancellationToken, Task<ICutEngine>> create) : ICutEngine
+    {
+        public async Task RunAsync(CutRequest request, IProgress<CutProgressUpdate>? progress = null,
+            CancellationToken cancellationToken = default) =>
+            _ = await RunWithResultAsync(request, progress, cancellationToken).ConfigureAwait(false);
+
+        public Task<CutResult> RunWithResultAsync(CutRequest request, IProgress<CutProgressUpdate>? progress = null,
+            CancellationToken cancellationToken = default) =>
+            OtrCanMp4BoxFallbackCutService.RunMp4BoxAsync(create, request, progress, cancellationToken);
     }
 
     internal static bool RequiresPreparation(CutEngineKind kind, Core.Media.MediaAnalysisResult analysis) =>
         kind == CutEngineKind.Mp4Box && !VideoPreparation.IsMp4(analysis) ||
-        kind == CutEngineKind.OtrCan &&
+        (kind is CutEngineKind.OtrCan or CutEngineKind.OtrCanLight) &&
         analysis.FormatName?.Split(',').Any(x => x.Trim().Equals("avi", StringComparison.OrdinalIgnoreCase)) == true &&
         analysis.VideoStreams.Count == 1 && analysis.VideoStreams[0].Index == 0 &&
         analysis.VideoStreams[0].CodecName == "h264";
@@ -99,14 +129,16 @@ internal sealed class ConfiguredCutEngineFactory
     }
 
     private static OtrCanCutService CreateCheckedOtrCan(OtrCanSettings native, FfmpegSettings ffmpeg, OtrCanToolPaths paths,
-        int? legacyIndex = null, IReadOnlyList<int>? verifiedIndices = null) =>
+        int? legacyIndex = null, IReadOnlyList<int>? verifiedIndices = null, bool copyAudioPackets = false) =>
         new(paths, checkTools: async (requireMp3, token) =>
         {
-            var results = await new OtrCanToolChecker().CheckAsync(native, ffmpeg, token, requireMp3).ConfigureAwait(false);
+            var results = await new OtrCanToolChecker().CheckAsync(native, ffmpeg, token, requireMp3,
+                requireLight: copyAudioPackets).ConfigureAwait(false);
             if (results.Any(r => !r.IsAvailable))
                 throw new InvalidOperationException(string.Join(Environment.NewLine,
                     results.Where(r => !r.IsAvailable).Select(r => $"{r.Name}: {r.Message}")));
             await new ToolFunctionChecks().EnsureNoKnownFailureAsync(ToolFunction.FfmpegStreamcopy,
                 [paths.Ffmpeg, paths.Ffprobe], token).ConfigureAwait(false);
-        }, retainedAudioStreamIndex: legacyIndex, verifiedAudioStreamIndices: verifiedIndices);
+        }, retainedAudioStreamIndex: legacyIndex, verifiedAudioStreamIndices: verifiedIndices,
+            copyAudioPackets: copyAudioPackets);
 }

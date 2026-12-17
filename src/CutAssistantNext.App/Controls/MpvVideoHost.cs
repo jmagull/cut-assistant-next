@@ -94,6 +94,32 @@ public sealed class MpvVideoHost : HwndHost
     public bool IsVideoWindowReady =>
         _videoWindowHandle != 0;
 
+    internal bool IsVideoWindowAt(int x, int y)
+    {
+        if (!IsVideoWindowReady || !IsVisible) return false;
+        return IsNativeVideoWindowAt(_videoWindowHandle, x, y);
+    }
+
+    internal static bool IsNativeVideoWindowAt(nint host, int x, int y)
+        => IsNativeVideoWindow(host, WindowAtScreenPoint(x, y));
+
+    internal static nint WindowAtScreenPoint(int x, int y) => WindowFromPoint(new System.Drawing.Point(x, y));
+
+    internal static bool IsNativeVideoWindow(nint host, nint window) =>
+        host != 0 && (window == host || IsChild(host, window));
+
+    internal static bool IsForegroundWindow(nint window) => GetForegroundWindow() == window;
+
+    [DllImport("user32.dll")]
+    private static extern nint GetForegroundWindow();
+
+    [DllImport("user32.dll")]
+    private static extern nint WindowFromPoint(System.Drawing.Point point);
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool IsChild(nint parent, nint child);
+
     protected override HandleRef BuildWindowCore(
         HandleRef hwndParent)
     {

@@ -12,14 +12,17 @@ public sealed class CutlistQualityAlternativesTests
     {
         const string stem = "Titel_26.11.09_20-15_sender_60_TVOON_DE";
         var file = stem + alternative;
-        var queries = CutlistRecordingIdentity.OtherQualities(stem + original);
-        Assert.Contains((file, quality), queries);
-        Assert.DoesNotContain(queries, q => q.FileName == stem + original);
-        Assert.Empty(CutlistRecordingIdentity.OtherQualities("Eigener.Film.HQ.avi"));
-        var result = new CutlistSearchResult { Id = "42", CutlistFileName = file + ".cutlist" };
-        Assert.Equal(CutlistRecordingMatch.AlternativeQuality, CutlistRecordingIdentity.Compare(stem + original, file));
+        var queries = CutlistRecordingIdentity.SearchVariants(stem + original, includeOtherQualities: true);
+        Assert.Contains(file, queries);
+        Assert.DoesNotContain(stem + original, queries);
+        Assert.DoesNotContain(file, CutlistRecordingIdentity.SearchVariants(stem + original, includeOtherQualities: false));
+        Assert.Empty(CutlistRecordingIdentity.SearchVariants("Eigener.Film.HQ.avi", includeOtherQualities: true));
+        var match = CutlistRecordingIdentity.Compare(stem + original, file, out var actualQuality);
+        Assert.True(CutlistRecordingIdentity.ChangesQuality(match));
+        Assert.Equal(quality, actualQuality);
         Assert.Equal(CutlistRecordingMatch.Different, CutlistRecordingIdentity.Compare(stem + original, file.Replace("20-15", "20-30")));
-        var row = CutlistResultRow.FromServer(result, "http://fixture.invalid/", quality);
+        var row = CutlistResultRow.FromServer(new CutlistSearchResult { Id = "42", CutlistFileName = file + ".cutlist" },
+            "http://fixture.invalid/", match, actualQuality);
         Assert.True(row.IsAlternativeQuality);
         Assert.Contains("Dateigröße", row.Details);
     }

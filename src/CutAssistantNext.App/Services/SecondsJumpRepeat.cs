@@ -25,9 +25,11 @@ internal sealed class SecondsJumpRepeat(
     private CancellationTokenSource? _hold;
     private bool _jumpInProgress;
 
+    internal bool IsBusy => _hold is not null || _jumpInProgress;
+
     internal async Task JumpOnceAsync(int direction)
     {
-        if (_hold is not null || _jumpInProgress) return;
+        if (IsBusy) return;
         await RunJumpAsync(direction);
     }
 
@@ -40,7 +42,7 @@ internal sealed class SecondsJumpRepeat(
 
     internal async Task HoldAsync(int direction, Func<bool> canRepeat)
     {
-        if (_hold is not null || _jumpInProgress) return;
+        if (IsBusy) return;
         using var hold = new CancellationTokenSource();
         _hold = hold;
         try

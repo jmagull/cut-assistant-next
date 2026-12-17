@@ -103,3 +103,12 @@ Besonders prüfen:
 - fest codierte Pfade,
 - ungetestete Zeit- und Frameberechnungen,
 - Vermischung von UI und Fachlogik.
+
+
+## Arbeitsablage und Archivnachweise
+
+- Für jeden Release-Kandidaten einen eigenen Paketsatz anlegen. Für Build 76 ist der eingefrorene Build-75-Paketsatz die Vergleichsbasis. Die Übereinstimmung von getesteten Programmdateien, Portable und Setup-Eingabebestand über SHA-256 nachweisen. Historische Abnahmen und Gegenläufe mit der jeweils verwendeten Buildnummer dokumentieren. Veröffentlichung und Übernahme in `main` erfolgen erst nach ausdrücklicher Freigabe.
+
+- CAN-Berichte, Prüfnachweise und PowerShell-Skripte zur persönlichen Ausführung im regulären Projektordner unter `C:\Users\joerg\Documents\GitHub\cut-assistant-next` ablegen. TEMP dient als Arbeitsbereich für Zwischenprodukte.
+- Dauerhafte Archiv-, Integritäts- und Rücksicherungsnachweise zusätzlich im vorgesehenen Nachweisverzeichnis auf G: Elements sichern und die Kopien per SHA‑256 kontrollieren. Für die Archivierung vom 30.11.2026 ist dies `G:\GitHub-Archiv\cut-assistant-next\20261130\04-Nachweise`.
+- Beim Wechsel des regulären Projektordners die Übergabedateien und diese Ablageregel übernehmen. Historische Archive vom regulären Build, seinen Tests und neuen Quellpaketen ausschließen.

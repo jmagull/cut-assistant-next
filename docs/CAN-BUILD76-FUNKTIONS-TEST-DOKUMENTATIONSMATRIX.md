@@ -1,0 +1,16 @@
+# Cut Assistant Next 2.0 – Funktions-, Test- und Dokumentationsmatrix für Build 76
+
+Stand 17.12.2026. Die veröffentlichte Vergleichsbasis ist Build 73. Der eingefrorene Build 75 dient dem vollständigen Quell- und Dateivergleich.
+
+| Funktion | Technischer Prüfschwerpunkt | Persönlicher Nachweis | Dokumentation |
+| --- | --- | --- | --- |
+| Cutlist-Suche | Lokale und serverseitige Treffer, Herkunft und Trennung der Ausstrahlungen | Panem in Build 74. Unterschiedliche Ausstrahlungen von Joyful Mrs. Miracle in Build 75 untersucht. | [Zuordnung](CUTLIST-ZUORDNUNG-BUILD74-20261203.md) |
+| Übernahme von Cutlists | Gleiche und alternative Qualität, 25 → 50 und 50 → 25 fps, echte Zielbildgrenzen und Metadaten | Build 75, High Potential 25 → 50 fps und „Nur noch Weihnachten im Kopf“ bei gleicher Bildrate. 50 → 25 fps automatisiert mit simuliertem Zielbildraster. | [Bildratenübernahme](CUTLIST-BILDRATE-BUILD75.md) |
+| Überschreibschutz | Eigene Datei im roten und grünen Modus bearbeiten, fremde Herkunft, alternative Fassung und Bildratenwechsel schützen | Sechs Schritte mit der korrigierten Build-75-Prüffassung bestanden. Die drei automatisierten Schutzfälle wurden bei der Build-76-Abnahme akzeptiert. | [Nutzeranleitung](NUTZERANLEITUNG.md) · [Prüfbericht](../CAN-BUILD75-CUTLIST-UEBERSCHREIBSCHUTZ-PRUEFBERICHT-20261217.md) |
+| Schnittstand, Veröffentlichung und Bewertung | Effektive Schnittgrenzen, Rückänderungen, lokale Sicherung und belegter Upload | Abnahmen von Build 74 und Batch-Praxis mit Build 75 | [Batch-CAN](BUILD63-BATCH-CAN-WPF.md) |
+| Batch-CAN und Fehlerentscheidungen | Arbeitsaufträge, erneute Bearbeitung, sichere Folgeaktion bei Audioabbrüchen, Schutz der Ausgabe | Build 74, Katie Fforde sowie Light-Ausweichschnitt. Ergänzende Batch-Praxis in Build 75. | [Funktionsübersicht](CAN-2.0-FUNKTIONEN.md) · [Nutzeranleitung](NUTZERANLEITUNG.md) |
+| Motoren und Spuren | MP4Box-Keyframes, framegenauer Videoschnitt, Paketkopie bei Light, MP3/AAC/E-AC-3 und mehrere Spuren | Build 74, Cluster G mit 32/32. Build 75 mit weiteren VM-Schnitten und historischem AVI/MP3. | [Praxisnachweise](CAN-BUILD76-PRAXISNACHWEISE-20261217.md) · [Werkzeuge](BUILD63-WERKZEUGE.md) |
+| Navigation und Ansichten | Kopfzeile, Power-User-Ansichten, Mausbedienung, Tastatur, Schnittshuffle und Zeitsprünge | Cluster D und F in Build 74 abgenommen. | [Tastenkürzel](TASTENKUERZEL-2.0.md) · [Nutzeranleitung](NUTZERANLEITUNG.md) |
+| Spotlight-CAN, Script-CAN und Herkunft | Integrierte Werbesuche, Skripte und Herkunft/Lizenz der Komponenten | Historische persönliche Nachweise und erneute automatisierte Prüfung der Bibliotheken. | [Spotlight-CAN](SPOTLIGHT-README.md) · [Danksagung](DANKSAGUNG.md) |
+| AC-3 mit Kanalwechseln | Sichere Erkennung von Stereo-/5.1-Wechseln | „Bon Appetit“, Build 76, kontrollierter Abbruch in Light und otr-can, erfolgreicher MP4Box-Fallback. Fehlerursache noch offen. | [Praxisnachweise](CAN-BUILD76-PRAXISNACHWEISE-20261217.md) |
+| Setup, Portable und NTFS | Hashvergleich, Upgrade, Portable, Deinstallation und getrennte Umgebungstests | Persönliche Build-76-Abnahme erteilt. VM-Manifest 87/87 Paketdateien, 319/319 Programmdateien, 2.0.0.76. Persönlicher Gegenlauf 4/4 NTFS und 3/3 Medienprozesse. | [Windows-11-Paketabnahme](WINDOWS-11-ABNAHME-2.0.md) · [Gegenprüfung](WINDOWS-11-GEGENPRUEFUNG-2.0.md) |

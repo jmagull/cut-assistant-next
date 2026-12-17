@@ -7,13 +7,17 @@ using CutAssistantNext.Cutlists.Model;
 
 namespace CutAssistantNext.App.Services;
 
-internal sealed record BatchCutlistUpload(string FileName, string OriginalFileName, string Fingerprint, byte[] Payload);
+internal sealed record BatchCutlistUpload(string FileName, string OriginalFileName, string Fingerprint, byte[] Payload)
+{
+    internal string? ServerScope { get; init; }
+}
 
 internal sealed class CutlistUploadHistory
 {
     private readonly string _directory;
     private readonly ConcurrentDictionary<string, byte> _owned = new();
     private readonly ConcurrentDictionary<string, byte> _uploaded = new();
+    private readonly ConcurrentDictionary<string, string> _origins = new();
 
     internal CutlistUploadHistory(string? directory = null) =>
         _directory = directory ?? Path.Combine(Path.GetDirectoryName(WindowSettingsStore.GetDefaultSettingsFilePath())!,
@@ -25,13 +29,75 @@ internal sealed class CutlistUploadHistory
 
     internal bool WasUploaded(string fingerprint) => Contains(fingerprint, ".uploaded", _uploaded);
 
-    internal BatchCutlistUpload? CaptureOwn(string path, CutlistDocument document)
+    internal bool IsOwn(CutlistDocument document) => Contains(Fingerprint(document), ".own", _owned);
+
+    internal string? ReadForeignOrigin(CutlistDocument document)
     {
         var fingerprint = Fingerprint(document);
-        return Contains(fingerprint, ".own", _owned)
-            ? new(Path.GetFileName(path), document.General.ApplyToFile, fingerprint,
-                CutlistServerUploadPayloadFactory.CreateBytes(document))
-            : null;
+        if (_origins.TryGetValue(fingerprint, out var key)) return key;
+        try
+        {
+            var stored = File.ReadAllText(Marker(fingerprint, ".origin"));
+            return stored.Length == 64 && stored.All(Uri.IsHexDigit) ? stored : null;
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException) { return null; }
+    }
+
+    internal bool RememberForeignOrigin(CutlistDocument document, string key)
+    {
+        var fingerprint = Fingerprint(document);
+        _origins[fingerprint] = key;
+        var target = Marker(fingerprint, ".origin");
+        var temporary = target + "." + Guid.NewGuid().ToString("N") + ".tmp";
+        try
+        {
+            Directory.CreateDirectory(_directory);
+            File.WriteAllText(temporary, key);
+            File.Move(temporary, target, overwrite: true);
+            return true;
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            System.Diagnostics.Trace.TraceWarning("Herkunft der Cutlist nur für diese Sitzung erfasst: {0}", error.Message);
+            return false;
+        }
+        finally
+        {
+            try { File.Delete(temporary); }
+            catch (Exception error) when (error is IOException or UnauthorizedAccessException) { }
+        }
+    }
+
+    internal static string ServerScope(string url) => CutlistRangeSnapshot.Hash(new Uri(url).AbsoluteUri);
+
+    internal static string PublishedStand(CutlistDocument document, string serverScope) =>
+        PublishedStand(document.General.ApplyToFile, document.General.OriginalFileSizeBytes,
+            CutlistRangeSnapshot.Fingerprint(document.Cuts), serverScope);
+
+    internal static string PublishedStand(string source, long? sourceSize, string rangeKey, string serverScope) =>
+        CutlistRangeSnapshot.Hash(FormattableString.Invariant(
+            $"{serverScope}\n{Path.GetFileName(source).ToUpperInvariant()}\n{sourceSize}\n{rangeKey}"));
+
+    internal bool HasPublishedRanges(string source, long? sourceSize, string rangeKey, string? serverScope,
+        params CutlistDocument?[] knownDocuments)
+    {
+        if (serverScope is not null && WasUploaded(PublishedStand(source, sourceSize, rangeKey, serverScope)))
+            return true;
+
+        return knownDocuments.Any(document => document is not null &&
+            string.Equals(Path.GetFileName(document.General.ApplyToFile), Path.GetFileName(source), StringComparison.OrdinalIgnoreCase) &&
+            document.General.OriginalFileSizeBytes == sourceSize &&
+            CutlistRangeSnapshot.Fingerprint(document.Cuts) == rangeKey && WasUploaded(Fingerprint(document)));
+    }
+
+    internal BatchCutlistUpload? CaptureOwn(string path, CutlistDocument document, string? serverScope = null)
+    {
+        var fingerprint = Fingerprint(document);
+        if (!Contains(fingerprint, ".own", _owned) || (serverScope is not null && WasUploaded(fingerprint)))
+            return null;
+        return new(Path.GetFileName(path), document.General.ApplyToFile,
+            serverScope is null ? fingerprint : PublishedStand(document, serverScope),
+            CutlistServerUploadPayloadFactory.CreateBytes(document)) { ServerScope = serverScope };
     }
 
     internal FileStream AcquireUploadLock(string fingerprint)

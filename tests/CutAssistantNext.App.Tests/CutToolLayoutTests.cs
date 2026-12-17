@@ -28,6 +28,13 @@ namespace CutAssistantNext.App.Tests;
 [Collection("WpfUi")]
 public sealed class CutToolLayoutTests
 {
+    [Theory]
+    [InlineData("2.0.0.74", "Build 74")]
+    [InlineData("2.0.0.75", "Build 75")]
+    [InlineData("2.1.3.120", "Build 120")]
+    public void BuildLabelUsesTheRevisionOfTheProgramVersion(string version, string expected) =>
+        Assert.Equal(expected, ApplicationVersion.FormatBuildLabel(Version.Parse(version)));
+
     [Fact]
     public void BatchCanIsSecondInToolsAndOpensItsOwnWindow() => OnUiThread(window =>
     {
@@ -41,7 +48,7 @@ public sealed class CutToolLayoutTests
         window.ShowActivated = false;
         window.ShowInTaskbar = false;
         window.Show();
-        batch.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+        Get<Button>(window, "OpenBatchCanButton").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         var batchWindow = Field<BatchCutWindow>(window, "_batchCutWindow");
         Assert.True(batchWindow.IsVisible);
         Assert.Equal("Batch-CAN – Schnittaufträge", batchWindow.Title);
@@ -522,6 +529,347 @@ public sealed class CutToolLayoutTests
     });
 
     [Fact]
+    public void BatchAutomaticallyCompletesForeignCutlistsWithOrWithoutRating()
+        => OnUiThread(_ =>
+    {
+        var root = Directory.CreateTempSubdirectory("can-batch-foreign-").FullName;
+        var source = Path.Combine(root, "movie.mp4");
+        File.WriteAllText(source, "source");
+        var rating = new CutAssistantNext.App.Services.UsedCutlistRatingContext(
+            CutAssistantNext.App.Tests.Services.CutlistRatingTests.Source(), source);
+        var ratingDecisions = 0;
+        var window = new BatchCutWindow(() => true, upload: _ => throw new InvalidOperationException(),
+            rate: _ => Task.FromResult(++ratingDecisions == 2));
+        try
+        {
+            Enqueue("Direkt vom Server", null, BatchCutlistStorage.Published, null);
+            Enqueue("Lokale Kopie", "copy.cutlist", null, null);
+            Enqueue("Metadaten bearbeitet", "metadata.cutlist", null, null);
+            Enqueue("Schnitte zurückgesetzt", null, BatchCutlistStorage.Published, rating);
+            RunOnDispatcher(window.StartWaitingAsync);
+            var list = Get<ListBox>(window, "ReviewJobs");
+            var rows = list.Items.Cast<BatchCutRow>().ToArray();
+            Assert.Equal(4, rows.Length);
+            foreach (var row in rows)
+            {
+                Assert.True(window.ApproveReviewed(row, () => true));
+                Assert.False(window.CanUploadReviewed(row));
+            }
+
+            var withRating = Assert.IsType<BatchCutRow>(Assert.Single(list.Items));
+            Assert.Same(rows[^1], withRating);
+            RunOnDispatcher(async () => Assert.False(await window.RateReviewedAsync(withRating)));
+            Assert.Single(list.Items);
+            RunOnDispatcher(async () => Assert.True(await window.RateReviewedAsync(withRating)));
+            Assert.Empty(list.Items);
+            Assert.False(window.HasOpenJobs);
+            Assert.Equal(0, window.CompletionNotice!.FollowUps);
+        }
+        finally
+        {
+            RunOnDispatcher(window.CloseFromOwnerAsync);
+            Directory.Delete(root, recursive: true);
+        }
+
+        void Enqueue(string name, string? copy, BatchCutlistStorage? direct,
+            CutAssistantNext.App.Services.UsedCutlistRatingContext? context) =>
+            window.Enqueue(new BatchCutJob(CutEngineKind.Mp4Box,
+                new CutRequest(source, Path.Combine(root, name + ".mp4"), [new(TimeSpan.Zero, TimeSpan.FromSeconds(1))], 25))
+            { SavedCutlistPath = copy, DirectCutlistMode = direct, CutlistRating = context },
+                _ => new BatchTestEngine((request, _, _) =>
+                {
+                    File.WriteAllText(request.OutputFilePath, "result");
+                    return Task.CompletedTask;
+                }));
+    });
+
+    [Fact]
+    public void ConfirmedBatchFallbackKeepsRequestAndDoesNotStartBeforeBatchStart()
+        => OnUiThread(_ =>
+    {
+        var root = Directory.CreateTempSubdirectory("can-batch-fallback-").FullName;
+        var source = Path.Combine(root, "movie.mp4");
+        File.WriteAllText(source, "source");
+        var attempts = new List<BatchCutJob>();
+        var job = new BatchCutJob(CutEngineKind.OtrCan,
+            new CutRequest(source, Path.Combine(root, "result.mp4"), [new(TimeSpan.Zero, TimeSpan.FromSeconds(1))]))
+        {
+            SavedCutlistPath = Path.Combine(root, "saved.cutlist"),
+            CutlistRating = new(CutAssistantNext.App.Tests.Services.CutlistRatingTests.Source(), source),
+            OwnCutlistUpload = new("saved.cutlist", "movie.mp4", "test", [1]),
+        };
+        var window = new BatchCutWindow(() => true, captureEngines: () => (attempt, _) =>
+        {
+            attempts.Add(attempt);
+            return new BatchTestEngine((request, _, _) =>
+            {
+                File.WriteAllText(request.OutputFilePath, "result");
+                return Task.CompletedTask;
+            });
+        });
+        try
+        {
+            window.Enqueue(job, initialDecision: new("Tonfehler", [], CanUseMp4Box: true, IsAudioDecision: true));
+            var decision = Assert.IsType<BatchCutRow>(Assert.Single(Get<ListBox>(window, "DecisionJobs").Items.Cast<object>()));
+            Assert.False(window.RequeueMp4BoxFallback(decision, () => false));
+            Assert.True(window.RequeueMp4BoxFallback(decision, () => true));
+            Assert.Empty(attempts);
+            RunOnDispatcher(window.StartWaitingAsync);
+            var attempt = Assert.Single(attempts);
+            Assert.Equal(CutEngineKind.Mp4Box, attempt.Engine);
+            Assert.True(attempt.UseMp4BoxFallback);
+            Assert.Same(job.Request, attempt.Request);
+            Assert.Same(job.OwnCutlistUpload, attempt.OwnCutlistUpload);
+            Assert.Same(job.CutlistRating, attempt.CutlistRating);
+            Assert.Equal(job.SavedCutlistPath, attempt.SavedCutlistPath);
+        }
+        finally
+        {
+            RunOnDispatcher(window.CloseFromOwnerAsync);
+            Directory.Delete(root, recursive: true);
+        }
+    });
+
+    [Fact]
+    public void BatchRevisionBlocksApprovalAndPreservesPreviousOutputAndProtocol()
+        => OnUiThread(_ =>
+    {
+        var root = Directory.CreateTempSubdirectory("can-batch-revision-").FullName;
+        var source = Path.Combine(root, "movie.mp4");
+        File.WriteAllText(source, "source");
+        var opened = false;
+        BatchCutJob? restored = null;
+        var window = new BatchCutWindow(() => true, revise: job =>
+        {
+            restored = job;
+            return Task.FromResult(opened);
+        });
+        var naming = new CutAssistantNext.App.State.CutNamingState("{Title}",
+            CutAssistantNext.Core.Naming.NameTemplateContextFactory.Create(source));
+        var job = Make("original") with
+        {
+            EditorSnapshot = new(BatchSourceIdentity.Read(source), TimeSpan.FromSeconds(2),
+                new CutAssistantNext.App.Services.CutlistWorkState().Capture(), naming, null, null, false, false),
+            DirectCutlistMode = BatchCutlistStorage.Modified,
+        };
+        var engine = new BatchTestEngine((request, _, _) =>
+        {
+            File.WriteAllText(request.OutputFilePath, "result");
+            return Task.CompletedTask;
+        });
+        try
+        {
+            window.Enqueue(job, _ => engine);
+            RunOnDispatcher(window.StartWaitingAsync);
+            var list = Get<ListBox>(window, "ReviewJobs");
+            var row = Assert.IsType<BatchCutRow>(Assert.Single(list.Items.Cast<object>()));
+            RunOnDispatcher(async () => Assert.False(await window.OpenRevisionAsync(row)));
+            Assert.False(row.UnderRevision);
+            opened = true;
+            RunOnDispatcher(async () => Assert.True(await window.OpenRevisionAsync(row)));
+            Assert.Same(job, restored);
+            Assert.True(row.UnderRevision);
+            Assert.False(window.ApproveReviewed(row, () => throw new InvalidOperationException()));
+            window.EndRevision(job.Id);
+            Assert.False(row.UnderRevision);
+            RunOnDispatcher(async () => Assert.True(await window.OpenRevisionAsync(row)));
+
+            var failed = Make("failed") with { PreviousJobId = job.Id };
+            window.Enqueue(failed, _ => new BatchTestEngine((_, _, _) => throw new IOException("Korrektur fehlgeschlagen")),
+                revisionOf: job.Id);
+            RunOnDispatcher(window.StartWaitingAsync);
+            var failure = Assert.IsType<BatchCutRow>(Assert.Single(Get<ListBox>(window, "FailedJobs").Items.Cast<object>()));
+            Assert.False(window.ReturnToPrevious(failure, () => false));
+            Assert.Empty(list.Items);
+            Assert.True(window.ReturnToPrevious(failure, () => true));
+            Assert.Same(row, Assert.Single(list.Items.Cast<object>()));
+            Assert.False(row.UnderRevision);
+            Assert.False(row.IsApproved);
+            Assert.Contains("Korrektur fehlgeschlagen", row.DescribeProtocol());
+            Assert.Equal("result", File.ReadAllText(job.Request.OutputFilePath));
+            RunOnDispatcher(async () => Assert.True(await window.OpenRevisionAsync(row)));
+
+            var corrected = Make("corrected") with { PreviousJobId = job.Id };
+            window.Enqueue(corrected, _ => engine, revisionOf: job.Id);
+            Assert.Empty(list.Items);
+            Assert.Equal("result", File.ReadAllText(job.Request.OutputFilePath));
+            RunOnDispatcher(window.StartWaitingAsync);
+            var revised = Assert.IsType<BatchCutRow>(Assert.Single(list.Items.Cast<object>()));
+            Assert.Equal(corrected.Id, revised.Job.Id);
+            Assert.Contains(job.Id.ToString(), revised.DescribeProtocol());
+            Assert.Contains(job.Request.OutputFilePath, revised.DescribeProtocol());
+            Assert.Contains("Korrektur fehlgeschlagen", revised.DescribeProtocol());
+        }
+        finally
+        {
+            RunOnDispatcher(window.CloseFromOwnerAsync);
+            Directory.Delete(root, recursive: true);
+        }
+
+        BatchCutJob Make(string name) => new(CutEngineKind.OtrCan,
+            new CutRequest(source, Path.Combine(root, name + ".mp4"), [new(TimeSpan.Zero, TimeSpan.FromSeconds(1))]));
+    });
+
+    [Fact]
+    public void AudioPopupShowsTheFilmAndProvenGapAndKeepsDetailsAndRefusalSeparate()
+        => OnUiThread(_ =>
+    {
+        var choices = 0;
+        var decision = new BatchCutDecision("Diagnose", [], CanUseMp4Box: true, IsAudioDecision: true, AudioGap: new(1, 23.5m));
+        var dialog = new BatchAudioDecisionDialog("Beispielfilm.mp4", decision, "Vollständiges Protokoll\nTonspur 1",
+            _ => { choices++; return true; }) { ShowActivated = false };
+        dialog.Show();
+        Assert.Equal("Beispielfilm.mp4", Get<TextBlock>(dialog, "FilmName").Text);
+        Assert.Contains(23.5m.ToString(CultureInfo.CurrentCulture) + " Millisekunden", Get<TextBlock>(dialog, "Summary").Text);
+        Assert.Equal(Visibility.Visible, Get<Button>(dialog, "Mp4BoxButton").Visibility);
+        Assert.Equal(Visibility.Collapsed, Get<Button>(dialog, "AacButton").Visibility);
+        Get<Button>(dialog, "DetailsButton").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Assert.Equal("Vollständiges Protokoll\nTonspur 1", Get<TextBox>(dialog, "Protocol").Text);
+        Assert.Equal(Visibility.Visible, Get<TextBox>(dialog, "Protocol").Visibility);
+        Get<Button>(dialog, "LaterButton").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Assert.False(dialog.IsVisible);
+        Assert.Equal(0, choices);
+        Assert.DoesNotContain("Millisekunden", BatchAudioDecisionDialog.DescribeProblem(null));
+    });
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void AudioChoiceWhileBatchIsRunningWaitsForTheNextStart(bool light)
+        => OnUiThread(_ =>
+    {
+        var root = Directory.CreateTempSubdirectory("can-batch-audio-deferred-").FullName;
+        var source = Path.Combine(root, "movie.mp4");
+        File.WriteAllText(source, "source");
+        var hold = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var running = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var attempts = new List<string>();
+        var window = new BatchCutWindow(() => true, captureEngines: () => (job, _) =>
+            new BatchTestEngine(async (request, _, _) =>
+            {
+                attempts.Add(request.OutputFilePath);
+                if (job.Engine == CutEngineKind.OtrCan)
+                {
+                    running.SetResult();
+                    await hold.Task;
+                }
+                File.WriteAllText(request.OutputFilePath, "result");
+            }));
+        try
+        {
+            var decision = Make("audio-error");
+            var other = Make("other");
+            window.Enqueue(decision, initialDecision: new("Tonfehler", [], CanUseMp4Box: true, IsAudioDecision: true, CanUseOtrCanLight: light));
+            window.Enqueue(other);
+            var row = Assert.IsType<BatchCutRow>(Assert.Single(Get<ListBox>(window, "DecisionJobs").Items.Cast<object>()));
+            RunOnDispatcher(async () =>
+            {
+                var active = window.StartWaitingAsync();
+                await running.Task;
+                Assert.False(window.RequeueAudioChoice(row, AudioRecoveryChoice.RepairAacGaps));
+                Assert.True(window.RequeueAudioChoice(row, light ? AudioRecoveryChoice.OtrCanLight : AudioRecoveryChoice.Mp4Box));
+                Assert.Equal(other.Request.OutputFilePath, Assert.Single(attempts));
+                hold.TrySetResult();
+                await active;
+                Assert.Single(attempts);
+            });
+            RunOnDispatcher(window.StartWaitingAsync);
+            Assert.Equal(new[] { other.Request.OutputFilePath, decision.Request.OutputFilePath }, attempts);
+        }
+        finally
+        {
+            hold.TrySetResult();
+            RunOnDispatcher(window.CloseFromOwnerAsync);
+            Directory.Delete(root, recursive: true);
+        }
+
+        BatchCutJob Make(string name) => new(CutEngineKind.OtrCan,
+            new CutRequest(source, Path.Combine(root, name + ".mp4"), [new(TimeSpan.Zero, TimeSpan.FromSeconds(1))]));
+    });
+
+    [Fact]
+    public void PersonallyReviewedSingleCorrectionFinishesOnlyOneBatchJobAndKeepsBothFiles()
+        => OnUiThread(_ =>
+    {
+        var root = Directory.CreateTempSubdirectory("can-batch-single-correction-").FullName;
+        var source = Path.Combine(root, "source.mp4");
+        File.WriteAllText(source, "source");
+        var plan = new CutAssistantNext.Core.Editing.CutPlan(TimeSpan.FromSeconds(2));
+        var naming = new CutAssistantNext.App.State.CutNamingState("{Title}",
+            CutAssistantNext.Core.Naming.NameTemplateContextFactory.Create(source));
+        var previous = Make("previous");
+        var corrected = Make("corrected") with { PreviousJobId = previous.Id };
+        var reviews = 0;
+        var approvals = 0;
+        var ratings = 0;
+        var uploads = 0;
+        var window = new BatchCutWindow(() => true,
+            review: (item, _) =>
+            {
+                Assert.Equal(corrected.Request.OutputFilePath, item.OutputFilePath);
+                reviews++;
+                return Task.CompletedTask;
+            }, upload: _ => { uploads++; return Task.FromResult(new CutAssistantNext.App.Services.CutlistUploadResult("42", "ok")); },
+            rate: _ => { ratings++; return Task.FromResult(true); }, revise: _ => Task.FromResult(true),
+            completeRevision: (id, _) => { Assert.Equal(previous.Id, id); approvals++; });
+        try
+        {
+            window.Enqueue(previous, _ => new BatchTestEngine((request, _, _) =>
+            {
+                File.WriteAllText(request.OutputFilePath, "previous output");
+                return Task.CompletedTask;
+            }));
+            RunOnDispatcher(window.StartWaitingAsync);
+            var list = Get<ListBox>(window, "ReviewJobs");
+            var row = Assert.IsType<BatchCutRow>(Assert.Single(list.Items.Cast<object>()));
+            RunOnDispatcher(async () => Assert.True(await window.OpenRevisionAsync(row)));
+            File.WriteAllText(corrected.Request.OutputFilePath, "corrected output");
+            var correction = new SingleBatchCorrection(corrected,
+                CutResult.Planned(corrected.Request.OutputFilePath, corrected.Request.KeepSegments),
+                BatchSourceIdentity.Read(corrected.Request.OutputFilePath));
+            window.RecordSingleAttempt(previous.Id, "Einzelprotokoll", correction);
+            RunOnDispatcher(async () => Assert.False(await window.ApproveSingleCorrectionAsync(row, () => true)));
+            Assert.False(window.ApproveReviewed(row, () => true));
+            RunOnDispatcher(async () => Assert.True(await window.ReviewSingleCorrectionAsync(row)));
+            RunOnDispatcher(async () => Assert.False(await window.ApproveSingleCorrectionAsync(row, () => false)));
+            Assert.True(row.UnderRevision);
+            RunOnDispatcher(async () => Assert.True(await window.ApproveSingleCorrectionAsync(row, () => true)));
+            RunOnDispatcher(async () => Assert.False(await window.ApproveSingleCorrectionAsync(row, () => true)));
+            Assert.False(window.ApproveReviewed(row, () => true));
+            var approved = Assert.IsType<BatchCutRow>(Assert.Single(list.Items.Cast<object>()));
+            Assert.True(approved.IsApproved);
+            Assert.Equal(corrected.Id, approved.Job.Id);
+            Assert.Contains("Einzelprotokoll", approved.DescribeProtocol());
+            Assert.Contains(previous.Request.OutputFilePath, approved.DescribeProtocol());
+            RunOnDispatcher(async () => Assert.True(await window.RateReviewedAsync(approved)));
+            RunOnDispatcher(async () => Assert.True(await window.UploadReviewedAsync(approved, () => true)));
+            RunOnDispatcher(async () => Assert.False(await window.RateReviewedAsync(approved)));
+            RunOnDispatcher(async () => Assert.False(await window.UploadReviewedAsync(approved, () => true)));
+            Assert.Empty(list.Items);
+            Assert.Equal(1, approvals);
+            Assert.Equal(1, reviews);
+            Assert.Equal(1, ratings);
+            Assert.Equal(1, uploads);
+            Assert.Equal("previous output", File.ReadAllText(previous.Request.OutputFilePath));
+            Assert.Equal("corrected output", File.ReadAllText(corrected.Request.OutputFilePath));
+        }
+        finally
+        {
+            RunOnDispatcher(window.CloseFromOwnerAsync);
+            Directory.Delete(root, recursive: true);
+        }
+
+        BatchCutJob Make(string name) => new(CutEngineKind.OtrCan,
+            CutRequestFactory.Create(source, Path.Combine(root, name + ".mp4"), plan))
+        {
+            CutlistRating = new(CutAssistantNext.App.Tests.Services.CutlistRatingTests.Source(), source),
+            OwnCutlistUpload = new("movie.cutlist", "source.mp4", "same-fingerprint", [1]),
+            EditorSnapshot = new(BatchSourceIdentity.Read(source), plan.MediaDuration,
+                new CutAssistantNext.App.Services.CutlistWorkState().Capture(), naming, null, null, false, false),
+        };
+    });
+
+    [Fact]
     public void BatchRetryUsesNewSettingsAndKeepsTheWholeRunningSnapshot()
         => OnUiThread(_ =>
     {
@@ -724,16 +1072,42 @@ public sealed class CutToolLayoutTests
         AssertCell(window, "RemoveCutSegmentButton", "PowerCutActionsGrid", 0, 0);
         Assert.Equal(HorizontalAlignment.Right, Get<Button>(window, "RemoveCutSegmentButton").HorizontalAlignment);
         AssertCell(window, "CutMp4BoxButton", "PowerCutEnginesGrid", 0, 0);
-        AssertCell(window, "CutOtrCanButton", "PowerCutEnginesGrid", 0, 2);
-        AssertCell(window, "ReopenCutReviewButton", "PowerCutEnginesGrid", 1, 0);
-        Assert.Equal(3, Grid.GetColumnSpan(Get<Button>(window, "ReopenCutReviewButton")));
+        AssertCell(window, "CutOtrCanLightButton", "PowerCutEnginesGrid", 1, 0);
+        AssertCell(window, "CutOtrCanButton", "PowerCutEnginesGrid", 2, 0);
+        AssertCell(window, "ReopenCutReviewButton", "PowerCutEnginesGrid", 3, 0);
         AssertCell(window, "LoadCutlistButton", "PowerCutlistsGrid", 0, 0);
         AssertCell(window, "LoadServerCutlistButton", "PowerCutlistsGrid", 0, 2);
         AssertCell(window, "GenerateCutlistButton", "PowerCutlistsGrid", 2, 0);
         AssertCell(window, "UploadCutlistButton", "PowerCutlistsGrid", 2, 2);
-        AssertCell(window, "NamingSettingsButton", "PowerNamingGrid", 0, 0);
+        AssertCell(window, "NamingBatchButtons", "PowerNamingGrid", 0, 0);
         Assert.True(Grid.GetRow(Get<Grid>(window, "PowerCutEnginesGrid")) <
             Grid.GetRow(Get<Grid>(window, "PowerCutlistsGrid")));
+    });
+
+    [Fact]
+    public void ReopenReviewRemainsVisuallySeparateFromTheMotors() => OnUiThread(window =>
+    {
+        var reopen = Get<Button>(window, "ReopenCutReviewButton");
+        var lastMotor = Get<Button>(window, "CutOtrCanButton");
+        Assert.Equal(Visibility.Collapsed, reopen.Visibility);
+        reopen.Visibility = Visibility.Visible;
+
+        foreach (var layout in new[] { InterfaceLayout.PowerUser, InterfaceLayout.PowerUser2, InterfaceLayout.Standard })
+        {
+            window.ApplyCutToolLayout(layout);
+            Assert.Equal(Visibility.Visible, reopen.Visibility);
+            if (layout == InterfaceLayout.Standard)
+            {
+                Assert.Same(Get<WrapPanel>(window, "CutActionsPanel"), reopen.Parent);
+                Assert.Equal(new Thickness(8, 0, 8, 6), reopen.Margin);
+            }
+            else
+            {
+                AssertCell(window, "ReopenCutReviewButton", "PowerCutEnginesGrid", 3, 0);
+                Assert.Equal(6, lastMotor.Margin.Top);
+                Assert.Equal(16, reopen.Margin.Top);
+            }
+        }
     });
 
     [Fact]
@@ -820,10 +1194,10 @@ public sealed class CutToolLayoutTests
         Assert.Equal("12345:00:00.678", time.Text);
         Assert.Equal(150, Get<Grid>(window, "PowerPendingGrid").ColumnDefinitions[1].Width.Value);
         AssertCell(window, "FrameLoupeButton", "PowerPendingGrid", 0, 2);
-        Assert.Equal("MP4Box (schnell)", Get<Button>(window, "CutMp4BoxButton").Content);
-        Assert.Equal("Schneiden MP4Box (schnell)", Get<Button>(window, "CutMp4BoxButton").ToolTip);
-        Assert.Equal("otr-can (framegenau)", Get<Button>(window, "CutOtrCanButton").Content);
-        Assert.Equal("Schneiden otr-can (framegenau, langsam)", Get<Button>(window, "CutOtrCanButton").ToolTip);
+        Assert.Equal("MP4Box – schnell, keyframeorientiert", Get<Button>(window, "CutMp4BoxButton").Content);
+        Assert.Equal("otr-can – framegenau, Ton neu kodieren", Get<Button>(window, "CutOtrCanButton").Content);
+        Assert.Equal("otr-can Light – framegenau, Ton kopieren", Get<Button>(window, "CutOtrCanLightButton").Content);
+        Assert.Contains("kurze hörbare Übergänge", (string)Get<Button>(window, "CutOtrCanLightButton").ToolTip);
     });
 
     [Theory]
@@ -946,6 +1320,206 @@ public sealed class CutToolLayoutTests
         Assert.Same(Get<Panel>(window, parent), control.Parent);
         Assert.Equal(row, Grid.GetRow(control));
         Assert.Equal(column, Grid.GetColumn(control));
+    }
+
+    [Theory]
+    [InlineData(0, "standard")]
+    [InlineData(1, "power-user-1")]
+    [InlineData(2, "power-user-2")]
+    public void ClusterDControlsFitAndRender(int layout, string snapshot) => OnUiThread(window =>
+    {
+        window.WindowStartupLocation = WindowStartupLocation.Manual;
+        window.Left = -10000;
+        window.Top = -10000;
+        window.ShowActivated = false;
+        window.ShowInTaskbar = false;
+        window.Width = 1340;
+        window.Height = 950;
+        window.Show();
+        window.ApplyCutToolLayout((InterfaceLayout)layout);
+        Pump();
+
+        AssertCell(window, "NamingSettingsButton", "NamingBatchButtons", 0, 0);
+        AssertCell(window, "OpenBatchCanButton", "NamingBatchButtons", 0, 2);
+        var naming = Get<Button>(window, "NamingSettingsButton");
+        var batch = Get<Button>(window, "OpenBatchCanButton");
+        Assert.Equal(naming.ActualWidth, batch.ActualWidth, 3);
+        Assert.Equal(naming.ActualHeight, batch.ActualHeight);
+        Assert.True(batch.ActualWidth > 35);
+        if (layout == 0) Assert.True(batch.ActualWidth >= 100);
+        Assert.True(batch.IsEnabled);
+
+        var build = Get<TextBlock>(window, "HeaderBuildNumber");
+        Assert.Equal($"Build {Version.Parse(ApplicationVersion.TechnicalVersion).Revision}", build.Text);
+        Assert.True(build.ActualWidth > 0);
+        var plan = Field<CutPlanViewModel>(window, "_cutPlanViewModel");
+        plan.Initialize(TimeSpan.FromSeconds(60));
+        var slider = Get<Slider>(window, "TimelineSlider");
+        slider.Maximum = 60;
+        slider.Value = 20;
+        var projected = Get<TextBlock>(window, "ProjectedCutPositionText");
+        Assert.Equal("00:00:20.000", projected.Text);
+        plan.SetStart(TimeSpan.FromSeconds(10));
+        plan.SetEnd(TimeSpan.FromSeconds(15));
+        Assert.Equal("00:00:15.000", projected.Text);
+
+        window.UpdateLayout();
+        CaptureClusterDVisual((FrameworkElement)window.Content, snapshot);
+        var namingBatchButtons = Get<Grid>(window, "NamingBatchButtons");
+        namingBatchButtons.BringIntoView();
+        Pump();
+        CaptureClusterDVisual(namingBatchButtons, snapshot + "-schaltflaechen");
+        if (layout == 0)
+        {
+            CaptureClusterDVisual((FrameworkElement)build.Parent, "buildnummer");
+            var credits = new CreditsDialog(_ => { })
+            {
+                WindowStartupLocation = WindowStartupLocation.Manual, Left = -10000, Top = -10000,
+                ShowActivated = false, ShowInTaskbar = false, Width = 540, Height = 400
+            };
+            try
+            {
+                credits.Show();
+                Pump();
+                var content = (Grid)credits.Content;
+                var viewer = Assert.IsType<FlowDocumentScrollViewer>(
+                    Assert.IsType<Border>(content.Children[1]).Child);
+                var document = new System.Windows.Documents.TextRange(
+                    viewer.Document.ContentStart, viewer.Document.ContentEnd).Text;
+                Assert.Contains("otr 0.12.0", document);
+                Assert.Contains("Martin", document);
+                Assert.Contains("wird für die Idee der visuellen Werbesuche", document);
+                Assert.Contains("otr-can Light", document);
+                CaptureClusterDVisual(content, "credits");
+                var audioCredits = viewer.Document.Blocks.Cast<System.Windows.Documents.Paragraph>()
+                    .First(block => new System.Windows.Documents.TextRange(block.ContentStart, block.ContentEnd)
+                        .Text.StartsWith("otr und otr-can", StringComparison.Ordinal));
+                audioCredits.BringIntoView();
+                Pump();
+                CaptureClusterDVisual(content, "credits-komponenten");
+                var spotlightCredits = viewer.Document.Blocks.Cast<System.Windows.Documents.Paragraph>()
+                    .First(block => new System.Windows.Documents.TextRange(block.ContentStart, block.ContentEnd)
+                        .Text.StartsWith("Martin wird für", StringComparison.Ordinal));
+                spotlightCredits.BringIntoView();
+                Pump();
+                CaptureClusterDVisual(content, "credits-spotlight");
+            }
+            finally { credits.Close(); }
+        }
+    });
+
+    [Theory]
+    [InlineData(0, 760, 640)]
+    [InlineData(0, 1280, 720)]
+    [InlineData(0, 1600, 1000)]
+    [InlineData(1, 1200, 760)]
+    [InlineData(1, 1340, 950)]
+    [InlineData(2, 1340, 950)]
+    [InlineData(2, 1680, 1050)]
+    public void MotorButtonsFitWithUniformGeometryAtDifferentViewportSizes(int layoutValue, double width, double height) =>
+        OnUiThread(window =>
+        {
+            var layout = (InterfaceLayout)layoutValue;
+            window.WindowStartupLocation = WindowStartupLocation.Manual;
+            window.Left = -10000;
+            window.Top = -10000;
+            window.ShowActivated = false;
+            window.ShowInTaskbar = false;
+            window.Show();
+            window.Width = width;
+            window.Height = height;
+            typeof(MainWindow).GetField("_preferredLayout", BindingFlags.Instance | BindingFlags.NonPublic)!
+                .SetValue(window, layout);
+            window.UpdateLayout();
+            window.ApplyInterfaceLayout();
+            Pump();
+
+            var buttons = new[] { Get<Button>(window, "CutMp4BoxButton"), Get<Button>(window, "CutOtrCanLightButton"),
+                Get<Button>(window, "CutOtrCanButton") };
+            var standard = layout == InterfaceLayout.Standard;
+            var panel = Get<Panel>(window, standard ? "StandardCutEnginesPanel" : "PowerCutEnginesGrid");
+            Assert.Equal(new[] { "MP4Box – schnell, keyframeorientiert", "otr-can Light – framegenau, Ton kopieren",
+                "otr-can – framegenau, Ton neu kodieren" }, buttons.Select(button => Assert.IsType<string>(button.Content)));
+            var prior = new Point(-1, -1);
+            foreach (var button in buttons)
+            {
+                Assert.Same(panel, button.Parent);
+                Assert.True(button.IsVisible);
+                Assert.Equal(buttons[0].ActualWidth, button.ActualWidth, 2);
+                Assert.Equal(buttons[0].ActualHeight, button.ActualHeight, 2);
+                var position = button.TranslatePoint(new Point(), panel);
+                Assert.True(standard ? position.X > prior.X : position.Y > prior.Y);
+                if (!standard && prior.Y >= 0)
+                    Assert.Equal(6, position.Y - prior.Y - button.ActualHeight, 2);
+                prior = position;
+                var text = new FormattedText((string)button.Content, CultureInfo.CurrentUICulture,
+                    FlowDirection.LeftToRight, new Typeface(button.FontFamily, button.FontStyle, button.FontWeight,
+                        button.FontStretch), button.FontSize, Brushes.Black, VisualTreeHelper.GetDpi(button).PixelsPerDip);
+                var contentWidth = button.ActualWidth - button.Padding.Left - button.Padding.Right;
+                if (standard)
+                {
+                    var presenter = Assert.IsType<ContentPresenter>(button.Template.FindName("contentPresenter", button));
+                    var viewbox = Assert.IsType<Viewbox>(VisualTreeHelper.GetChild(presenter, 0));
+                    var label = Assert.IsType<TextBlock>(viewbox.Child);
+                    Assert.Equal(button.Content, label.Text);
+                    var renderedText = label.TransformToAncestor(button).TransformBounds(new Rect(label.RenderSize));
+                    Assert.True(renderedText.Width > 0);
+                    Assert.InRange(renderedText.Right, 0, button.ActualWidth + 0.1);
+                    Assert.InRange(renderedText.Left, -0.1, button.ActualWidth);
+                }
+                else
+                {
+                    Assert.True(text.Width <= contentWidth, $"Label {button.Content} does not fit in {contentWidth:F1} DIPs.");
+                }
+                var viewport = Get<ScrollViewer>(window, "CutContentScrollViewer");
+                var right = button.TranslatePoint(new Point(button.ActualWidth, 0), viewport).X;
+                Assert.InRange(right, 0, viewport.ViewportWidth + 0.1);
+            }
+
+            if (standard) return;
+            var plan = Field<CutPlanViewModel>(window, "_cutPlanViewModel");
+            plan.Initialize(TimeSpan.FromMinutes(2));
+            for (var index = 0; index < 32; index++)
+            {
+                plan.SetStart(TimeSpan.FromSeconds(index * 3 + 1));
+                plan.SetEnd(TimeSpan.FromSeconds(index * 3 + 2));
+            }
+            Pump();
+            var table = Get<DataGrid>(window, "RemoveSegmentsGrid");
+            var listViewport = Assert.IsType<ScrollViewer>(table.Template.FindName("DG_ScrollViewer", table));
+            Assert.Equal(32, table.Items.Count);
+            Assert.True(listViewport.ViewportHeight >= 7, $"Only {listViewport.ViewportHeight:F2} rows fit.");
+            Assert.Equal(Visibility.Visible, listViewport.ComputedVerticalScrollBarVisibility);
+            Assert.True(Get<Grid>(window, "NamingBatchButtons").IsVisible);
+        });
+
+    private static void CaptureClusterDVisual(FrameworkElement element, string name)
+    {
+        var directory = Environment.GetEnvironmentVariable("CAN_CLUSTER_D_SCREENSHOTS");
+        if (string.IsNullOrWhiteSpace(directory))
+            return;
+
+        Directory.CreateDirectory(directory);
+        var width = (int)Math.Ceiling(element.ActualWidth);
+        var height = (int)Math.Ceiling(element.ActualHeight);
+        var drawing = new DrawingVisual();
+        using (var context = drawing.RenderOpen())
+        {
+            context.DrawRectangle(Brushes.White, null, new Rect(0, 0, width, height));
+            var bounds = new Rect(0, 0, width, height);
+            context.DrawRectangle(new VisualBrush(element)
+            {
+                Stretch = Stretch.Uniform,
+                AlignmentX = AlignmentX.Left,
+                AlignmentY = AlignmentY.Top
+            }, null, bounds);
+        }
+        var bitmap = new RenderTargetBitmap(width, height, 96, 96, PixelFormats.Pbgra32);
+        bitmap.Render(drawing);
+        var encoder = new PngBitmapEncoder();
+        encoder.Frames.Add(BitmapFrame.Create(bitmap));
+        using var file = File.Create(Path.Combine(directory, name + ".png"));
+        encoder.Save(file);
     }
 
     private static T Get<T>(Window window, string name) => (T)window.FindName(name);

@@ -9,6 +9,17 @@ public sealed class CutStorageTests : IDisposable
     private readonly DirectoryInfo _root = Directory.CreateTempSubdirectory("can-storage62-");
     public void Dispose() => _root.Delete(true);
     private string PathIn(string name) => Path.Combine(_root.FullName, name);
+    [Fact]
+    public void LightKeepsZeroPcmBytesAndExplainsPacketCopy()
+    {
+        var light = CutStorageEstimate.OtrCanLight(123456);
+        var previous = CutStorageEstimate.OtrCan(123456, TimeSpan.FromSeconds(10), 0);
+        Assert.Equal(previous.WorkingBytes, light.WorkingBytes);
+        Assert.Equal(previous.TargetBytes, light.TargetBytes);
+        Assert.DoesNotContain("PCM", light.Basis);
+        Assert.Contains("Tonpaketkopie", light.Basis);
+    }
+
     private sealed class Log : IProgress<CutProgressUpdate>
     {
         public readonly List<string> Lines = [];

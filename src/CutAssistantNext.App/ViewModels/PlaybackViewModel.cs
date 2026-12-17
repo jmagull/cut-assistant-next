@@ -34,6 +34,20 @@ public sealed class PlaybackViewModel
 
     internal string JumpSecondsSetting => _lastValidJumpSeconds.ToString(CultureInfo.InvariantCulture);
 
+    internal void ChangeJumpPreset(bool increase)
+    {
+        var candidates = increase ? JumpPresets : JumpPresets.Reverse();
+        foreach (var preset in candidates)
+        {
+            if (!TryParseJumpSeconds(preset, out var seconds) ||
+                (increase ? seconds <= _lastValidJumpSeconds : seconds >= _lastValidJumpSeconds))
+                continue;
+
+            JumpSecondsText = preset;
+            return;
+        }
+    }
+
     internal void RestoreJumpSeconds(string? value)
     {
         JumpSecondsText = (TryParseJumpSeconds(value, out var seconds) ? seconds : 10)

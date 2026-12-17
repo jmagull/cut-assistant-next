@@ -1,5 +1,27 @@
 # Entwicklungsmerkliste – Cut Assistant Next 2.0
 
+## Vorgemerkte Arbeiten nach Build 76
+
+| Thema | Vorgemerkter Wunsch |
+| --- | --- |
+| Batch-CAN | Hintergrundverarbeitung untersuchen. |
+| Halbierungssuche | Wahlweise sekundenbasiert suchen und die schnelle zeitbasierte Navigation nutzen. |
+| Mausbedienung | Die Reihenfolge Sekundensprung, Keyframe, Einzelbild prüfen. |
+| Sekundensprungweite | Das Auswahlfeld kompakter gestalten. |
+| Einzelbildsprung | Eine schnellere Wiederholung untersuchen. |
+| Fremde Cutlists | Die Originalkommentare übernommener Cutlists abrufbar machen. |
+| Schnittprotokolle | Abruf nach persönlicher Freigabe prüfen. |
+| MP4Box | Den Installationshinweis bei gültiger erfolgreicher Funktionsprüfung ausblenden. |
+| otr-can Light · Fehlerdialog | Bei geeigneten Fehlern einen verständlichen Dialog mit ausdrücklich bestätigtem MP4Box-Fallback anbieten, analog zu regulärem otr-can. |
+| Audio-Paketkopie | Die sichere, unveränderte Übernahme komprimierter Audiopakete bei wechselnden Kanalkonfigurationen allgemein untersuchen. Bestehende Sicherheitsprüfungen sind dabei maßgeblich. |
+| Community | Rückmeldungen nach Veröffentlichung sammeln und gemeinsam bewerten. |
+
+Build 76 ist persönlich freigegeben. Die automatisierten Nachweise für den Schutz fremder, qualitätsübergreifender und bildratenumgerechneter Cutlists wurden akzeptiert. Der Praxistest „Bon Appetit“ vom 17.12.2026 dokumentiert kontrollierte Abbrüche bei wechselnder AC-3-Kanalkonfiguration und einen erfolgreichen MP4Box-Fallback. Die genaue Ursache des Kanalprüfungsfehlers ist offen. [Build-76-Matrix](CAN-BUILD76-FUNKTIONS-TEST-DOKUMENTATIONSMATRIX.md) · [Praxisnachweis](CAN-BUILD76-PRAXISNACHWEISE-20261217.md)
+
+## Build 75
+
+Bildratenübergreifende Cutlist-Übernahme zwischen 25 und 50 fps umgesetzt. HQ/HD mit unterschiedlichen und gleichen Bildraten persönlich geprüft. 50 → 25 fps automatisiert geprüft. Die persönliche Windows-11-Paketabnahme und gegebenenfalls der Gegenlauf mit den Build-75-Bibliotheken bleiben eigenständige Schritte. Cluster E ist weiterhin zurückgestellt. [Build-75-Matrix](CAN-BUILD75-FUNKTIONS-TEST-DOKUMENTATIONSMATRIX.md)
+
 | Thema | Vorgemerkter Wunsch |
 | --- | --- |
 | Fenster | Die Namensmaske und der Script-CAN-Editor speichern Größe, Position und Maximierungszustand. Weitere Fenster nach Bedarf an denselben Mechanismus anbinden. |
@@ -8,6 +30,19 @@
 | Batch-CAN | Abschlussmeldung im Hauptfenster und ausdrücklicher Cutlist-Upload nach Freigabe sind Teil der aktuellen Prüffassung. |
 | Batch-CAN · Fensterfokus | Fensterreihenfolge beim Abschluss und beim Schließen des Batch-Fensters auf dem regulären Windows-11-Desktop gemäß Abnahmeanleitung erneut prüfen. |
 | Navigation | Individuell einstellbare Sekundensprünge, einschließlich einer wählbaren Dauer von 20 Sekunden. |
-| Optionale Folgepakete | LosslessCut-Import, otr-can Light und die weiteren offenen Punkte aus der Funktionsplanung weiterverfolgen. |
+| Cluster G | otr-can Light in Build 74 integriert. Persönliche Gesamtabnahme am 06.12.2026 mit 32/32 bestanden. [Abschlussbericht](../CAN-BUILD74-CLUSTER-G-ABSCHLUSSBERICHT-20261206.md) |
+| Optionale Folgepakete | LosslessCut-Import und die weiteren offenen Punkte aus der Funktionsplanung weiterverfolgen. |
+| Cluster D · Punkt 11 | **Credits und Dank** im Fenster und in der README ergänzen. Das Originalprojekt [otr](https://codeberg.org/mipi/otr) von mipi und die Basisversion otr 0.12.0 würdigen. Die Weiterentwicklung als CAN-Schnittmotor otr-can eindeutig benennen. Martin für die ursprüngliche Idee und AutoIt-Implementierung der visuellen Werbesuche danken und die Weiterentwicklung als Spotlight-CAN beschreiben. Autoren, Projektverweise und Lizenzangaben anhand der Originalquellen prüfen und die Lizenzunterlagen bei Bedarf ergänzen. Darstellung bei unterschiedlichen Auflösungen und Skalierungen ohne Textabschneidung prüfen. |
+| Cluster D · Punkt 12 | **Build-Nummer** in der Kopfzeile des Hauptfensters dauerhaft anzeigen, optisch zurückhaltender als den Produktnamen. Aus der tatsächlich ausgeführten Programmversion ermitteln und für Installation, Portable und Entwicklungsprüffassung prüfen. |
 
-Die E-AC-3-Verarbeitung aus Build 64 und die Namensmaske II aus Paket 2 gehören zum 2.0-Funktionsstand. Die Punkte in der Tabelle sind Folgeaufgaben.
+## Build 74 · Cluster F
+
+| Arbeitspaket | Navigationswunsch von Ralf |
+| --- | --- |
+| F1 | Tastenkürzel für die vorherige und die nächste Schnittgrenze im Schnittshuffle individuell belegen. |
+| F2 | Die aktive Sekundensprungweite über Pfeil hoch und Pfeil runter aus den vorhandenen Stufen wählen. |
+| F3 | Über der Videovorschau des Hauptfensters mit dem Mausrad unmittelbar bildweise navigieren. |
+
+Die persönliche Gesamtabnahme von Cluster F am 05.12.2026 war mit 15 von 15 Prüfpunkten erfolgreich. Darunter sind die Abnahme der korrigierten Mausradnavigation sowie die Prüfungen von Schnittshuffle, Sprungweite und Wiederholverzögerung. Nach dem kurzen persönlichen Kontrolltest der technisch bereinigten Prüffassung kann Cluster F endgültig abgeschlossen werden. Die Machbarkeit und die persönlichen Filmschnitte mit otr-can Light sind im [Cluster-G-Bericht](../CAN-BUILD74-CLUSTER-G-UMSETZUNGSBERICHT-20261205.md#persönliche-praxistests) dokumentiert. Cluster E zur experimentellen AAC-Zeitlückenreparatur ist zurückgestellt. Der reguläre NuGet-Audit und die drei Medienprozesstests sind abgeschlossen. Die vier NTFS-Berechtigungstests wurden am 06.12.2026 auf dem regulären Windows-11-Arbeitsrechner mit 4/4 bestanden. Die persönliche Paketabnahme steht an. [Build-74-Matrix](CAN-BUILD74-FUNKTIONS-TEST-DOKUMENTATIONSMATRIX.md) [Umsetzungsbericht Cluster F](../CAN-BUILD74-CLUSTER-F-UMSETZUNGSBERICHT-20261205.md)
+
+Die E-AC-3-Verarbeitung aus Build 64 und die Namensmaske II aus Paket 2 gehören zum 2.0-Funktionsstand. Die Punkte der ursprünglichen Tabelle sind Folgeaufgaben.

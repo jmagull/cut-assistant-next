@@ -31,6 +31,28 @@ public sealed class OtrCanCutServiceTests : IDisposable
     private OtrCanCutService Service(FakeRunner runner, Func<string, CancellationToken, Task<MediaAnalysisResult>>? analyze = null) =>
         new(_tools, runner, analyze ?? ((_, _) => Task.FromResult(Analysis())));
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task PacketCopyModeUsesCommonEngineWithoutAudioRecovery(bool copyAudioPackets)
+    {
+        var request = Request();
+        var runner = new FakeRunner();
+        var engine = new OtrCanCutService(_tools, runner, (_, _) => Task.FromResult(Analysis()),
+            copyAudioPackets: copyAudioPackets);
+
+        var result = await engine.RunWithResultAsync(request);
+
+        var arguments = runner.Calls[1].Args;
+        Assert.Equal(copyAudioPackets, arguments.Contains("--copy-audio-packets"));
+        Assert.DoesNotContain("--allow-eac3-reencode", arguments);
+        if (copyAudioPackets)
+            Assert.StartsWith("otr-can Light", result.Notice);
+        else
+            Assert.Null(result.Notice);
+        Assert.Equal("complete", File.ReadAllText(request.OutputFilePath));
+    }
+
     [Fact]
     public async Task IndexesExactlyOnceUsesOriginalAndExplicitToolsPublishesAndCleans()
     {

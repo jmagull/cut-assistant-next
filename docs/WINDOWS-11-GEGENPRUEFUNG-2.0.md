@@ -2,9 +2,22 @@
 
 Der technische Paketbericht enthält die Ergebnisse der Entwicklungsumgebung. Ein unveränderter automatisierter Gegenlauf mit denselben Produktbibliotheken erhält eigene TRX-Dateien. Persönliche Befunde werden in der Tabelle am Ende erfasst.
 
+## Vier offene NTFS-Fälle mit der endgültigen Prüffassung
+
+Der persönliche Build-76-Gegenlauf vom 17.12.2026 bestätigte **4/4 NTFS-Tests und 3/3 Medienprozesstests**. Die Prüfsummen aller sieben Bibliotheken stimmen mit dem Programmdateimanifest überein. Der persönliche Gegenlauf vom 06.12.2026 für Build 74 ist als historischer Nachweis dokumentiert.
+
+In einer regulären PowerShell-7-Sitzung unter Windows 11 ausführen. Für die Prüfung genügt ein normales Benutzerkonto. Der folgende Aufruf verwendet frisch entpackte Test- und Programmdateien aus Build 76 und vergleicht vorab die sieben gemeinsamen Produktbibliotheken per SHA-256.
+
+```powershell
+Set-Location 'C:\Users\joerg\Documents\GitHub\cut-assistant-next\artifacts\review-2.0.0-build76-20261217'
+pwsh -NoProfile -File .\Test-Can20Gegenlauf.ps1 -AclOnly -ProductDir .\Portable -TestBin .\QA-Testbin
+```
+
+Der Lauf erwartet **ACL 4/4**. Er erfasst automatisches Cutlist-Speichern, Ausgabeziel sowie fehlenden Schreib- und Lesezugriff im Arbeitsordner. Die Tests setzen Zugriffsbeschränkungen auf neu angelegten Testordnern und stellen deren Ausgangszustand wieder her. Unter `Nachweise:` gibt das Skript den Ordner mit `ACL.trx` und `Bibliotheken.csv` aus. Bei einem abweichenden Ergebnis die erzeugten Dateien als Befund aufbewahren.
+
 ## Automatisierter Gegenlauf der sieben Fälle
 
-Für **2.0.0.73** Setup, Portable-ZIP und QA-Testbinärarchiv aus demselben Paketsatz verwenden. Der automatisierte Gegenlauf benötigt die beiden ZIPs und das beigefügte PowerShell-Skript.
+Für **2.0.0.76** das Portable-ZIP und das QA-Testbinärarchiv aus `artifacts\review-2.0.0-build76-20261217` verwenden. Die obigen Beispielpfade setzen voraus, dass die ZIPs in `Portable` und `QA-Testbin` entpackt wurden. Ohne `-AclOnly` werden zusätzlich die drei Medienprozesstests ausgeführt. Den Ergebnisordner mit TRX und `Bibliotheken.csv` als Build-76-Nachweis aufbewahren.
 
 In einer normalen Windows-11-x64-Sitzung mit .NET SDK 10 und PowerShell 7 ausführen. Für den Test genügen die Rechte des eigenen Windows-Benutzers. Das Arbeitsverzeichnis muss auf einem lokalen NTFS-Datenträger liegen.
 
@@ -22,7 +35,7 @@ pwsh -NoProfile -File '.\Test-Can20Gegenlauf.ps1' -ProductDir $product -TestBin 
 $LASTEXITCODE
 ```
 
-Der Launcher vergleicht zuerst sieben Paketbibliotheken mit den Testkopien. Er setzt TEMP und TMP nur für seine eigenen Prozesse, führt die sieben ursprünglichen Tests mit ihren vorhandenen Timeouts aus und zeigt den separaten Ergebnisordner an. Erwartet sind `ACL.trx` mit **4/4**, `Medienprozesse.trx` mit **3/3**, alle mit Ausgang `Passed`, sowie Exitcode `0`. `Bibliotheken.csv` enthält den Hashabgleich. Beide TRX-Dateien und den Hashabgleich zum Paketbericht nehmen. In der Entwicklungsumgebung bestanden alle drei Medienprozesstests. Die vier bekannten ACL-Tests bleiben dort fehlgeschlagen. Der persönliche Gegenlauf unter Windows 11 steht aus. Ein abweichendes Ergebnis bleibt mit Protokoll offen.
+Der Launcher vergleicht zuerst sieben Paketbibliotheken mit den Testkopien. Er setzt TEMP und TMP nur für seine eigenen Prozesse, führt die sieben ursprünglichen Tests mit ihren vorhandenen Timeouts aus und zeigt den separaten Ergebnisordner an. Erwartet sind `ACL.trx` mit **4/4**, `Medienprozesse.trx` mit **3/3**, alle mit Ausgang `Passed`, sowie Exitcode `0`. `Bibliotheken.csv` enthält den Hashabgleich. Beide TRX-Dateien und den Hashabgleich zum Paketbericht nehmen. Ergebnisse der Entwicklungsumgebung und persönliche Gegenläufe haben getrennte Protokolle.
 
 ## Persönliche Gegenprüfungen mit Testmaterial
 

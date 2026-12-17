@@ -7,11 +7,16 @@ namespace CutAssistantNext.App.Services;
 
 internal sealed class CutlistResultRow
 {
+    private const string AlternativeQualityNotice =
+        "Andere Aufnahmequalität. Eine andere Dateigröße ist erwartbar; Bildrate, Zeitbasis und Schnittgrenzen können abweichen.";
+
     internal CutlistSearchResult? Server { get; private init; }
     internal string? ServerUrl { get; private init; }
     internal LocalCutlistCandidate? Local { get; private init; }
     internal CutlistDocument? Document { get; private init; }
-    internal bool IsAlternativeQuality { get; private init; }
+    internal CutlistRecordingMatch RecordingMatch { get; private init; } = CutlistRecordingMatch.Exact;
+    internal bool IsAlternative => CutlistRecordingIdentity.IsAlternative(RecordingMatch);
+    internal bool IsAlternativeQuality => CutlistRecordingIdentity.ChangesQuality(RecordingMatch);
     public string Source => Local is null ? "Server" : "Lokal";
     public int SourceOrder => Local is null ? 0 : 1;
     public long ServerOrder => long.TryParse(Server?.Id, out var id) ? id : long.MinValue;
@@ -53,37 +58,63 @@ internal sealed class CutlistResultRow
     public string UserComment => Server?.UserComment ?? Document?.Info.UserComment ?? string.Empty;
     public string Finding { get; private init; } = "Noch nicht geprüft";
     public string Details => Local is null
-        ? (IsAlternativeQuality ? _reason + " " : "") + "Server · Prüfung der Cutlist nach dem Herunterladen. " + Server?.Errors
+        ? (IsAlternative ? _reason + " " : "") + "Server · Prüfung der Cutlist nach dem Herunterladen. " + Server?.Errors
         : string.Join(Environment.NewLine, Local.Paths) + Environment.NewLine + _reason;
     private string _reason = string.Empty;
     public bool CanLoad { get; private init; } = true;
 
-    internal static CutlistResultRow FromServer(CutlistSearchResult result, string serverUrl, string? quality = null) => new()
+    internal static CutlistResultRow FromServer(CutlistSearchResult result, string serverUrl,
+        CutlistRecordingMatch match = CutlistRecordingMatch.Exact, string? quality = null) => new()
     {
         Server = result,
         ServerUrl = serverUrl,
         CutlistFileName = result.CutlistFileName,
-        IsAlternativeQuality = quality is not null,
-        Finding = quality is null ? "Aufnahme zugeordnet" : $"Alternative: {quality}",
-        _reason = quality is null ? "" :
-            "Andere Aufnahmequalität. Eine andere Dateigröße ist erwartbar; Bildrate, Zeitbasis und Schnittgrenzen können abweichen."
+        RecordingMatch = match,
+        Finding = CutlistRecordingIdentity.IsAlternative(match)
+            ? AlternativeFinding(match, quality, result.DisplayFormat) : "Aufnahme zugeordnet",
+        _reason = AlternativeNotice(match)
     };
 
-    internal static CutlistResultRow FromLocal(LocalCutlistCandidate candidate, CutlistMediaContext context)
+    private static string AlternativeFinding(CutlistRecordingMatch match, string? quality, string format) =>
+        match == CutlistRecordingMatch.AlternativeQuality ? $"Alternative: {quality}" : $"Alternative: {format}";
+
+    private static string AlternativeNotice(CutlistRecordingMatch match) => match switch
     {
+        CutlistRecordingMatch.AlternativeQuality => AlternativeQualityNotice,
+        CutlistRecordingMatch.AlternativeContainer =>
+            "Anderer Container bei gleicher Aufnahmequalität. Dateigröße, Zeitbasis und Schnittgrenzen können abweichen.",
+        CutlistRecordingMatch.AlternativeQualityAndContainer =>
+            "Anderer Container und andere Aufnahmequalität. Dateigröße, Bildrate, Zeitbasis und Schnittgrenzen können abweichen.",
+        _ => ""
+    };
+
+    internal static CutlistResultRow FromLocal(LocalCutlistCandidate candidate, CutlistMediaContext context,
+        bool includeOtherQualities = false)
+    {
+        var fileName = Path.GetFileName(candidate.Paths[0]);
+        var offered = CutlistRecordingIdentity.CutlistSourceName(fileName);
+        var offeredMatch = CutlistRecordingIdentity.Compare(context.FilePath, offered);
         CutlistDocument? document = null;
         try
         {
             document = candidate.ReadDocument();
             var duration = context.Analysis.Duration ?? throw new InvalidDataException("Mediendauer fehlt.");
-            var review = CutlistImportReview.Analyze(document, duration, context.Analysis);
             var reasons = new List<string>();
             var applicable = true;
-            var original = Path.GetFileName(context.FilePath);
-            var match = CutlistRecordingIdentity.Compare(original, document.General.ApplyToFile);
-            if (match == CutlistRecordingMatch.Unclear) reasons.Add("Die Herkunft der Cutlist ist ungeklärt.");
-            else if (match != CutlistRecordingMatch.Exact)
-            { reasons.Add("ApplyToFile nennt einen anderen Originaldateinamen."); applicable = false; }
+            var match = CutlistRecordingIdentity.Compare(context.FilePath, document.General.ApplyToFile, out var quality);
+            var isAlternative = CutlistRecordingIdentity.IsAlternative(offeredMatch) && match == offeredMatch &&
+                CutlistRecordingIdentity.CanOffer(match, includeOtherQualities) &&
+                CutlistRecordingIdentity.Compare(offered, document.General.ApplyToFile) == CutlistRecordingMatch.Exact;
+            if (isAlternative)
+                reasons.Add(AlternativeNotice(match));
+            else if (CutlistRecordingIdentity.IsAlternative(offeredMatch) ||
+                match == CutlistRecordingMatch.Different || CutlistRecordingIdentity.IsAlternative(match))
+            {
+                reasons.Add("ApplyToFile nennt einen anderen Originaldateinamen.");
+                applicable = false;
+            }
+            else if (match == CutlistRecordingMatch.Unclear)
+                reasons.Add("Die Herkunft der Cutlist ist ungeklärt.");
             var expected = document.General.OriginalFileSizeBytes;
             var actual = context.Analysis.FileSizeBytes;
             if (expected is null or <= 0 || actual is null or <= 0) reasons.Add("Originaldateigröße nicht bekannt.");
@@ -91,16 +122,25 @@ internal sealed class CutlistResultRow
                 reasons.Add(CutlistFileSizeCompatibilityDetector.FindMismatch(expected, actual) is null
                     ? "Dateigröße weicht innerhalb der bisherigen 5-%-Toleranz ab."
                     : "Dateigröße weicht um mehr als 5 % ab; vorhandene Rückfrage beim Laden beachten.");
-            if (review.FrameRateNotice is { } frameRateNotice) reasons.Add(frameRateNotice);
-            if (review.FrameRateMismatch) applicable = false;
-            if (review.Fragment is not null) reasons.Add("Kurzer Endbereich: CAN prüft die Bildgrenzen beim Laden.");
+            if (isAlternative && CutlistFrameRateConversion.CanConvert(document, context.Analysis, match))
+                reasons.Add("Abweichende Bildrate: CAN prüft die Bildgrenzen und fragt vor der Übernahme nach.");
+            else
+            {
+                var review = CutlistImportReview.Analyze(document, duration, context.Analysis);
+                if (review.FrameRateNotice is { } frameRateNotice) reasons.Add(frameRateNotice);
+                if (review.FrameRateMismatch) applicable = false;
+                if (review.Fragment is not null) reasons.Add("Kurzer Endbereich: CAN prüft die Bildgrenzen beim Laden.");
+            }
             if (document.Cuts.Count == 0) reasons.Add("Die geplante Ausgabe ist leer (gesamten Film entfernen).");
             return new CutlistResultRow
             {
                 Local = candidate,
                 Document = document,
-                CutlistFileName = Path.GetFileName(candidate.Paths[0]),
-                Finding = !applicable ? "Widerspruch" : reasons.Count == 0 ? "Plausibel passend" : "Unklar",
+                CutlistFileName = fileName,
+                RecordingMatch = isAlternative ? match : CutlistRecordingMatch.Exact,
+                Finding = !applicable ? "Widerspruch" : isAlternative
+                    ? AlternativeFinding(match, quality, new CutlistSearchResult { CutlistFileName = fileName }.DisplayFormat) :
+                    reasons.Count == 0 ? "Plausibel passend" : "Unklar",
                 CanLoad = applicable,
                 _reason = (reasons.Count == 0 ? "Originalname, Dateigröße und Framerate stimmen überein." : string.Join(" ", reasons)) +
                     " Bearbeitungsstand nicht hinterlegt. Dauer = Summe der Behaltebereiche."
@@ -113,7 +153,7 @@ internal sealed class CutlistResultRow
             {
                 Local = candidate,
                 Document = durationMismatch ? document : null,
-                CutlistFileName = Path.GetFileName(candidate.Paths[0]),
+                CutlistFileName = fileName,
                 Finding = durationMismatch ? "Widerspruch" : "Nicht verarbeitbar",
                 CanLoad = false,
                 _reason = error.Message

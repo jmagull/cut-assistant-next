@@ -19,14 +19,14 @@ internal sealed class OtrCanToolChecker
 
     internal async Task<IReadOnlyList<OtrCanToolCheckResult>> CheckAsync(
         OtrCanSettings settings, FfmpegSettings ffmpeg, CancellationToken cancellationToken = default, bool requireMp3 = false,
-        bool checkEac3 = false)
+        bool checkEac3 = false, bool requireLight = false)
     {
         ArgumentNullException.ThrowIfNull(settings);
         ArgumentNullException.ThrowIfNull(ffmpeg);
         var normalized = settings.Normalize();
         var results = new List<OtrCanToolCheckResult>();
         results.Add(await CheckOneAsync("OTR-CAN", normalized.ExecutablePath, ["cut-can", "--help"],
-            output => new[] { "--input", "--output", "--index", "--temp-dir", "--cutlist", "--ffmpeg", "--ffprobe" }.All(output.Contains),
+            output => SupportsCanCut(output) && (!requireLight || SupportsLight(output)),
             "CAN-Schnittstelle erkannt.", cancellationToken));
         results.Add(await CheckOneAsync("ffmsindex.exe", normalized.FfmsIndexExecutablePath, [],
             output => output.Contains("ffmsindex", StringComparison.OrdinalIgnoreCase) &&
@@ -48,11 +48,32 @@ internal sealed class OtrCanToolChecker
             });
         }
         if (checkEac3 && results[0].IsAvailable)
-            results.Add(await CheckOneAsync("OTR-CAN E-AC-3", normalized.ExecutablePath, ["capabilities"],
-                output => output.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries).Contains("eac3-packet-copy-v1"),
-                "E-AC-3 kann bei passenden Paketgrenzen unverändert übernommen werden.", cancellationToken));
+            results.Add(await CheckEac3Async(normalized.ExecutablePath, cancellationToken));
         return results.AsReadOnly();
     }
+
+    internal async Task<(bool Regular, bool Light)> CheckEngineModesAsync(string path, bool requireEac3, CancellationToken cancellationToken)
+    {
+        var light = false;
+        var check = await CheckOneAsync("OTR-CAN", path, ["cut-can", "--help"], output =>
+        {
+            light = SupportsLight(output);
+            return SupportsCanCut(output);
+        }, "CAN-Schnittstelle erkannt.", cancellationToken);
+        if (!check.IsAvailable) return (false, false);
+        var regular = !requireEac3 || (await CheckEac3Async(path, cancellationToken)).IsAvailable;
+        return (regular, light);
+    }
+
+    private Task<OtrCanToolCheckResult> CheckEac3Async(string path, CancellationToken cancellationToken) =>
+        CheckOneAsync("OTR-CAN E-AC-3", path, ["capabilities"],
+            output => output.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries).Contains("eac3-packet-copy-v1"),
+            "E-AC-3 kann bei passenden Paketgrenzen unverändert übernommen werden.", cancellationToken);
+
+    private static bool SupportsCanCut(string output) =>
+        new[] { "--input", "--output", "--index", "--temp-dir", "--cutlist", "--ffmpeg", "--ffprobe" }.All(output.Contains);
+
+    private static bool SupportsLight(string output) => output.Contains("--copy-audio-packets", StringComparison.Ordinal);
 
     internal static void ValidateOptionalPath(string path)
     {

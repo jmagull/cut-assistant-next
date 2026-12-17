@@ -7,7 +7,7 @@ namespace CutAssistantNext.App.Settings;
 
 internal sealed class CutlistServerSettings
 {
-    public bool IncludeOtherQualities { get; init; }
+    public bool IncludeOtherQualities { get; init; } = true;
 
     public string PersonalServerUrl { get; init; } =
         string.Empty;
@@ -77,6 +77,7 @@ internal sealed class CutlistServerSettingsStore
         ArgumentNullException.ThrowIfNull(
             settings);
 
+        var temporaryPath = $"{_settingsFilePath}.{Guid.NewGuid():N}.tmp";
         try
         {
             var directoryPath =
@@ -98,15 +99,18 @@ internal sealed class CutlistServerSettingsStore
                         WriteIndented = true
                     });
 
-            File.WriteAllText(
-                _settingsFilePath,
-                json,
-                Utf8WithoutBom);
+            File.WriteAllText(temporaryPath, json, Utf8WithoutBom);
+            File.Move(temporaryPath, _settingsFilePath, overwrite: true);
         }
         catch
         {
             // Einstellungsfehler dürfen die Anwendung
             // nicht beeinträchtigen.
+        }
+        finally
+        {
+            try { File.Delete(temporaryPath); }
+            catch (Exception error) when (error is IOException or UnauthorizedAccessException) { }
         }
     }
 

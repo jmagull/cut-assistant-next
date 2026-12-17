@@ -19,20 +19,27 @@ internal static class CutlistIntendedApplicationResolver
             string.Equals(mediaPath, lastSuccessfulCutMediaPath, StringComparison.OrdinalIgnoreCase))
             return engine;
 
-        return string.Equals(loadedCutlistApplicationName, "otr-can", StringComparison.OrdinalIgnoreCase)
-            ? CutEngineKind.OtrCan
-            : CutEngineKind.Mp4Box;
+        return loadedCutlistApplicationName?.Trim().ToLowerInvariant() switch
+        {
+            "otr-can" => CutEngineKind.OtrCan,
+            "otr-can light" => CutEngineKind.OtrCanLight,
+            _ => CutEngineKind.Mp4Box
+        };
     }
 
     internal static async Task<CutApplicationInfo> ForOtrCanAsync(
         OtrCanSettings settings,
         IToolProbeRunner? probe = null,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        CutEngineKind kind = CutEngineKind.OtrCan)
     {
         ArgumentNullException.ThrowIfNull(settings);
-        var executablePath = settings.Normalize().ExecutablePath;
+        var executablePath = kind == CutEngineKind.OtrCanLight
+            ? Path.Combine(AppContext.BaseDirectory, "tools", "otr-can", "otr_can.exe")
+            : settings.Normalize().ExecutablePath;
+        var options = kind == CutEngineKind.OtrCanLight ? "--copy-audio-packets" : string.Empty;
         if (string.IsNullOrWhiteSpace(executablePath))
-            return new CutApplicationInfo("otr-can", string.Empty, string.Empty, string.Empty);
+            return new CutApplicationInfo(kind.DisplayName(), string.Empty, string.Empty, options);
 
         var version = string.Empty;
         try
@@ -59,6 +66,6 @@ internal static class CutlistIntendedApplicationResolver
             // An unavailable version must not prevent saving the selected engine.
         }
 
-        return new CutApplicationInfo("otr-can", Path.GetFileName(executablePath), version, string.Empty);
+        return new CutApplicationInfo(kind.DisplayName(), Path.GetFileName(executablePath), version, options);
     }
 }

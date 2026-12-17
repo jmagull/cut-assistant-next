@@ -355,6 +355,177 @@ public sealed class KeyframeShortcutTests
     });
 
     [Fact]
+    public Task ClusterFKeysUseTheSharedShuffleAndSecondsSelection() => Sta(async () =>
+    {
+        await using var fixture = new Fixture();
+        await fixture.Layout("Standard");
+        fixture.Player.Duration = TimeSpan.FromSeconds(100);
+        fixture.Playback.JumpSecondsText = "10";
+        var plan = fixture.Field<CutPlanViewModel>("_cutPlanViewModel");
+        plan.Initialize(TimeSpan.FromSeconds(100));
+        plan.SetStart(TimeSpan.FromSeconds(10));
+        plan.SetEnd(TimeSpan.FromSeconds(20));
+        var shortcuts = new PlaybackShortcuts();
+        fixture.Set("_shortcuts", shortcuts);
+        await Press(Key.Right, ModifierKeys.Shift);
+        Assert.Equal(TimeSpan.FromSeconds(10), fixture.Player.Position);
+        Assert.Null(shortcuts.Assign(PlaybackShortcut.ShuffleForward, new(Key.F7)));
+        Assert.Null(shortcuts.Assign(PlaybackShortcut.ShuffleBackward, new(Key.F8)));
+        typeof(MainWindow).GetMethod("UpdateShortcutTooltips", BindingFlags.Instance | BindingFlags.NonPublic)!
+            .Invoke(fixture.Window, null);
+        Assert.Contains("F7", ((Button)fixture.Window.FindName("SchnittshuffleEndButton")).ToolTip.ToString());
+        await Press(Key.F7);
+        Assert.Equal(TimeSpan.FromSeconds(20), fixture.Player.Position);
+        await Press(Key.F8);
+        Assert.Equal(TimeSpan.FromSeconds(10), fixture.Player.Position);
+
+        var inputKey = fixture.Key(Key.Up, new TextBox());
+        await fixture.Window.HandlePlaybackKeyDownAsync(inputKey, ModifierKeys.None);
+        Assert.False(inputKey.Handled);
+        Assert.Equal("10", fixture.Playback.JumpSecondsText);
+        await Press(Key.Up);
+        await Dispatcher.Yield(DispatcherPriority.ContextIdle);
+        Assert.Equal("30", ((ComboBox)fixture.Window.FindName("JumpSecondsPicker")).Text);
+        Assert.Equal(TimeSpan.FromSeconds(10), fixture.Player.Position);
+        await Press(Key.Right, isDown: key => key == Key.S);
+        Assert.Equal(TimeSpan.FromSeconds(40), fixture.Player.Position);
+        await Press(Key.Down);
+        Assert.Equal("10", fixture.Playback.JumpSecondsText);
+
+        async Task Press(Key key, ModifierKeys modifiers = ModifierKeys.None, Func<Key, bool>? isDown = null)
+        {
+            var args = fixture.Key(key);
+            var down = fixture.Window.HandlePlaybackKeyDownAsync(args, modifiers, isDown);
+            await fixture.Window.HandlePlaybackKeyUpAsync(fixture.KeyUp(key), modifiers);
+            await down;
+            Assert.True(args.Handled);
+        }
+    });
+
+    [Fact]
+    public Task FrameWheelStepsImmediatelyOnlyWhenFrameButtonsCanNavigate() => Sta(async () =>
+    {
+        await using var fixture = new Fixture();
+        Assert.True(fixture.Window.TryNavigateWithFrameWheel(40));
+        Assert.Equal(0, fixture.Player.StepForwardCallCount);
+        Assert.True(fixture.Window.TryNavigateWithFrameWheel(320));
+        Assert.Equal(3, fixture.Player.StepForwardCallCount);
+        Assert.True(fixture.Window.TryNavigateWithFrameWheel(-120));
+        Assert.Equal(1, fixture.Player.StepBackwardCallCount);
+        fixture.Player.Position = TimeSpan.Zero;
+        Assert.True(fixture.Window.TryNavigateWithFrameWheel(-120));
+        Assert.Equal(1, fixture.Player.StepBackwardCallCount);
+        fixture.Player.Position = fixture.Player.Duration!.Value;
+        Assert.True(fixture.Window.TryNavigateWithFrameWheel(120));
+        Assert.Equal(3, fixture.Player.StepForwardCallCount);
+        fixture.Player.State = MediaPlayerState.Playing;
+        Assert.False(fixture.Window.TryNavigateWithFrameWheel(-120));
+        fixture.Player.State = MediaPlayerState.Empty;
+        Assert.False(fixture.Window.TryNavigateWithFrameWheel(120));
+        Assert.Equal(0, fixture.Player.PauseCallCount);
+    });
+
+    [Theory]
+    [InlineData(-10000, -10000, 1.0)]
+    [InlineData(-14000, -4000, 1.5)]
+    public Task FrameWheelAcceptsTheMainHwndOnlyAtTheVisibleWpfPreview(int left, int top, double scale) => Sta(async () =>
+    {
+        await using var fixture = new Fixture();
+        var window = fixture.Window;
+        window.ShowActivated = false;
+        window.ShowInTaskbar = false;
+        window.WindowStartupLocation = WindowStartupLocation.Manual;
+        window.Left = left;
+        window.Top = top;
+        window.Width = 1100;
+        window.Height = 800;
+        var root = (FrameworkElement)window.Content;
+        root.LayoutTransform = new ScaleTransform(scale, scale);
+        window.Show();
+        await Dispatcher.Yield(DispatcherPriority.ContextIdle);
+
+        var host = (FrameworkElement)window.FindName("VideoHost");
+        var border = (Border)window.FindName("VideoDropBorder");
+        var parent = (Grid)border.Parent;
+        var main = new WindowInteropHelper(window).Handle;
+        using var other = new HwndSource(new HwndSourceParameters("CAN wheel occlusion test"));
+
+        Point Center() => host.TranslatePoint(new Point(host.ActualWidth / 2, host.ActualHeight / 2), root);
+        bool Scroll(int delta, Point point, nint hit, bool active = true) =>
+            window.TryHandleVideoPreviewWheel(delta, root, point, active, main, hit);
+
+        // The personal trace hit the WPF border and WindowFromPoint returned the main HWND.
+        var point = Center();
+        Assert.Same(border, root.InputHitTest(point));
+        Assert.True(Scroll(120, point, main));
+        Assert.Equal(1, fixture.Player.StepForwardCallCount);
+        Assert.True(Scroll(-120, point, main));
+        Assert.Equal(1, fixture.Player.StepBackwardCallCount);
+        Assert.True(Scroll(240, point, main));
+        Assert.Equal(3, fixture.Player.StepForwardCallCount);
+
+        Assert.False(Scroll(120, point, other.Handle));
+        Assert.False(Scroll(120, point, main, active: false));
+        Assert.False(Scroll(120, new Point(1, 1), main));
+        var overlay = new Border { Background = Brushes.Transparent };
+        Grid.SetRow(overlay, Grid.GetRow(border));
+        Panel.SetZIndex(overlay, 99);
+        parent.Children.Add(overlay);
+        window.UpdateLayout();
+        Assert.Same(overlay, root.InputHitTest(point));
+        Assert.False(Scroll(120, point, main));
+        parent.Children.Remove(overlay);
+
+        var width = host.ActualWidth;
+        // Force a smaller preview even when the responsive layout caps its available width.
+        border.Width = border.ActualWidth - 80;
+        window.Width = 1200;
+        window.UpdateLayout();
+        await Dispatcher.Yield(DispatcherPriority.ContextIdle);
+        Assert.True(host.ActualWidth < width);
+        point = Center();
+        var screen = root.PointToScreen(point);
+        Assert.True(Scroll(120, root.PointFromScreen(screen), main));
+        Assert.Equal(4, fixture.Player.StepForwardCallCount);
+
+        fixture.Player.State = MediaPlayerState.Playing;
+        Assert.False(Scroll(120, point, main));
+        fixture.Player.State = MediaPlayerState.Empty;
+        Assert.False(Scroll(120, point, main));
+        Assert.Equal(4, fixture.Player.StepForwardCallCount);
+        Assert.Equal(1, fixture.Player.StepBackwardCallCount);
+    });
+
+    [Fact]
+    public Task BatchShortcutOpensAndReopensTheSameSessionOutsideTextFields() => Sta(async () =>
+    {
+        await using var fixture = new Fixture();
+        fixture.Window.ShowActivated = false;
+        fixture.Window.ShowInTaskbar = false;
+        fixture.Window.WindowStartupLocation = WindowStartupLocation.Manual;
+        fixture.Window.Left = -10000;
+        fixture.Window.Top = -10000;
+        fixture.Window.Show();
+        fixture.Set("_shortcuts", new PlaybackShortcuts());
+        var textKey = fixture.Key(Key.B, new TextBox());
+        await fixture.Window.HandlePlaybackKeyDownAsync(textKey, ModifierKeys.Shift);
+        Assert.False(textKey.Handled);
+        Assert.Null(fixture.Field<BatchCutWindow>("_batchCutWindow"));
+
+        var batchKey = fixture.Key(Key.B);
+        await fixture.Window.HandlePlaybackKeyDownAsync(batchKey, ModifierKeys.Shift);
+        Assert.True(batchKey.Handled);
+        var batch = fixture.Field<BatchCutWindow>("_batchCutWindow");
+        Assert.True(batch.IsVisible);
+        batch.Close();
+        await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+        Assert.False(batch.IsVisible);
+        await fixture.Window.HandlePlaybackKeyDownAsync(fixture.Key(Key.B), ModifierKeys.Shift);
+        Assert.Same(batch, fixture.Field<BatchCutWindow>("_batchCutWindow"));
+        Assert.True(batch.IsVisible);
+    });
+
+    [Fact]
     public Task ShiftFIsHandledByThePlayerButNotInsideAnInputField() => Sta(async () =>
     {
         await using var fixture = new Fixture();

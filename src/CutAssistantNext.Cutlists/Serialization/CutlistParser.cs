@@ -88,10 +88,20 @@ public static class CutlistParser
                 continue;
             }
 
-            cuts.Add(
-                new CutlistKeepSegment(
-                    ParseCutTime(startValue, start),
-                    ParseCutTime(durationValue, duration)));
+            var keep = new CutlistKeepSegment(ParseCutTime(startValue, start), ParseCutTime(durationValue, duration));
+            VerifyFrameValue("StartFrame", keep.Start);
+            VerifyFrameValue("DurationFrames", keep.Duration);
+            cuts.Add(keep);
+
+            void VerifyFrameValue(string key, TimeSpan time)
+            {
+                var frame = ParseNullableInt64(GetValue(cutSection, key), $"Cut{index}.{key}");
+                if (frame is null) return;
+                if (!CutlistEndFragmentDetector.IsKnownFrameRate(fps) ||
+                    frame < 0 || (key == "DurationFrames" && frame == 0) ||
+                    Math.Abs(frame.Value / fps.GetValueOrDefault() - time.TotalSeconds) > 0.0010001)
+                    throw new FormatException($"Cut{index}: Sekundenangaben und {key} lassen sich nicht widerspruchsfrei vergleichen.");
+            }
         }
 
         if (numberOfCuts > 0 && cuts.Count == 0)

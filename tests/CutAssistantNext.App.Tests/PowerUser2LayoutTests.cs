@@ -254,7 +254,7 @@ public sealed class PowerUser2LayoutTests
         Assert.Equal(expected, Field<InterfaceLayout?>(window, "_activeLayout"));
         Assert.Equal(40, Get<DataGrid>(window, "RemoveSegmentsGrid").Items.Count);
         Assert.True(Get<DataGrid>(window, "RemoveSegmentsGrid").ActualHeight >= 80);
-        foreach (var name in new[] { "CutMp4BoxButton", "CutOtrCanButton", "LoadCutlistButton", "LoadServerCutlistButton", "GenerateCutlistButton", "UploadCutlistButton", "NamingSettingsButton" })
+        foreach (var name in new[] { "CutMp4BoxButton", "CutOtrCanButton", "LoadCutlistButton", "LoadServerCutlistButton", "GenerateCutlistButton", "UploadCutlistButton", "NamingSettingsButton", "OpenBatchCanButton" })
         {
             var button = Get<Button>(window, name);
             Assert.Equal(Visibility.Visible, button.Visibility); Assert.True(button.ActualHeight >= 30);

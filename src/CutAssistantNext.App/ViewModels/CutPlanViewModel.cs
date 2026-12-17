@@ -50,23 +50,24 @@ public sealed class CutPlanViewModel : INotifyPropertyChanged
     public TimeSpan? MediaDuration =>
         _markedPlan?.MediaDuration;
 
-    public TimeSpan? EstimatedOutputDuration
+    public TimeSpan? EstimatedOutputDuration =>
+        MediaDuration is { } duration ? GetEstimatedOutputPosition(duration) : null;
+
+    internal TimeSpan? GetEstimatedOutputPosition(TimeSpan originalPosition)
     {
-        get
+        if (_markedPlan is not { } plan) return null;
+        var position = Math.Clamp(originalPosition.Ticks, 0, plan.MediaDuration.Ticks);
+        long marked = 0;
+        foreach (var segment in plan.RemoveSegments)
         {
-            if (_markedPlan is null)
-            {
-                return null;
-            }
-
-            var markedDuration =
-                TimeSpan.FromTicks(
-                    _markedPlan.RemoveSegments.Sum(
-                        segment => segment.Duration.Ticks));
-
-            return IsKeepMode ? markedDuration : _markedPlan.MediaDuration - markedDuration;
+            if (segment.Start.Ticks >= position) break;
+            marked += Math.Min(segment.End.Ticks, position) - segment.Start.Ticks;
         }
+        return TimeSpan.FromTicks(IsKeepMode ? marked : position - marked);
     }
+
+    internal string FormatOutputPosition(TimeSpan originalPosition) =>
+        GetEstimatedOutputPosition(originalPosition) is { } position ? FormatTime(position) : "–";
 
     public string EstimatedOutputDurationText =>
         EstimatedOutputDuration.HasValue

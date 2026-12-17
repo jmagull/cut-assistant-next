@@ -35,13 +35,13 @@
       "cutassistantnext.cutlists": {
         "type": "Project",
         "dependencies": {
-          "CutAssistantNext.Core": "[1.0.3, )"
+          "CutAssistantNext.Core": "[2.0.0, )"
         }
       },
       "cutassistantnext.media": {
         "type": "Project",
         "dependencies": {
-          "CutAssistantNext.Core": "[1.0.3, )",
+          "CutAssistantNext.Core": "[2.0.0, )",
           "HanumanInstitute.LibMpv": "[0.10.1, )"
         }
       },
@@ -61,7 +61,6 @@
           "SpotlightCan.Media": "[1.0.0, )"
         }
       }
-    },
-    "net10.0-windows7.0/win-x64": {}
+    }
   }
 }
