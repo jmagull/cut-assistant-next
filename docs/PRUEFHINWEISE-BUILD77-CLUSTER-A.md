@@ -15,14 +15,16 @@ Stand 19. Dezember 2026. Die Ausgangsbasis ist der veröffentlichte Tag `v2.0.0-
 
 Die Portable-Dateien in einem eigenen Ordner öffnen. Die Prüffassung verwendet die vorhandenen CAN-Einstellungen und benötigt die üblichen externen Pfade für FFmpeg, ffprobe, FFMS2 und GPAC.
 
-| Fall | Prüfung |
+| Fall | Persönlicher Nachweis bzw. offener Prüfpunkt |
 |---|---|
-| „Bon Appetit“ einzeln mit Light | Kanalbefund prüfen. Dialog abbrechen und kontrollieren, dass keine Ausgabe übernommen wurde. Erneut starten, MP4Box ausdrücklich wählen und Bild, Ton und Übergänge prüfen. |
-| „Bon Appetit“ mit Spur-Abwahl | Wenn angeboten, die im Dialog genannte AC-3-Spur und alle verbleibenden Spuren prüfen. Neustart ausdrücklich bestätigen. Danach prüfen, dass nur die angegebene Spur fehlt und die Schnittgrenzen stimmen. |
-| „Bon Appetit“ in Batch-CAN | Auf den Status zur Entscheidung achten. Einen weiteren gesunden Auftrag in derselben Stapelverarbeitung fertigstellen lassen. Die gewünschte Alternative wählen und kontrollieren, dass ausschließlich der betroffene Auftrag erneut eingereiht wird. |
-| Gesunde Light-Aufnahme mit mehreren Tonspuren | Gewohnten Schnitt ausführen. Alle Tonspuren und Übergänge im Kontrollplayer prüfen. |
+| „Bon Appetit“ mit Spur-Abwahl | **Erfolgreich:** Spur-Abwahl bei 50 fps und anschließender framegenauer Schnitt mit otr-can Light. |
+| „Furiosa Teil 1“ | **Erfolgreich:** Mehrspur-Gegenlauf; sämtliche verglichenen Frame- und Audiopaketzahlen entsprechen Build 76. |
+| Vereinheitlichter Tonfehlerdialog | **Erfolgreich:** persönliche Sichtprüfung im Einzelschnitt und in Batch-CAN, Stand `71a9f1363dd7b4017bcdd2157d78f3e7e6c53f09`. |
+| „Bon Appetit“ einzeln mit Light – Abbrechen und MP4Box | **Offen (persönlich):** Abbrechen ohne übernommene Ausgabe; ausdrücklich bestätigter MP4Box-Fallback mit allen Tonspuren, Bild, Ton und Übergängen. Der Build-76-MP4Box-Schnitt ist bereits dokumentiert. |
+| „Bon Appetit“ in Batch-CAN – Verarbeitung | **Offen (persönlich):** unabhängige gesunde Aufträge, erneutes Einreihen ausschließlich des betroffenen Auftrags, erneute Quell- und Zielprüfung sowie Kontrolle des gewählten Ergebnisses. Die Sichtprüfung des Dialogs ersetzt diesen Funktionsnachweis nicht. |
+| Letzte Position des MP4Box-Warnhinweises | Der persönliche Hinweis zur Sichtbarkeit wurde aufgenommen. Der Warnhinweis bleibt jetzt beim Scrollen der Diagnose und der technischen Details sichtbar; abschließende persönliche Sichtprüfung der positionierten Warnung steht noch aus. |
 
-Der Anwender hat den framegenauen Light-Schnitt von „Bon Appetit“ mit Spur-Abwahl bei 50 fps und den Mehrspur-Gegenlauf von „Furiosa Teil 1“ erfolgreich persönlich getestet. Alle verglichenen Frame- und Audiopaketzahlen entsprechen bei „Furiosa Teil 1“ Build 76. Die aktualisierte Gestaltung des Tonfehlerdialogs steht zur persönlichen Sichtprüfung bereit. Cluster B ist als eigener Arbeitsabschnitt vorgesehen.
+Die persönlich bestätigten technischen Schnitte und der Mehrspurvergleich sowie die übernommene Sichtabnahme beziehen sich auf Build 77. Die offenen persönlichen Funktionsprüfungen bleiben nachvollziehbar und die automatisierten Nachweise gesondert dokumentiert. Cluster B ist ein eigenständiger Arbeitsabschnitt.
 
 ## Technische Nachweise
 
@@ -60,3 +62,18 @@ Einzelschnitt und Batch-CAN verwenden die gemeinsame WPF-Komponente AudioDecisio
 | Vergleich der fehlgeschlagenen Tests | Exakt dieselben sieben Prüfumgebungsfehler wie im vorherigen Build-77-Dialogstand |
 
 Die gemeinsame Darstellung wurde bei allen vier Kombinationen der beiden verfügbaren Schnittalternativen geprüft. Zur persönlichen Sichtprüfung die beiden Spurüberschriften, die unteren Schaltflächen sowie die identische Darstellung im Einzelschnitt und in Batch-CAN kontrollieren.
+
+## Abschluss und Sicherung von Cluster A
+
+Die persönliche Sichtprüfung des vereinheitlichten Dialogs (Einzelfilm und Batch-CAN) ist erfolgreich bestätigt. Der letzte optische Verbesserungshinweis wurde umgesetzt: Der MP4Box-Warnhinweis liegt im fest sichtbaren unteren Bereich der gemeinsamen Dialogansicht. Der Diagnosebereich und die technischen Details können bei wenig Bildschirmplatz scrollen. Die Entscheidungsschaltflächen bleiben erreichbar.
+
+| Prüfung | Ergebnis |
+|---|---|
+| Release-Build 2.0.0.77 | 0 Fehler; 7 NU1900-Warnungen zur nicht erreichbaren NuGet-Sicherheitsrisikoabfrage |
+| Gezielte Tests einschließlich kompaktem Dialog (620 × 420 DIP) mit langer Diagnose und geöffneten Details | 168 bestanden, 0 fehlgeschlagen |
+| Gesamtlauf | 2.582 bestanden, 7 fehlgeschlagen, 2 übersprungen |
+| Vergleich der fehlgeschlagenen Tests | Exakt dieselben sieben Prüfumgebungsfehler wie im persönlichen Sichtprüfungsstand |
+| Portable-Programmdateien | Abgleich mit den getesteten Release-Binärdateien per SHA-256 |
+| Mitgelieferte Werkzeuge, Portable und ZIP | SHA-256-Abgleich, Dateimanifest im Prüfpaket |
+
+Der Entwicklungsstand von Cluster A wird lokal mit Commit, Git-Bundle, Portable-Prüffassung und Prüfnachweisen gesichert. Die persönliche Sichtprüfung nach der letzten optischen Änderung sowie die oben ausgewiesenen persönlichen Funktionsrestpunkte bleiben für die spätere Produktabnahme offen. Die bisherigen persönlichen und automatisierten Nachweise gelten jeweils für den angegebenen Stand.

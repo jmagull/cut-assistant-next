@@ -11,7 +11,7 @@
             <TextBlock x:Name="HeadingText" FontSize="21" FontWeight="SemiBold" TextWrapping="Wrap" />
             <TextBlock x:Name="FilmName" Margin="0,6,0,0" FontWeight="SemiBold" TextWrapping="Wrap" Visibility="Collapsed" />
         </StackPanel>
-        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" MaxHeight="440">
+        <ScrollViewer x:Name="DiagnosisScrollViewer" Grid.Row="1" VerticalScrollBarVisibility="Auto" MaxHeight="440">
             <StackPanel>
                 <TextBlock x:Name="DiagnosisText" TextWrapping="Wrap" Margin="0,0,0,14" />
                 <TextBlock x:Name="TrackStatusText" Visibility="Collapsed" TextWrapping="Wrap" Margin="0,0,0,12" />
@@ -21,15 +21,15 @@
                 <TextBlock x:Name="LightHintText" TextWrapping="Wrap" Margin="0,0,0,12" Visibility="Collapsed" />
                 <TextBlock x:Name="Eac3HintText" TextWrapping="Wrap" Margin="0,0,0,12" Visibility="Collapsed" />
                 <TextBlock x:Name="Mp4BoxStatusText" TextWrapping="Wrap" Margin="0,0,0,12" Visibility="Collapsed" />
-                <TextBlock x:Name="Mp4BoxHintText" TextWrapping="Wrap" FontWeight="SemiBold" Visibility="Collapsed"
-                           Text="MP4Box repariert vorhandene Tonfehler nicht. Bitte anschließend Bild, Ton, Synchronität und alle Übergänge persönlich kontrollieren." />
-                <TextBlock x:Name="BatchHint" Margin="0,12,0,0" TextWrapping="Wrap" Visibility="Collapsed"
-                           Text="Eine gewählte Verarbeitung wird für den nächsten Batch-Start eingereiht." />
                 <TextBox x:Name="Protocol" Margin="0,12,0,0" Height="180" IsReadOnly="True" Visibility="Collapsed"
                          TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" AutomationProperties.Name="Technische Fehlerdetails" />
             </StackPanel>
         </ScrollViewer>
         <StackPanel Grid.Row="2" Margin="0,18,0,0">
+            <TextBlock x:Name="Mp4BoxHintText" TextWrapping="Wrap" FontWeight="SemiBold" Visibility="Collapsed" Margin="0,0,0,12"
+                       Text="MP4Box repariert vorhandene Tonfehler nicht. Bitte anschließend Bild, Ton, Synchronität und alle Übergänge persönlich kontrollieren." />
+            <TextBlock x:Name="BatchHint" Margin="0,0,0,12" TextWrapping="Wrap" Visibility="Collapsed"
+                       Text="Eine gewählte Verarbeitung wird für den nächsten Batch-Start eingereiht." />
             <TextBlock x:Name="DecisionQuestion" FontWeight="SemiBold" Margin="0,0,0,8" TextWrapping="Wrap"
                        Text="Wie möchtest Du den Film schneiden?" />
             <WrapPanel>

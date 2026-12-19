@@ -11,6 +11,52 @@ namespace CutAssistantNext.App.Tests;
 public sealed class AudioMp4BoxFallbackDialogTests
 {
     [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Mp4BoxWarningStaysFullyVisibleWithLongDetailsInCompactDialog(bool isBatch)
+    {
+        Exception? failure = null;
+        var thread = new Thread(() =>
+        {
+            try
+            {
+                var media = new MediaAnalysisResult("mp4", "MP4", 1, TimeSpan.FromSeconds(10), [],
+                    [new(1, "aac", null, 48000, 2, "stereo"), new(2, "ac3", null, 48000, 6, "5.1")]);
+                var diagnosis = string.Join(Environment.NewLine, Enumerable.Repeat("otr-can Light: Kanalprüfung fehlgeschlagen", 24));
+                var error = new OtrCanAudioFailureException(media, media, new InvalidOperationException(diagnosis), lightDiagnosis: diagnosis);
+                var tracks = new AudioTrackRecoveryOffer("Fehlerhafte Tonspur: Spur 2. Verbleibende Tonspur(en): Spur 1.",
+                    _ => throw new Exception("only render"));
+                var offer = new AudioRecoveryOffer(error, new AacGapRepairOffer("unavailable"), TrackRecovery: tracks);
+                var single = isBatch ? null : new AudioMp4BoxFallbackDialog(offer, "Beispielfilm.mp4");
+                var batch = isBatch ? new BatchAudioDecisionDialog("Beispielfilm.mp4", BatchCutDecision.FromAudioOffer(offer)!, diagnosis, _ => false) : null;
+                var view = single?.DecisionView ?? batch!.DecisionView;
+                var hint = Assert.IsType<TextBlock>(view.FindName("Mp4BoxHintText"));
+                var question = Assert.IsType<TextBlock>(view.FindName("DecisionQuestion"));
+                var details = Assert.IsType<Button>(view.FindName("DetailsButton"));
+                var cancel = Assert.IsType<Button>(view.FindName("CancelButton"));
+                var scroll = Assert.IsType<ScrollViewer>(view.FindName("DiagnosisScrollViewer"));
+                Assert.Same(question.Parent, hint.Parent);
+                details.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                view.Measure(new Size(620, 420));
+                view.Arrange(new Rect(0, 0, 620, 420));
+                view.UpdateLayout();
+                Assert.True(scroll.ExtentHeight > scroll.ViewportHeight);
+                foreach (var element in new FrameworkElement[] { hint, details, cancel })
+                {
+                    var bounds = element.TransformToAncestor(view).TransformBounds(new Rect(element.RenderSize));
+                    Assert.True(bounds.Height > 0 && bounds.Top >= 0 && bounds.Bottom <= view.ActualHeight + 0.1,
+                        $"{element.Name}: {bounds} outside view height {view.ActualHeight}");
+                }
+                single?.Close();
+                batch?.Close();
+            }
+            catch (Exception error) { failure = error; }
+        });
+        thread.SetApartmentState(ApartmentState.STA); thread.Start(); Assert.True(thread.Join(TimeSpan.FromSeconds(15)));
+        if (failure is not null) ExceptionDispatchInfo.Capture(failure).Throw();
+    }
+
+    [Theory]
     [InlineData(true, true)]
     [InlineData(true, false)]
     [InlineData(false, true)]
