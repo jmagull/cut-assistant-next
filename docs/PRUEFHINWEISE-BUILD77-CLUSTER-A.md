@@ -7,7 +7,7 @@ Stand 19. Dezember 2026. Die Ausgangsbasis ist der veröffentlichte Tag `v2.0.0-
 - **A1 – MP4Box nach Light-Audiofehler.** Wenn der Motor eine kopierte Tonspur bei der Paket-, Zeitstempel- oder Metadatenprüfung verwirft, zeigt CAN den erkannten Befund. Ein Wechsel zu MP4Box erfordert die ausdrückliche Auswahl und die vorhandene Werkzeugprüfung. CAN verwendet dieselben Behaltebereiche. MP4Box arbeitet keyframe-orientiert. Bild, Ton, Synchronität und Übergänge anschließend im Kontrollplayer prüfen.
 - **Batch-CAN.** Der Auftrag wartet auf die Entscheidung. Andere Aufträge können weiterlaufen. Die gewählte Alternative wird erneut eingereiht. Quellidentität und Ausgabeziel werden vor dem Start erneut geprüft.
 - **A2 – Spur-Abwahl für Light.** CAN bietet die Abwahl an, wenn genau eine nicht verwendbare Spur identifiziert ist und alle verbleibenden Spuren die bestehenden Prüfungen bestehen. Der Dialog nennt die ausgeschlossene und sämtliche verbleibenden Spuren. Erst die Zustimmung startet den neuen Light-Schnitt. CAN erstellt die Arbeitskopie per Streamcopy und vergleicht Pakete und Zeitstempel. Der Light-Motor prüft danach seine Ausgabe erneut.
-- **Tonfehlerdialog.** „Wie möchtest Du den Film schneiden?“ bietet die bestätigten Möglichkeiten gleichartig an: **Fehlerhafte Tonspur abwählen** (framegenauer Schnitt mit otr-can Light) und **Alle Tonspuren behalten** (keyframebasierter Schnitt mit MP4Box). Nur tatsächlich verfügbare Alternativen erscheinen. Die betroffene und verbleibende Tonspur werden im Befund aufgeführt. MP4Box repariert vorhandene Tonfehler nicht. Über **Technische Details** lässt sich der Fehlerbefund beziehungsweise das Batch-Protokoll einsehen. **Abbrechen** beendet den Einzelschnitt; in Batch-CAN bleibt die Entscheidung offen. Die Auswahl im Batch-Fenster reiht den Auftrag für den nächsten Start ein.
+- **Tonfehlerdialog.** Einzelschnitt und Batch-CAN nutzen dieselbe Dialogkomponente mit identischem Titel, Übersicht, Texten, Abständen und Schaltflächen. „Wie möchtest Du den Film schneiden?“ bietet die bestätigten Möglichkeiten gleichartig an: **Fehlerhafte Tonspur abwählen** (framegenauer Schnitt mit otr-can Light) und **Alle Tonspuren behalten** (keyframebasierter Schnitt mit MP4Box). Nur tatsächlich verfügbare Alternativen erscheinen. Der Befund nennt **Fehlerhafte Tonspur:** und **Verbleibende Tonspur(en):**. MP4Box repariert vorhandene Tonfehler nicht. Unter den Schnittoptionen steht **Technische Details** links und **Abbrechen** rechts. Die Auswahl im Batch-Fenster reiht den Auftrag für den nächsten Start ein; der entsprechende zusätzliche Hinweis erscheint in Batch-CAN.
 - **Zeitraster.** Für 25 fps gilt das geprüfte 40-ms-Raster. Grenzen auf dem 20-ms-Raster sind bei Light möglich, wenn FFMS2 einen nullbasierten, konstanten 50-fps-Zeitindex nachgewiesen hat und Medienanalyse und Auftrag 50 fps melden. Die Grenzen werden unverändert übernommen. Jeder Neustart prüft die Arbeitsquelle erneut.
 - **AC-3-Kanalwechsel.** ffprobe kann nach der Dekodierung die zuletzt gelesene Konfiguration in den Spurdaten melden. Für die Abwahl akzeptiert CAN eine solche Abweichung nur bei passender, tatsächlich dekodierter Konfiguration und nachgewiesener Spuridentität. Eine so erkannte Spur qualifiziert sich nicht als verbleibende Spur.
 
@@ -47,3 +47,16 @@ Die Eingriffe betreffen die Anzeige der vorhandenen Entscheidungen, den Zugriff 
 | Release-Build | Erfolgreich, 0 Fehler; sechs NU1900-Warnungen wegen nicht verfügbarer NuGet-Sicherheitsrisikodaten |
 
 Zur persönlichen Sichtprüfung den neuen Portable-Ordner öffnen und den Tonfehlerdialog von „Bon Appetit“ einzeln und in Batch-CAN kontrollieren. Beide angebotenen Alternativen, die Spurangaben, die technischen Details und das Abbrechen prüfen. Die Prüffassung ist nicht zur Veröffentlichung freigegeben.
+
+## Gemeinsamer Tonfehlerdialog – abschließende Layoutkorrektur
+
+Einzelschnitt und Batch-CAN verwenden die gemeinsame WPF-Komponente AudioDecisionView. Beide zeigen denselben Filmnamen, dieselbe Überschrift, dieselben Informationen und dieselben Entscheidungsschaltflächen. Der zusätzliche Hinweis zur erneuten Einreihung erscheint in Batch-CAN. Die technische Auftragsentscheidung und die Modalität des jeweiligen Fensters bleiben wie zuvor.
+
+| Prüfung | Ergebnis |
+|---|---|
+| Release-Build 2.0.0.77 | 0 Fehler; 7 NU1900-Warnungen zur nicht erreichbaren NuGet-Sicherheitsrisikoabfrage |
+| Gezielte Tests einschließlich Vergleich der gemeinsamen Dialoggestaltung und Fensterkatalog | 166 bestanden, 0 fehlgeschlagen |
+| Gesamtlauf | 2.580 bestanden, 7 fehlgeschlagen, 2 übersprungen |
+| Vergleich der fehlgeschlagenen Tests | Exakt dieselben sieben Prüfumgebungsfehler wie im vorherigen Build-77-Dialogstand |
+
+Die gemeinsame Darstellung wurde bei allen vier Kombinationen der beiden verfügbaren Schnittalternativen geprüft. Zur persönlichen Sichtprüfung die beiden Spurüberschriften, die unteren Schaltflächen sowie die identische Darstellung im Einzelschnitt und in Batch-CAN kontrollieren.

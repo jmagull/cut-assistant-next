@@ -237,7 +237,7 @@ public sealed class SerialBatchCutQueueTests : IDisposable
             [new(1, "aac", null, 48000, 2, "stereo"), new(2, "aac", null, 48000, 2, "stereo")]);
         var failure = new OtrCanAudioFailureException(media, media, new InvalidOperationException("PCM assembly failed: gap"));
         await using var repair = new AacGapRepairOffer("Lücke liegt außerhalb des Verfahrens.");
-        using var tracks = new AudioTrackRecoveryOffer("Ausgeschlossen: Spur 1. Erhalten: Spur 2.",
+        using var tracks = new AudioTrackRecoveryOffer("Fehlerhafte Tonspur: Spur 1. Verbleibende Tonspur(en): Spur 2.",
             _ => throw new InvalidOperationException("Die Vorprüfung führt keinen Schnitt aus."));
         var offer = new AudioRecoveryOffer(failure, repair, false, "Werkzeug nicht gefunden.", TrackRecovery: tracks);
 

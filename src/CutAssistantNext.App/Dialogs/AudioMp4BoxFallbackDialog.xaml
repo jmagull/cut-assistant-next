@@ -4,44 +4,5 @@
         xmlns:windows="clr-namespace:CutAssistantNext.App.Dialogs"
         Title="otr-can – Audioproblem erkannt" Width="760" MinWidth="620"
         SizeToContent="Height" MaxHeight="700" WindowStartupLocation="CenterOwner" Background="#F4F6F8">
-    <Grid Margin="22">
-        <Grid.RowDefinitions>
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="*" />
-            <RowDefinition Height="Auto" />
-        </Grid.RowDefinitions>
-        <TextBlock x:Name="HeadingText" FontSize="21" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,0,14"
-                   Text="otr-can konnte den Ton nicht sicher verarbeiten." />
-        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" MaxHeight="440">
-            <StackPanel>
-                <TextBlock x:Name="DiagnosisText" TextWrapping="Wrap" Margin="0,0,0,14" />
-                <TextBlock x:Name="TrackStatusText" Visibility="Collapsed" TextWrapping="Wrap" Margin="0,0,0,12" />
-                <TextBlock x:Name="RepairStatusText" Visibility="Collapsed" TextWrapping="Wrap" Margin="0,0,0,12" />
-                <TextBlock x:Name="RepairHintText" TextWrapping="Wrap" Margin="0,0,0,12" Visibility="Collapsed"
-                    Text="Nachgewiesene Audiolücken werden gezielt mit Stille überbrückt. Vorhandener Ton bleibt zeitlich unverändert. Der Schnitt wird anschließend vollständig überprüft. Die ursprünglichen fehlenden Audiodaten können nicht wiederhergestellt werden." />
-                <TextBlock x:Name="LightHintText" TextWrapping="Wrap" Margin="0,0,0,12" Visibility="Collapsed" />
-                <TextBlock x:Name="Mp4BoxStatusText" TextWrapping="Wrap" Margin="0,0,0,12"
-                           Text="Du kannst den vollständigen Schnitt mit MP4Box erneut starten. CAN verwendet die MP4Box-Konfiguration aus Deinen Einstellungen und dieselben Schnittbereiche. Falls nötig, wird das Video zuvor ohne Neukodierung in eine MP4-Arbeitskopie umgepackt." />
-                <TextBlock x:Name="Mp4BoxHintText" TextWrapping="Wrap" FontWeight="SemiBold"
-                           Text="MP4Box repariert vorhandene Tonfehler nicht. Bitte anschließend Bild, Ton, Synchronität und alle Übergänge persönlich kontrollieren." />
-                <TextBox x:Name="Protocol" Margin="0,12,0,0" Height="180" IsReadOnly="True" Visibility="Collapsed"
-                         TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" AutomationProperties.Name="Technische Fehlerdetails" />
-            </StackPanel>
-        </ScrollViewer>
-        <StackPanel Grid.Row="2" Margin="0,18,0,0">
-            <TextBlock x:Name="DecisionQuestion" FontWeight="SemiBold" Margin="0,0,0,8" TextWrapping="Wrap"
-                       Text="Wie möchtest Du den Film schneiden?" />
-            <WrapPanel>
-                <Button x:Name="TrackButton" Content="Mit intakter Tonspur erneut schneiden" Padding="12,8" Margin="0,0,10,8" Visibility="Collapsed" Click="TrackClick" />
-                <Button x:Name="RetryButton" Content="Mit MP4Box erneut schneiden" Padding="12,8" Margin="0,0,10,8" Click="RetryClick" />
-                <Button x:Name="LightButton" Content="Mit otr-can Light schneiden" Padding="12,8" Margin="0,0,10,8" Visibility="Collapsed" Click="LightClick" />
-                <Button x:Name="RepairButton" Content="AAC-Zeitlücken reparieren (experimentell)" Padding="12,8" Margin="0,0,10,8" Visibility="Collapsed" Click="RepairClick" />
-                <Button x:Name="Eac3ReencodeButton" Content="E-AC-3 mit otr-can neu kodieren" Padding="12,8" Margin="0,0,10,8" Visibility="Collapsed" Click="Eac3ReencodeClick" />
-            </WrapPanel>
-            <WrapPanel HorizontalAlignment="Right">
-                <Button x:Name="CancelButton" Content="Abbrechen" Padding="12,8" Margin="0,0,10,0" IsCancel="True" IsDefault="True" ToolTip="Abbrechen (Enter oder Esc)" />
-                <Button x:Name="DetailsButton" Content="Technische Details" Padding="12,8" Click="DetailsClick" />
-            </WrapPanel>
-        </StackPanel>
-    </Grid>
+    <windows:AudioDecisionView x:Name="DecisionView" />
 </windows:GeometryWindow>

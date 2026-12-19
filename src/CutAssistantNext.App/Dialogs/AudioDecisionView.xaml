@@ -1,0 +1,50 @@
+<UserControl x:Class="CutAssistantNext.App.Dialogs.AudioDecisionView" x:ClassModifier="internal"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Grid Margin="22">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+        <StackPanel Margin="0,0,0,14">
+            <TextBlock x:Name="HeadingText" FontSize="21" FontWeight="SemiBold" TextWrapping="Wrap" />
+            <TextBlock x:Name="FilmName" Margin="0,6,0,0" FontWeight="SemiBold" TextWrapping="Wrap" Visibility="Collapsed" />
+        </StackPanel>
+        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" MaxHeight="440">
+            <StackPanel>
+                <TextBlock x:Name="DiagnosisText" TextWrapping="Wrap" Margin="0,0,0,14" />
+                <TextBlock x:Name="TrackStatusText" Visibility="Collapsed" TextWrapping="Wrap" Margin="0,0,0,12" />
+                <TextBlock x:Name="RepairStatusText" Visibility="Collapsed" TextWrapping="Wrap" Margin="0,0,0,12" />
+                <TextBlock x:Name="RepairHintText" TextWrapping="Wrap" Margin="0,0,0,12" Visibility="Collapsed"
+                    Text="Nachgewiesene Audiolücken werden gezielt mit Stille überbrückt. Vorhandener Ton bleibt zeitlich unverändert. Der Schnitt wird anschließend vollständig überprüft. Die ursprünglichen fehlenden Audiodaten können nicht wiederhergestellt werden." />
+                <TextBlock x:Name="LightHintText" TextWrapping="Wrap" Margin="0,0,0,12" Visibility="Collapsed" />
+                <TextBlock x:Name="Eac3HintText" TextWrapping="Wrap" Margin="0,0,0,12" Visibility="Collapsed" />
+                <TextBlock x:Name="Mp4BoxStatusText" TextWrapping="Wrap" Margin="0,0,0,12" Visibility="Collapsed" />
+                <TextBlock x:Name="Mp4BoxHintText" TextWrapping="Wrap" FontWeight="SemiBold" Visibility="Collapsed"
+                           Text="MP4Box repariert vorhandene Tonfehler nicht. Bitte anschließend Bild, Ton, Synchronität und alle Übergänge persönlich kontrollieren." />
+                <TextBlock x:Name="BatchHint" Margin="0,12,0,0" TextWrapping="Wrap" Visibility="Collapsed"
+                           Text="Eine gewählte Verarbeitung wird für den nächsten Batch-Start eingereiht." />
+                <TextBox x:Name="Protocol" Margin="0,12,0,0" Height="180" IsReadOnly="True" Visibility="Collapsed"
+                         TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" AutomationProperties.Name="Technische Fehlerdetails" />
+            </StackPanel>
+        </ScrollViewer>
+        <StackPanel Grid.Row="2" Margin="0,18,0,0">
+            <TextBlock x:Name="DecisionQuestion" FontWeight="SemiBold" Margin="0,0,0,8" TextWrapping="Wrap"
+                       Text="Wie möchtest Du den Film schneiden?" />
+            <WrapPanel>
+                <Button x:Name="TrackButton" Content="Fehlerhafte Tonspur abwählen" Tag="RetainVerifiedTracks" Padding="12,8" Margin="0,0,10,8" Visibility="Collapsed" Click="Choose_Click" />
+                <Button x:Name="RetryButton" Content="Mit MP4Box schneiden" Tag="Mp4Box" Padding="12,8" Margin="0,0,10,8" Visibility="Collapsed" Click="Choose_Click" />
+                <Button x:Name="LightButton" Content="Mit otr-can Light schneiden" Tag="OtrCanLight" Padding="12,8" Margin="0,0,10,8" Visibility="Collapsed" Click="Choose_Click" />
+                <Button x:Name="RepairButton" Content="AAC-Zeitlücken reparieren (experimentell)" Tag="RepairAacGaps" Padding="12,8" Margin="0,0,10,8" Visibility="Collapsed" Click="Choose_Click" />
+                <Button x:Name="Eac3ReencodeButton" Content="E-AC-3 mit otr-can neu kodieren" Tag="ReencodeEac3" Padding="12,8" Margin="0,0,10,8" Visibility="Collapsed" Click="Choose_Click" />
+            </WrapPanel>
+            <Grid Margin="0,16,0,0" x:Name="Footer">
+                <Button x:Name="DetailsButton" Content="Technische Details" HorizontalAlignment="Left" Padding="12,8" Click="Details_Click" />
+                <Button x:Name="CancelButton" Content="Abbrechen" HorizontalAlignment="Right" Padding="12,8" IsDefault="True"
+                        ToolTip="Abbrechen (Enter oder Esc)" Click="Cancel_Click" />
+            </Grid>
+            <TextBlock x:Name="Feedback" Margin="0,8,0,0" TextWrapping="Wrap" Foreground="#9F1239" Visibility="Collapsed" />
+        </StackPanel>
+    </Grid>
+</UserControl>

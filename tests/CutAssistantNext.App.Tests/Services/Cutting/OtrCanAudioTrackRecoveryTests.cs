@@ -45,8 +45,8 @@ public sealed class OtrCanAudioTrackRecoveryTests
             Assert.Equal(retained != 0, offer.IsAvailable);
             if (offer.IsAvailable)
             {
-                Assert.Contains($"Ausgeschlossen: Spur {omitted}", offer.Description);
-                Assert.Contains($"Erhalten: Spur {retained}", offer.Description);
+                Assert.Contains($"Fehlerhafte Tonspur: Spur {omitted}", offer.Description);
+                Assert.Contains($"Verbleibende Tonspur(en): Spur {retained}", offer.Description);
                 Assert.Throws<IOException>(() => File.Open(source, FileMode.Open, FileAccess.Write, FileShare.ReadWrite));
             }
             Assert.False(File.Exists(request.OutputFilePath));
@@ -99,8 +99,8 @@ public sealed class OtrCanAudioTrackRecoveryTests
             Assert.Equal(available, offer.IsAvailable);
             if (available)
             {
-                Assert.Contains("Ausgeschlossen: Spur 2", offer.Description);
-                Assert.Contains("Erhalten: Spur 1", offer.Description);
+                Assert.Contains("Fehlerhafte Tonspur: Spur 2", offer.Description);
+                Assert.Contains("Verbleibende Tonspur(en): Spur 1", offer.Description);
                 Assert.Contains("otr-can Light", offer.Description);
                 Assert.Equal([1, 2], probe.Probed);
             }

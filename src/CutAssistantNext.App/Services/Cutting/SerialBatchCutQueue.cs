@@ -42,7 +42,7 @@ internal sealed record BatchCutDecision(string Diagnosis, IReadOnlyList<string> 
     bool CanAuthorizeEac3Reencode = false, BatchAacRepair? AacRepair = null,
     bool CanUseMp4Box = false, string? VerifiedTracks = null, bool IsAudioDecision = false,
     IReadOnlyList<string>? UnavailableReasons = null, BatchAudioGap? AudioGap = null, bool CanUseOtrCanLight = false,
-    string? LightFailureDiagnosis = null)
+    string? LightFailureDiagnosis = null, AudioDecisionText? DialogText = null)
 {
     internal static BatchCutDecision OutputExists(string path) =>
         new($"Der Zielname ist bereits belegt: {path}",
@@ -93,10 +93,15 @@ internal sealed record BatchCutDecision(string Diagnosis, IReadOnlyList<string> 
             ? new BatchAudioGap(diagnostic.Issues.Count,
                 diagnostic.Issues.Sum(issue => (decimal)issue.MissingSamples) * 1000 / diagnostic.SampleRate)
             : null;
+        var dialogText = AudioDecisionText.FromOffer(offer);
+        if (repair is null && offer.Repair.IsAvailable && !offer.Failure.IsFromLight)
+            dialogText = dialogText with { RepairStatus = "Die AAC-Reparatur hat keinen erneut überprüfbaren Nachweis für Batch-CAN." };
+        if (tracks is null && offer.TrackRecovery is { IsAvailable: true })
+            dialogText = dialogText with { TrackStatus = "Spur-Abwahl nicht verfügbar. " + offer.TrackStatus };
         return new(diagnosis, options.AsReadOnly(), CanAuthorizeEac3Reencode: offer.CanReencodeEac3,
             AacRepair: repair, CanUseMp4Box: offer.Mp4BoxAvailable, VerifiedTracks: tracks, IsAudioDecision: true,
             UnavailableReasons: unavailable.AsReadOnly(), AudioGap: gap, CanUseOtrCanLight: offer.CanUseOtrCanLight,
-            LightFailureDiagnosis: offer.Failure.IsFromLight ? diagnosis : null);
+            LightFailureDiagnosis: offer.Failure.IsFromLight ? diagnosis : null, DialogText: dialogText);
     }
 
     private static string? TrackEvidence(AudioRecoveryOffer offer) =>

@@ -60,28 +60,28 @@ public sealed class Eac3FallbackTests : IDisposable
             var dialog = legacy ? new AudioMp4BoxFallbackDialog(error) :
                 new AudioMp4BoxFallbackDialog(new AudioRecoveryOffer(error, new AacGapRepairOffer("unavailable")));
             Assert.Equal(Title, dialog.Title);
-            Assert.Equal(Title, ((TextBlock)dialog.FindName("HeadingText")).Text);
-            Assert.Equal(Message, ((TextBlock)dialog.FindName("DiagnosisText")).Text);
-            Assert.Equal("Wie möchtest Du den Film schneiden?", ((TextBlock)dialog.FindName("DecisionQuestion")).Text);
-            var retry = (Button)dialog.FindName("RetryButton");
+            Assert.Equal(Title, ((TextBlock)dialog.DecisionView.FindName("HeadingText")).Text);
+            Assert.Equal(Message, ((TextBlock)dialog.DecisionView.FindName("DiagnosisText")).Text);
+            Assert.Equal("Wie möchtest Du den Film schneiden?", ((TextBlock)dialog.DecisionView.FindName("DecisionQuestion")).Text);
+            var retry = (Button)dialog.DecisionView.FindName("RetryButton");
             Assert.Equal("Mit MP4Box schneiden", retry.Content);
             Assert.True(retry.IsEnabled);
             Assert.False(retry.IsDefault);
             var buttons = Assert.IsType<WrapPanel>(retry.Parent).Children.OfType<Button>().ToArray();
             Assert.Single(buttons, button => button.Visibility == Visibility.Visible);
-            var cancel = (Button)dialog.FindName("CancelButton");
+            var cancel = (Button)dialog.DecisionView.FindName("CancelButton");
             Assert.True(cancel.IsCancel);
             Assert.True(cancel.IsDefault);
             Assert.Equal(AudioRecoveryChoice.Cancel, dialog.SelectedChoice);
             foreach (var name in new[] { "RepairButton", "TrackButton" })
             {
-                var button = (Button)dialog.FindName(name);
+                var button = (Button)dialog.DecisionView.FindName(name);
                 Assert.False(button.IsEnabled);
                 Assert.Equal(Visibility.Collapsed, button.Visibility);
             }
             foreach (var name in new[] { "RepairStatusText", "TrackStatusText", "Mp4BoxStatusText" })
-                Assert.Equal(Visibility.Collapsed, ((FrameworkElement)dialog.FindName(name)).Visibility);
-            Assert.Contains("MP4Box repariert vorhandene Tonfehler nicht", ((TextBlock)dialog.FindName("Mp4BoxHintText")).Text);
+                Assert.Equal(Visibility.Collapsed, ((FrameworkElement)dialog.DecisionView.FindName(name)).Visibility);
+            Assert.Contains("MP4Box repariert vorhandene Tonfehler nicht", ((TextBlock)dialog.DecisionView.FindName("Mp4BoxHintText")).Text);
             dialog.Close();
         });
     }
@@ -93,9 +93,9 @@ public sealed class Eac3FallbackTests : IDisposable
         {
             var dialog = new AudioMp4BoxFallbackDialog(new AudioRecoveryOffer(Failure(),
                 new AacGapRepairOffer("unavailable"), false, "Programmdatei nicht gefunden"));
-            Assert.False(((Button)dialog.FindName("RetryButton")).IsEnabled);
+            Assert.False(((Button)dialog.DecisionView.FindName("RetryButton")).IsEnabled);
             Assert.Equal(AudioRecoveryChoice.Cancel, dialog.SelectedChoice);
-            Assert.Contains("Programmdatei nicht gefunden", ((TextBlock)dialog.FindName("Mp4BoxStatusText")).Text);
+            Assert.Contains("Programmdatei nicht gefunden", ((TextBlock)dialog.DecisionView.FindName("Mp4BoxStatusText")).Text);
             dialog.Close();
         });
     }

@@ -719,14 +719,14 @@ public sealed class CutToolLayoutTests
         var dialog = new BatchAudioDecisionDialog("Beispielfilm.mp4", decision, "Vollständiges Protokoll\nTonspur 1",
             _ => { choices++; return true; }) { ShowActivated = false };
         dialog.Show();
-        Assert.Equal("Beispielfilm.mp4", Get<TextBlock>(dialog, "FilmName").Text);
-        Assert.Contains(23.5m.ToString(CultureInfo.CurrentCulture) + " Millisekunden", Get<TextBlock>(dialog, "Summary").Text);
-        Assert.Equal(Visibility.Visible, Get<Button>(dialog, "Mp4BoxButton").Visibility);
-        Assert.Equal(Visibility.Collapsed, Get<Button>(dialog, "AacButton").Visibility);
-        Get<Button>(dialog, "DetailsButton").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-        Assert.Equal("Vollständiges Protokoll\nTonspur 1", Get<TextBox>(dialog, "Protocol").Text);
-        Assert.Equal(Visibility.Visible, Get<TextBox>(dialog, "Protocol").Visibility);
-        Get<Button>(dialog, "LaterButton").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Assert.Equal("Beispielfilm.mp4", Assert.IsType<TextBlock>(dialog.DecisionView.FindName("FilmName")).Text);
+        Assert.Contains(23.5m.ToString(CultureInfo.CurrentCulture) + " Millisekunden", Assert.IsType<TextBlock>(dialog.DecisionView.FindName("DiagnosisText")).Text);
+        Assert.Equal(Visibility.Visible, Assert.IsType<Button>(dialog.DecisionView.FindName("RetryButton")).Visibility);
+        Assert.Equal(Visibility.Collapsed, Assert.IsType<Button>(dialog.DecisionView.FindName("RepairButton")).Visibility);
+        Assert.IsType<Button>(dialog.DecisionView.FindName("DetailsButton")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Assert.Equal("Vollständiges Protokoll\nTonspur 1", Assert.IsType<TextBox>(dialog.DecisionView.FindName("Protocol")).Text);
+        Assert.Equal(Visibility.Visible, Assert.IsType<TextBox>(dialog.DecisionView.FindName("Protocol")).Visibility);
+        Assert.IsType<Button>(dialog.DecisionView.FindName("CancelButton")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         Assert.False(dialog.IsVisible);
         Assert.Equal(0, choices);
         Assert.DoesNotContain("Millisekunden", BatchAudioDecisionDialog.DescribeProblem(null));
@@ -748,12 +748,12 @@ public sealed class CutToolLayoutTests
             choice => { choices.Add(choice); return true; }) { ShowActivated = false };
         dialog.Show();
         Assert.Contains("otr-can Light", dialog.Title);
-        Assert.Equal(dialog.Title, Get<TextBlock>(dialog, "HeadingText").Text);
-        var question = Get<TextBlock>(dialog, "DecisionQuestion");
+        Assert.Equal(dialog.Title, Assert.IsType<TextBlock>(dialog.DecisionView.FindName("HeadingText")).Text);
+        var question = Assert.IsType<TextBlock>(dialog.DecisionView.FindName("DecisionQuestion"));
         Assert.Equal("Wie möchtest Du den Film schneiden?", question.Text);
         Assert.Equal(tracksAvailable || mp4Available ? Visibility.Visible : Visibility.Collapsed, question.Visibility);
-        var tracks = Get<Button>(dialog, "TracksButton");
-        var mp4 = Get<Button>(dialog, "Mp4BoxButton");
+        var tracks = Assert.IsType<Button>(dialog.DecisionView.FindName("TrackButton"));
+        var mp4 = Assert.IsType<Button>(dialog.DecisionView.FindName("RetryButton"));
         Assert.Equal(tracksAvailable ? Visibility.Visible : Visibility.Collapsed, tracks.Visibility);
         Assert.Equal(mp4Available ? Visibility.Visible : Visibility.Collapsed, mp4.Visibility);
         Assert.Equal(tracks.Width, mp4.Width);
@@ -761,9 +761,9 @@ public sealed class CutToolLayoutTests
         var mp4Texts = Assert.IsType<StackPanel>(mp4.Content).Children.OfType<TextBlock>().Select(text => text.Text);
         Assert.Equal(new[] { "Fehlerhafte Tonspur abwählen", "Framegenauer Schnitt mit otr-can Light" }, trackTexts);
         Assert.Equal(new[] { "Alle Tonspuren behalten", "Keyframebasierter Schnitt mit MP4Box" }, mp4Texts);
-        if (tracksAvailable) Assert.Contains("AC-3 entfällt; AAC bleibt", Get<TextBlock>(dialog, "OtherActions").Text);
-        Assert.Equal(mp4Available ? Visibility.Visible : Visibility.Collapsed, Get<TextBlock>(dialog, "Mp4BoxHint").Visibility);
-        Assert.Equal("Abbrechen", Get<Button>(dialog, "LaterButton").Content);
+        if (tracksAvailable) Assert.Contains("AC-3 entfällt; AAC bleibt", Assert.IsType<TextBlock>(dialog.DecisionView.FindName("TrackStatusText")).Text);
+        Assert.Equal(mp4Available ? Visibility.Visible : Visibility.Collapsed, Assert.IsType<TextBlock>(dialog.DecisionView.FindName("Mp4BoxHintText")).Visibility);
+        Assert.Equal("Abbrechen", Assert.IsType<Button>(dialog.DecisionView.FindName("CancelButton")).Content);
         if (tracksAvailable || mp4Available)
         {
             (tracksAvailable ? tracks : mp4).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
@@ -771,7 +771,7 @@ public sealed class CutToolLayoutTests
         }
         else
         {
-            Get<Button>(dialog, "LaterButton").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Assert.IsType<Button>(dialog.DecisionView.FindName("CancelButton")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             Assert.Empty(choices);
         }
         Assert.False(dialog.IsVisible);

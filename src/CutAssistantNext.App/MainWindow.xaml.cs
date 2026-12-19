@@ -1414,7 +1414,7 @@ public partial class MainWindow : GeometryWindow
                             confirmMp4BoxFallback: (failure, token) => Dispatcher.InvokeAsync(() =>
                             {
                                 token.ThrowIfCancellationRequested();
-                                var fallbackDialog = new AudioMp4BoxFallbackDialog(failure)
+                                var fallbackDialog = new AudioMp4BoxFallbackDialog(failure, Path.GetFileName(outputTarget.FilePath))
                                 {
                                     Owner = (Window?)progressDialog ?? this
                                 };
@@ -1427,7 +1427,7 @@ public partial class MainWindow : GeometryWindow
                             chooseAudioRecovery: (offer, token) => Dispatcher.InvokeAsync(() =>
                                 {
                                     token.ThrowIfCancellationRequested();
-                                    var choices = new AudioMp4BoxFallbackDialog(offer) { Owner = (Window?)progressDialog ?? this };
+                                    var choices = new AudioMp4BoxFallbackDialog(offer, Path.GetFileName(outputTarget.FilePath)) { Owner = (Window?)progressDialog ?? this };
                                     using var registration = token.Register(() => Dispatcher.BeginInvoke(new Action(() =>
                                     {
                                         if (choices.IsVisible) choices.Close();

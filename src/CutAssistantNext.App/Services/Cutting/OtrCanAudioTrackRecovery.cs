@@ -76,8 +76,8 @@ internal sealed class OtrCanAudioTrackRecovery(
             var omitted = damaged[0].Track;
             var retained = checks.Where(item => item.Check.State == AudioTrackState.Usable).Select(item => item.Track).ToArray();
             var retainedIndices = retained.Select(track => track.Index).ToArray();
-            var notice = $"Ausgeschlossen: {Describe(omitted)} ({damaged[0].Check.Description}).{Environment.NewLine}" +
-                $"Erhalten: {string.Join("; ", retained.Select(Describe))}.";
+            var notice = $"Fehlerhafte Tonspur: {Describe(omitted)} ({damaged[0].Check.Description}).{Environment.NewLine}" +
+                $"Verbleibende Tonspur(en): {string.Join("; ", retained.Select(Describe))}.";
             var engineName = failure.IsFromLight ? "otr-can Light" : "otr-can";
             var offer = new AudioTrackRecoveryOffer(notice + Environment.NewLine +
                 $"CAN startet den Schnitt mit {engineName} und den geprüften Resttonspuren neu.", restartToken =>
