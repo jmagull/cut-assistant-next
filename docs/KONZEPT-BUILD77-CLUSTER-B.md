@@ -30,7 +30,7 @@ Keine globale Option „Alle Warnungen abschalten“, kein separater Expertenmod
 | B5 – Fenster | Nach erfolgreichem Einzelschnitt wird der Fortschrittsdialog durch `CutCompletionDialog` („Schneiden abgeschlossen“) ersetzt. Dessen Prüfstellen öffnen den Kontrollplayer. Abschlussfenster und Player haben jeweils „Schließen“/Esc; der Player gehört zum Hauptfenster. | Zusammengehörige Ergebnisfenster in einer Prüfaktion schließen; nicht Hauptfenster oder Batch-Liste schließen. |
 | B6 – Freigabe | Batch: „Als geprüft freigeben“ ruft eine zusätzliche Ja/Nein-Frage auf (`ApproveReviewed`). „Geprüfte Korrektur übernehmen“ hat ebenfalls eine zusätzliche Rückfrage. | Ausdrücklicher Freigabeklick genügt. Korrekturübernahme mit Hinweis auf den bisherigen Film und unveränderten Identitätsprüfungen. |
 | B7 – Bewertung | `ConfirmRatingDepartureAsync` ruft beim Wechsel von Film/Cutlist und beim CAN-Ende einen Bewertungsworkflow auf. Batch: nach Freigabe „Über Cutlist-Bewertung entscheiden“, nochmals vorgeschaltete Frage, dann Bewertungsdialog oder Überspringen. | Freiwilliger eigener Button „Cutlist bewerten …“, direkter Bewertungsdialog mit ausdrücklichem Senden. Kein Abfragezwang beim Wechsel oder Beenden. |
-| B8 – Sammelfreigabe | `BatchCutRow` trennt technischen Erfolg (`Succeeded`) von `IsApproved`. Es gibt nur Einzelzeilenfreigabe; kein Zwischenzustand „persönlich geprüft, Freigabe ausstehend“. | Explizit persönlich geprüfte Ausgaben kennzeichnen und mit einem eindeutig beschrifteten Sammelbutton freigeben. |
+| B8 – Sammelfreigabe | `BatchCutRow` trennt technischen Erfolg (`Succeeded`) von `IsApproved`. Die Prüfliste unterstützt bislang nur Einzelauswahl und Einzelzeilenfreigabe. | Persönlich geprüfte Filme per Mehrfachauswahl auswählen und mit „Ausgewählte Filme als persönlich geprüft freigeben (n)“ ausdrücklich freigeben. Kein zusätzlicher Zwischenzustand. |
 | B9 – Einstellungen | Separate vorhandene Cutlist- und Schnittanwendungs-Einstellungen; kein gemeinsamer Workflow-Schalter für diese Bestätigungen. | Einen eng begrenzten, verständlichen Standard für B3 ergänzen; reine OK- und doppelte Freigabebestätigungen grundsätzlich entfernen. |
 
 ### Entscheidungen und Meldungen, die bleiben
@@ -209,42 +209,77 @@ Aufträge/unfreigegebene Filme, laufende Server-Vorgänge und optionale Aktionen
 
 ## 7. B8: Sammelfreigabe ohne automatische persönliche Prüfung
 
-Drei klar erkennbare Zustände für erfolgreich ausgegebene Filme:
+Die bestehende Trennung zwischen technischem Erfolg und persönlicher
+Freigabe reicht aus. Zwei klar erkennbare Zustände für erfolgreich
+ausgegebene Filme:
 
 1. **Schnitt fertig – persönliche Prüfung ausstehend.**
-2. **Persönlich geprüft – Freigabe ausstehend.**
-3. **Persönlich geprüft und freigegeben.**
+2. **Persönlich geprüft und freigegeben.**
 
-Zustand 1 entsteht technisch. Zustand 2 entsteht nur, wenn der Anwender in
-der Batch-Zeile ausdrücklich „Persönlich geprüft“ markiert, nachdem er den
-Film persönlich geprüft hat – auch wenn dies extern erfolgt ist. Das
-Schließen des Kontrollplayers erzeugt diese Markierung nicht. Sie ist
-abwählbar und standardmäßig nie gesetzt. Zustand 3 entsteht durch einen
-ausdrücklichen Einzel- oder Sammelfreigabeklick. Die unmittelbare
-Player-Freigabe führt von 1 oder 2 direkt zu 3.
+Zustand 1 entsteht durch den technischen Erfolg. Zustand 2 entsteht
+ausschließlich durch die ausdrückliche persönliche Freigabe, einzeln
+oder gesammelt. Kein zusätzlicher Zwischenzustand, keine Prüfhäkchen
+und keine weitere gespeicherte Prüfaussage.
 
-Vorschlag für eine Sammelaktion unter der Prüfliste:
-**„Persönlich geprüfte Filme freigeben (n)“**. Nur die ausdrücklich als
-persönlich geprüft markierten, gültigen Ausgaben der aktuellen Sitzung
-sind enthalten; kein „Alle technisch fertigen Filme auswählen“.
-Die Anzahl entspricht den tatsächlich zur Entscheidung stehenden Filmen.
-Keine nachgeschaltete identische Bestätigungsfrage.
+**Arbeitsablauf:**
 
-Eine Kennzeichnung gehört immer zum konkreten Ergebnis, nicht zum Namen
-des Films oder Originaldateipfad. Vor Freigabe erneut Existenz und
-Ausgabeidentität prüfen; nach Änderung der Datei/Überarbeitung/neuem Schnitt,
-einem ungültig gewordenen Resultat oder Auftragstausch alte Kennzeichnung
-verwerfen. Bei einer Sammelfreigabe die Liste der ausgewählten Identitäten
-festhalten, nicht später die aktuelle UI-Selektion verwenden.
-Zwischenzeitlich ungültige Zeilen nicht freigeben und mit verständlicher
-Meldung stehen lassen; gültige Ausgaben einzeln protokolliert freigeben.
-Eine Ausgabe in Überarbeitung, ein abgebrochener oder fehlgeschlagener
-Auftrag oder eine noch ausstehende Tonentscheidung ist nicht geeignet.
-Sammelweise erfolgt weder Bewertung noch Upload.
+1. Der Anwender prüft seine Filme persönlich, im Kontrollplayer oder extern.
+2. In der Batch-Prüfliste wählt er die persönlich geprüften Filme per
+   üblicher Mehrfachauswahl (z. B. Strg-/Umschalt-Auswahl) aus.
+3. Er klickt auf **„Ausgewählte Filme als persönlich geprüft freigeben (n)“**.
+   Damit bestätigt er ausdrücklich die persönliche Prüfung aller ausgewählten,
+   freigabefähigen Filme und gibt sie frei.
 
-Damit bleiben für den Anwender zwei natürliche Wege: unmittelbar im
-Kontrollplayer freigeben oder mehrere persönlich geprüfte Filme markieren
-und mit einem Klick gesammelt freigeben. Kein zusätzlicher Prüfmodus nötig.
+Die Auswahl ist nur ein vorübergehender UI-Zustand. Auswahl, Abwahl,
+normales Schließen und technischer Erfolg ändern den Freigabestatus nicht.
+Keine automatische Auswahl neu fertiggestellter Filme oder Auswahl eines
+Ersatzauftrags nach einer Überarbeitung; keine automatische Freigabe.
+Die unmittelbare Einzelaktion „Schließen und freigeben“ im Kontrollplayer
+bleibt unverändert vorgesehen.
+
+Die Zahl `n` wird bei Änderungen der Auswahl und des Auftragsstatus
+dynamisch aktualisiert: Sie zählt ausschließlich die aktuell ausdrücklich
+ausgewählten, erfolgreich geschnittenen, noch nicht freigegebenen und
+nach bekanntem Status gültigen Ausgaben der aktuellen Sitzung. Ist
+`n = 0`, ist die Aktion deaktiviert. Bereits freigegebene oder nicht
+freigabefähige Zeilen zählen nicht mit. Bei gemischter Auswahl sollte
+ersichtlich sein, welche Zeilen nicht mitgezählt werden.
+Keine zweite Ja/Nein-Abfrage.
+
+Mehrfachauswahl ist nur für die Prüfliste erforderlich. Bestehende
+Einzelaktionen (Schnittprüfung öffnen, Protokoll anzeigen, überarbeiten,
+bewerten, hochladen) bleiben eindeutig einer Zeile zugeordnet; bei
+Mehrfachauswahl keine stillschweigende Anwendung auf mehrere Aufträge.
+
+**Sicherheit bei der Sammelfreigabe:**
+
+- Beim Klick die ausdrücklich ausgewählten freigabefähigen Aufträge
+  samt Identität ihrer konkreten erfolgreichen Ausgabe festhalten.
+  Keine später ausgewählten oder inzwischen hinzugekommenen Zeilen
+  einschließen.
+- Vor jeder Freigabe erneut Auftragsstatus, Zugehörigkeit zur aktuellen
+  Sitzung, Existenz und Identität der tatsächlich geschnittenen Ausgabe
+  gegen die beim technischen Erfolg erfasste Ergebnisidentität prüfen.
+  Ein unveränderter Dateiname oder eine frühere erfolgreiche Prüfung
+  allein reicht nicht aus.
+- Fehlende, nicht erreichbare, fehlerhafte, veränderte, ersetzte oder
+  inzwischen ungültige Ausgaben nicht freigeben. Ausgaben in Überarbeitung,
+  abgebrochene/fehlgeschlagene Aufträge und offene Tonentscheidungen sind
+  ebenfalls nicht geeignet. Eine frühere Auswahl darf nicht auf einen
+  Ersatzauftrag bzw. ein neues Schnittergebnis übertragen werden.
+- Nach der asynchronen Prüfung den aktuellen konkreten Auftrag und
+  Ergebnisbezug unmittelbar vor der Statusänderung erneut abgleichen.
+  Bei Teilfehlern nur weiterhin gültige ausgewählte Ausgaben freigeben,
+  ungültige Ausgaben offen lassen und verständlich pro Zeile melden.
+  Zahl und Statusanzeige anschließend aktualisieren; Mehrfachklicks
+  dürfen keine weitere Freigabe oder Folgeaktion auslösen.
+- Keine automatische Bewertung, kein automatischer Upload. Keine
+  Freigabewirkung beim Schließen des Kontrollplayers oder von Batch-CAN.
+
+Damit bleiben zwei einfache Wege: unmittelbar im Kontrollplayer
+freigeben oder persönlich geprüfte Filme in der Prüfliste auswählen
+und mit einem Klick gesammelt freigeben. Kein zusätzlicher Prüfmodus
+nötig.
 
 ## 8. Vorgeschlagene Arbeitsabläufe
 
@@ -273,8 +308,9 @@ und mit einem Klick gesammelt freigeben. Kein zusätzlicher Prüfmodus nötig.
 3. Technisch beendete Filme stehen zur persönlichen Prüfung, nicht zur
    automatischen Freigabe.
 4. Kontrollplayer je Film: sofort persönlich freigeben oder neutral schließen.
-   Für Sammelfreigabe persönlich geprüfte Filme einzeln markieren und dann
-   „Persönlich geprüfte Filme freigeben (n)“. Ungeprüfte Filme bleiben offen.
+   Für Sammelfreigabe persönlich geprüfte Filme per Mehrfachauswahl auswählen
+   und „Ausgewählte Filme als persönlich geprüft freigeben (n)“ klicken.
+   Nicht ausgewählte oder nicht freigabefähige Filme bleiben unverändert.
 5. Freigegebene Zeilen in der Sitzung erreichbar, optional Upload/Bewertung
    bewusst nutzen. Batch-Fenster schließen = wie bisher keine Freigabe
    oder Verwerfung der Warteschlange. Beim CAN-Ende echte offene Arbeit
@@ -287,7 +323,7 @@ und mit einem Klick gesammelt freigeben. Kein zusätzlicher Prüfmodus nötig.
 | B1/B2 | Gemeinsames nicht blockierendes Erfolgsfeedback | Vorhandene Statusanzeige, Import/Save-As, Metadaten, Mediengeneration, asynchrone Vorgänge. Kleinster isolierbarer Schritt. |
 | B3/B9 | Batch-Speicherstandard | `BatchCutlistRequirement`, `CutlistUploadHistory`, `CutlistWorkState`, Cutlist-Einstellungen, sichere lokale Speicherung. Neue Einstellung abwärtskompatibel. |
 | B4/B5/B6 | Prüfungskontext und gemeinsamer expliziter Freigabeweg | `CutReviewController`, `CutReviewWindow`, `CutCompletionDialog`, Batch-Zuordnung, Ergebnisidentität, Korrekturworkflow. Kein Freigabezustand aus Player-Lebenszyklus ableiten. |
-| B7/B8 | Freiwillige Serveraktionen und persönliche Sammelfreigabe | Gemeinsamer Freigabestatus, Bewertungsworkflow/Server-ID, Batch-Zeilenleben, Zähler und Beendewarnung; gleichbleibende Upload-/Bewertungssicherheit. |
+| B7/B8 | Freiwillige Serveraktionen und persönliche Sammelfreigabe | Gemeinsamer Freigabestatus ohne neuen Zwischenzustand, Mehrfachauswahl und dynamischer Zähler, Ergebnisidentität und Auftragsstatus; Bewertungsworkflow/Server-ID, Batch-Zeilenleben und Beendewarnung; gleichbleibende Upload-/Bewertungssicherheit. |
 
 Die UI ist der Schwerpunkt; neuer Zustand und Änderungen in
 Workflow-Komponenten sind erforderlich, jedoch keine Änderungen an den
@@ -302,7 +338,7 @@ von Cluster A. Jede Stufe einzeln bauen, testen und persönlich abnehmen.
 | B3/B9 | Matrix lokaler Treffer/Published/Modified/Required × drei Voreinstellungen; nicht passende Größe/Name/Bereiche, unsichere Veröffentlichung, Abbruch der Speicherung, Quelle/Plan während Dialog geändert, aktuelle Sitzung verloren, fehlende/alte/ungültige Einstellung und einmaliges Abweichen; kein ungefragter Upload. |
 | B4–B6 | Beide Playerbuttons, X, Esc, normales Programmende, Wiederöffnen, externe persönliche Prüfung, veraltete Auswahl, Doppelklick, ungültige Ausgabe und Playerfehler; zwei gleichzeitige Abschlusskontexte, Korrektur und alter Film erhalten; asynchrones Schließen/Freigeben; korrekte Fensteraktivierung und Geometrie auf zwei Monitoren, bei DPI-Wechsel und kleiner Auflösung. |
 | B7 | Wechsel Film/Cutlist und Batch-Abschluss ohne Bewertung; optional bewerten/abbrechen/senden; falscher Server, eigene Cutlist, doppelter Request, Timeout/unbekannter Versandstatus, Fehler bei Statusabfrage; kein HTTP-POST ohne Zustimmung; keine Pflicht zu Upload/Bewertung nach Freigabe. |
-| B8 | Ungeprüfte technische Erfolge bleiben ungeprüft; Einzel- und Mehrfachmarkierung, Abwahl, null/mehrere ausgewählte Filme, unterschiedliche Auftragszustände, neue Ausgabe/Identitätsänderung/Korrektur, Ergebnis nicht mehr erreichbar, parallele Auswahländerung; idempotente Freigabe, zutreffende Zähler und Zeilenmeldung bei Teilfehler. |
+| B8 | Keine automatische Auswahl oder Freigabe nach technischem Erfolg, Fensteröffnung/-schließung oder neuem Auftrag; Einzel-/Mehrfachauswahl (Strg/Umschalt, Tastatur), Abwahl und gemischte Auswahl ohne Statusänderung; Zähler bei 0/1/mehreren freigabefähigen Ausgaben, deaktivierter Button bei 0, dynamische Neuberechnung bei Statuswechsel; nur ausdrücklicher Klick ohne Ja/Nein-Abfrage gibt die festgehaltenen ausgewählten gültigen Ergebnisse frei; nicht ausgewählte/bereits freigegebene/fehlerhafte/abgebrochene/in Überarbeitung befindliche oder auf Tonentscheidung wartende Aufträge ausschließen; Ausgabe fehlt, ist verändert, ersetzt oder nicht erreichbar, Auftrag/Ergebnis während Prüfung gewechselt; keine Auswahlübernahme auf Ersatzauftrag, parallele Auswahländerung ohne Erweiterung der Freigabemenge; idempotente Freigabe bei Mehrfachklick, zutreffender Zähler und Zeilenmeldung bei Teilfehler; Einzelaktionen eindeutig, unmittelbare Player-Freigabe weiterhin möglich, normales Schließen ohne Freigabe; kein automatischer Upload/Bewertungsversand. |
 | Cluster A und Sicherheitsregression | Unveränderter Bon-Appetit-Fall 50 fps inkl. Spur-Abwahl und MP4Box-Alternative, Furiosa-Mehrspurvergleich, Abbruch, Batch-Neueinreihen, Fehlerwarnungen, Original-/Ausgabe- und Cutlist-Identität, Uploadherkunft, Schnittplan und technische Checks. Offene persönliche Abnahmepunkte aus Cluster A nicht als bestanden verbuchen. |
 
 Ergänzend Release-Build und komplette Solution-Tests wiederholen. Die sieben
@@ -328,8 +364,9 @@ Konzeptstand neu ausgeführt; der Cluster-A-Abschlusslauf ist separat belegt):
 
 Die bisherigen Bewertungs-Pflichtfragen sind ausdrücklich nur die
 zu ändernde Bedienregel; vorhandene Sicherheits-, Fehler- und Duplikattests
-dürfen nicht entfallen. Neue Tests für die drei persönlichen Zustände und
-die korrekte Zuordnung des modellosen Players sind nötig.
+dürfen nicht entfallen. Neue Tests für die Mehrfachauswahl, den dynamischen
+Freigabezähler, die beiden vorhandenen Ergebniszustände (ohne Zwischenzustand)
+und die korrekte Zuordnung des modellosen Players sind nötig.
 
 ## 11. Quellcode-Nachweise der Bestandsaufnahme
 
@@ -373,8 +410,10 @@ Pfade relativ zu `src/CutAssistantNext.App/` am gesicherten Cluster-A-Stand:
    Cutlists, Nachfragen als Voreinstellung, Modified-Warnung erhalten?
 3. B7: freiwillige Bewertung und freigegebene Zeilen während der Sitzung
    weiter erreichbar; optional auch kein Pflichtklick „Ohne Upload fortfahren“?
-4. B8: ausdrückliche Markierung „Persönlich geprüft“ und Sammelaktion
-   mit Anzahl, alternativ sofortige Player-Freigabe?
+4. B8: abschließende Abstimmung der vereinfachten Mehrfachauswahl mit
+   „Ausgewählte Filme als persönlich geprüft freigeben (n)“, ohne
+   Zwischenzustand und zusätzliche Ja/Nein-Abfrage; alternativ sofortige
+   Player-Freigabe?
 
 Andere Merkliste-Punkte (insbesondere individuell einstellbare
 Sekundensprungweiten und dynamische Schnellbausteine) bleiben für
