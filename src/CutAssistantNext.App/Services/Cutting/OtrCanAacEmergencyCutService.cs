@@ -36,8 +36,9 @@ internal sealed record AacEmergencyOffer(MediaAnalysisResult Original, MediaAnal
 
 internal sealed class OtrCanAudioFailureException(
     MediaAnalysisResult original, MediaAnalysisResult source, Exception inner,
-    OtrCanAudioDiagnostic? diagnostic = null, bool allowAacEmergency = true)
-    : InvalidOperationException(diagnostic?.Description ?? (HasMarker(inner, "[eac3-reencode-required-v1]") ?
+    OtrCanAudioDiagnostic? diagnostic = null, bool allowAacEmergency = true, string? lightDiagnosis = null,
+    TimeSpan? verifiedLightFrameInterval = null)
+    : InvalidOperationException(lightDiagnosis ?? diagnostic?.Description ?? (HasMarker(inner, "[eac3-reencode-required-v1]") ?
         "Eine Schnittgrenze liegt innerhalb eines E-AC-3-Pakets. Die benötigten Quellpakete liegen ohne Lücke vor. Eine Neukodierung kann die gesetzten Schnittgrenzen erhalten." :
         HasMarker(inner, "[eac3-packet-copy-rejected-v1]") ?
         "Die E-AC-3-Tonspur lässt sich an diesen Schnittgrenzen nicht sicher unverändert übernehmen. " +
@@ -45,9 +46,11 @@ internal sealed class OtrCanAudioFailureException(
         "otr-can konnte den Ton nicht sicher verarbeiten. Die strenge Audioverarbeitung wurde abgebrochen. " +
         "Die Ursache ist nicht eindeutig als reparierbare Zeitlücke nachgewiesen. Technische Einzelheiten stehen im Protokoll."), inner)
 {
-    internal bool IsUnsupportedEac3 { get; } = HasUnsupportedEac3Reason(inner);
-    internal bool IsEac3PacketCopyRejected { get; } = HasMarker(inner, "[eac3-packet-copy-rejected-v1]");
-    internal bool RequiresEac3Reencode { get; } = HasMarker(inner, "[eac3-reencode-required-v1]");
+    internal bool IsFromLight { get; } = lightDiagnosis is not null;
+    internal TimeSpan? VerifiedLightFrameInterval { get; } = lightDiagnosis is null ? null : verifiedLightFrameInterval;
+    internal bool IsUnsupportedEac3 { get; } = lightDiagnosis is null && HasUnsupportedEac3Reason(inner);
+    internal bool IsEac3PacketCopyRejected { get; } = lightDiagnosis is null && HasMarker(inner, "[eac3-packet-copy-rejected-v1]");
+    internal bool RequiresEac3Reencode { get; } = lightDiagnosis is null && HasMarker(inner, "[eac3-reencode-required-v1]");
 
     private static bool HasMarker(Exception error, string marker)
     {
@@ -74,12 +77,12 @@ internal sealed class OtrCanAudioFailureException(
     }
 
     internal OtrCanAudioDiagnostic? Diagnostic { get; } = diagnostic;
-    internal bool CanCopyAudioWithLight { get; } = VideoPreparation.IsMp4(source) &&
+    internal bool CanCopyAudioWithLight { get; } = lightDiagnosis is null && VideoPreparation.IsMp4(source) &&
         source.VideoStreams is [{ Index: 0, CodecName: "h264" }] &&
         source.AudioStreams.Count > 0 && source.AudioStreams.All(track => track.CodecName is "aac" or "ac3" or "eac3" or "mp3");
 
     internal int SourceAudioTrackCount { get; } = source.AudioStreams.Count;
-    internal AacEmergencyOffer? Offer { get; } = allowAacEmergency && IsLegacyProcessingFailure(inner.Message)
+    internal AacEmergencyOffer? Offer { get; } = lightDiagnosis is null && allowAacEmergency && IsLegacyProcessingFailure(inner.Message)
         ? AacEmergencyOffer.Create(original, source) : null;
     internal static bool IsLegacyProcessingFailure(string message) =>
         message.Contains("PCM assembly emitted warnings; cut rejected", StringComparison.Ordinal) ||

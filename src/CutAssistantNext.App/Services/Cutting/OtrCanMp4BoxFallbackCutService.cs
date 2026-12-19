@@ -16,7 +16,7 @@ internal sealed class OtrCanMp4BoxFallbackCutService : ICutEngine
     internal bool UsedAacRepair { get; private set; }
     internal OtrCanMp4BoxFallbackCutService(ICutEngine normal, Func<IProgress<CutProgressUpdate>?, CancellationToken, Task<ICutEngine>> alternative, Func<OtrCanAudioFailureException, CancellationToken, Task<bool>> confirm)
     { this.normal = normal; this.alternative = alternative; this.confirm = confirm; }
-    internal OtrCanMp4BoxFallbackCutService(ICutEngine normal, Func<IProgress<CutProgressUpdate>?, CancellationToken, Task<ICutEngine>> alternative, Func<AudioRecoveryOffer, CancellationToken, Task<AudioRecoveryChoice>> choose, IAacGapRepair repair, Func<CancellationToken, Task<(bool Available, string? Reason)>> availability,
+    internal OtrCanMp4BoxFallbackCutService(ICutEngine normal, Func<IProgress<CutProgressUpdate>?, CancellationToken, Task<ICutEngine>> alternative, Func<AudioRecoveryOffer, CancellationToken, Task<AudioRecoveryChoice>> choose, IAacGapRepair? repair, Func<CancellationToken, Task<(bool Available, string? Reason)>> availability,
         IAudioTrackRecovery? trackRecovery = null,
         Func<OtrCanAudioFailureException, CancellationToken, Task<ICutEngine?>>? lightAlternative = null)
     {
@@ -42,14 +42,19 @@ internal sealed class OtrCanMp4BoxFallbackCutService : ICutEngine
         {
             cancellationToken.ThrowIfCancellationRequested();
             progress?.Report(new(CutProgressKind.Output, failure.Message));
-            progress?.Report(new(CutProgressKind.Status, choose is null ? "otr-can-Tonfehler – Entscheidung über MP4Box …" : "otr-can-Tonfehler – verfügbare Möglichkeiten werden geprüft …"));
+            var engineName = failure.IsFromLight ? "otr-can Light" : "otr-can";
+            var status = choose is null ? "Entscheidung über MP4Box …" : "verfügbare Möglichkeiten werden geprüft …";
+            progress?.Report(new(CutProgressKind.Status, $"{engineName}: Tonfehler – {status}"));
             if (choose is not null)
             {
                 // Normal cleanup has ended before any preflight, decision or restart.
                 var requiresEac3Decision = failure.IsUnsupportedEac3 || failure.IsEac3PacketCopyRejected || failure.RequiresEac3Reencode;
-                await using var assessment = requiresEac3Decision
-                    ? new AacGapRepairOffer("Für diese E-AC-3-Spur ist die experimentelle AAC-Reparatur nicht anwendbar.")
-                    : await repair!.AssessAsync(request, failure, progress, cancellationToken).ConfigureAwait(false);
+                await using var assessment = (failure.IsFromLight, requiresEac3Decision) switch
+                {
+                    (true, _) => new AacGapRepairOffer("otr-can Light kopiert Tonpakete unverändert."),
+                    (_, true) => new AacGapRepairOffer("Für diese E-AC-3-Spur ist die experimentelle AAC-Reparatur nicht anwendbar."),
+                    _ => await repair!.AssessAsync(request, failure, progress, cancellationToken).ConfigureAwait(false)
+                };
                 using var tracks = requiresEac3Decision || trackRecovery is null ? null :
                     await trackRecovery.AssessAsync(request, failure, progress, cancellationToken).ConfigureAwait(false);
                 var mp4 = await availability!(cancellationToken).ConfigureAwait(false);
@@ -117,7 +122,8 @@ internal sealed class OtrCanMp4BoxFallbackCutService : ICutEngine
                 {
                     progress?.Report(new(CutProgressKind.Output, "Ausdrücklich bestätigter Neustart mit otr-can Light. " + AudioRecoveryOffer.LightNotice));
                     var lightResult = await light.RunWithResultAsync(request, progress, cancellationToken).ConfigureAwait(false);
-                    UsedOtrCanLight = true;
+                    UsedMp4Box = light is OtrCanMp4BoxFallbackCutService { UsedMp4Box: true };
+                    UsedOtrCanLight = !UsedMp4Box;
                     return lightResult;
                 }
                 if (choice == AudioRecoveryChoice.Cancel) throw new OperationCanceledException("Schnitt durch Benutzerentscheidung abgebrochen; kein weiterer Motor gestartet.", failure, cancellationToken);

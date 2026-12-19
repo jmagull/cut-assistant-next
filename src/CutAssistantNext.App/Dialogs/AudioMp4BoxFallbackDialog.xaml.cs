@@ -14,6 +14,8 @@ public partial class AudioMp4BoxFallbackDialog : GeometryWindow
             return;
         }
         Title = "Tonverarbeitung abgebrochen";
+        if (failure.IsFromLight)
+            Title = HeadingText.Text = "otr-can Light – Audioprüfung fehlgeschlagen";
         DiagnosisText.Text = failure.Message;
     }
 
@@ -45,10 +47,15 @@ public partial class AudioMp4BoxFallbackDialog : GeometryWindow
             RetryButton.Visibility = offer.Mp4BoxAvailable ? Visibility.Visible : Visibility.Collapsed;
             return;
         }
-        HeadingText.Text = "otr-can – Audioproblem erkannt";
+        HeadingText.Text = offer.Failure.IsFromLight ? "otr-can Light – Audioprüfung fehlgeschlagen" : "otr-can – Audioproblem erkannt";
+        if (offer.Failure.IsFromLight)
+            Title = HeadingText.Text;
         DiagnosisText.Text = offer.Diagnosis;
-        RepairStatusText.Visibility = Visibility.Visible;
-        RepairStatusText.Text = offer.RepairStatus;
+        if (!offer.Failure.IsFromLight)
+        {
+            RepairStatusText.Visibility = Visibility.Visible;
+            RepairStatusText.Text = offer.RepairStatus;
+        }
         RepairHintText.Visibility = offer.Repair.IsAvailable ? Visibility.Visible : Visibility.Collapsed;
         RepairButton.Visibility = offer.Repair.IsAvailable ? Visibility.Visible : Visibility.Collapsed;
         RepairButton.IsEnabled = offer.Repair.IsAvailable;
@@ -58,11 +65,15 @@ public partial class AudioMp4BoxFallbackDialog : GeometryWindow
             TrackStatusText.Text = offer.TrackStatus;
             TrackButton.Visibility = tracks.IsAvailable ? Visibility.Visible : Visibility.Collapsed;
             TrackButton.IsEnabled = tracks.IsAvailable;
+            if (offer.Failure.IsFromLight)
+                TrackButton.Content = "Mit geprüften Tonspuren erneut schneiden";
         }
         RetryButton.Content = "Mit MP4Box schneiden";
         RetryButton.IsEnabled = offer.Mp4BoxAvailable;
         RetryButton.Visibility = offer.Mp4BoxAvailable ? Visibility.Visible : Visibility.Collapsed;
         if (!offer.Mp4BoxAvailable) Mp4BoxStatusText.Text = offer.Mp4BoxStatus;
+        if (offer.Failure.IsFromLight && !offer.Mp4BoxAvailable)
+            Mp4BoxHintText.Visibility = Visibility.Collapsed;
     }
     private void ShowUnsupportedEac3(bool mp4BoxAvailable, string? reason)
     {

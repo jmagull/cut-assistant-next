@@ -16,10 +16,12 @@ internal partial class BatchAudioDecisionDialog : Window
         InitializeComponent();
         _choose = choose;
         FilmName.Text = film;
-        Summary.Text = DescribeProblem(decision.AudioGap);
+        Summary.Text = decision.LightFailureDiagnosis ?? DescribeProblem(decision.AudioGap);
         OptionsSummary.Text = decision.AacRepair is null && decision.VerifiedTracks is null && !decision.CanAuthorizeEac3Reencode
             ? "Eine sichere Audioreparatur ist derzeit nicht möglich."
             : "Für diesen Befund stehen die unten angezeigten Möglichkeiten zur Verfügung.";
+        if (decision.LightFailureDiagnosis is not null)
+            OptionsSummary.Text = string.Join(Environment.NewLine, decision.UnavailableReasons ?? []);
         if (!decision.CanUseMp4Box)
         {
             Mp4BoxQuestion.Visibility = Visibility.Collapsed;
@@ -27,6 +29,7 @@ internal partial class BatchAudioDecisionDialog : Window
             if (!decision.CanUseOtrCanLight && decision.AacRepair is null && decision.VerifiedTracks is null && !decision.CanAuthorizeEac3Reencode)
                 OptionsSummary.Text += " Der Auftrag bleibt für eine spätere Entscheidung in Batch-CAN.";
         }
+        OptionsSummary.Visibility = VisibleWhen(!string.IsNullOrWhiteSpace(OptionsSummary.Text));
         Mp4BoxButton.Visibility = VisibleWhen(decision.CanUseMp4Box);
         LightButton.Visibility = VisibleWhen(decision.CanUseOtrCanLight);
         if (decision.CanUseMp4Box && decision.CanUseOtrCanLight)

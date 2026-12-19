@@ -167,7 +167,105 @@ public sealed class AudioMp4BoxFallbackTests : IDisposable
         });
         await Assert.ThrowsAsync<OtrCanAudioFailureException>(() => engine.RunAsync(request)); Assert.Equal(1, questions);
     }
-    private sealed class FailingRunner : ICutToolRunner
+    [Theory]
+    [InlineData(true, true)]
+    [InlineData(true, false)]
+    [InlineData(false, false)]
+    public async Task LightChannelFailureOffersOnlyAvailableMp4BoxAfterCleanup(bool available, bool consent)
+    {
+        var request = Request(overwrite: true);
+        File.WriteAllText(request.OutputFilePath, "existing");
+        var source = Media() with
+        {
+            AudioStreams = [new(1, "aac", null, 48000, 2, "stereo"), new(2, "ac3", null, 48000, 6, "5.1")]
+        };
+        var runner = new FailingRunner("otr-can Light audio track 2: Audio channels changed during mux");
+        var light = new OtrCanCutService(LightTestTools(), runner, (_, _) => Task.FromResult(source), copyAudioPackets: true);
+        var mp4Box = new Engine((_, _) => Task.CompletedTask);
+        var offers = 0;
+        var engine = new OtrCanMp4BoxFallbackCutService(light,
+            (_, _) => Task.FromResult<ICutEngine>(mp4Box),
+            (offer, _) =>
+            {
+                offers++;
+                Assert.True(offer.Failure.IsFromLight);
+                Assert.Contains("Kanalzahl oder Kanalbelegung", offer.Diagnosis);
+                Assert.False(offer.Repair.IsAvailable);
+                Assert.False(offer.CanReencodeEac3);
+                Assert.False(offer.CanUseOtrCanLight);
+                Assert.Equal(available, offer.Mp4BoxAvailable);
+                Assert.Empty(Directory.GetDirectories(_root));
+                Assert.Empty(mp4Box.Requests);
+                Assert.Equal("existing", File.ReadAllText(request.OutputFilePath));
+                return Task.FromResult(consent ? AudioRecoveryChoice.Mp4Box : AudioRecoveryChoice.Cancel);
+            }, repair: null, availability: _ => Task.FromResult<(bool, string?)>((available, "MP4Box fehlt")));
+
+        if (consent)
+        {
+            Assert.StartsWith("MP4Box-Fallback:", (await engine.RunWithResultAsync(request)).Notice);
+            Assert.Same(request, Assert.Single(mp4Box.Requests));
+        }
+        else
+        {
+            await Assert.ThrowsAsync<OperationCanceledException>(() => engine.RunAsync(request));
+            Assert.Empty(mp4Box.Requests);
+        }
+        Assert.Equal(1, offers);
+        Assert.Equal(consent, engine.UsedMp4Box);
+    }
+
+    [Fact]
+    public async Task LightBatchChannelFailureWaitsForAnExplicitDecision()
+    {
+        var request = Request();
+        var job = new BatchCutJob(CutEngineKind.OtrCanLight, request);
+        var light = new OtrCanCutService(LightTestTools(),
+            new FailingRunner("otr-can Light audio track 1: Audio channel_layout changed during mux"),
+            (_, _) => Task.FromResult(Media()), copyAudioPackets: true);
+        var engine = new OtrCanMp4BoxFallbackCutService(light,
+            (_, _) => throw new InvalidOperationException("MP4Box has not been chosen"),
+            (offer, token) => BatchCutDecision.ChooseAudioRecoveryAsync(job, offer, token),
+            repair: null, availability: _ => Task.FromResult<(bool, string?)>((true, null)));
+
+        var failure = await Assert.ThrowsAsync<BatchCutDecisionException>(() => engine.RunAsync(request));
+        Assert.Contains("Kanalzahl oder Kanalbelegung", failure.Decision.LightFailureDiagnosis);
+        Assert.True(failure.Decision.IsAudioDecision);
+        Assert.True(failure.Decision.CanUseMp4Box);
+        Assert.False(failure.Decision.CanUseOtrCanLight);
+        Assert.Null(failure.Decision.AacRepair);
+        Assert.False(File.Exists(request.OutputFilePath));
+        Assert.Empty(Directory.GetDirectories(_root));
+    }
+
+    [Fact]
+    public async Task LightVideoFailureDoesNotOfferMp4Box()
+    {
+        var light = new OtrCanCutService(LightTestTools(),
+            new FailingRunner("Video width changed during mux"),
+            (_, _) => Task.FromResult(Media()), copyAudioPackets: true);
+        var engine = new OtrCanMp4BoxFallbackCutService(light,
+            (_, _) => throw new InvalidOperationException("MP4Box must not start"),
+            (_, _) => throw new InvalidOperationException("No decision for a video failure"),
+            repair: null, availability: _ => throw new InvalidOperationException("No MP4Box preflight"));
+
+        var failure = await Assert.ThrowsAsync<InvalidOperationException>(() => engine.RunAsync(Request()));
+        Assert.Equal("Video width changed during mux", failure.Message);
+        Assert.Empty(Directory.GetDirectories(_root));
+    }
+
+    private OtrCanToolPaths LightTestTools()
+    {
+        string Tool(string name)
+        {
+            var path = Path.Combine(_root, name);
+            File.WriteAllText(path, "tool");
+            return path;
+        }
+
+        return new(Tool("engine.exe"), Tool("index.exe"), Tool("ffmpeg.exe"), Tool("ffprobe.exe"));
+    }
+
+    private sealed class FailingRunner(string? lightFailure = null) : ICutToolRunner
     {
         public Task RunAsync(string path, IReadOnlyList<string> args, IProgress<CutProgressUpdate>? progress, CancellationToken token)
         {
@@ -179,6 +277,12 @@ public sealed class AudioMp4BoxFallbackTests : IDisposable
             }
             var a = args.ToArray(); string Value(string key) => a[Array.IndexOf(a, key) + 1];
             File.WriteAllText(Value("--output"), "partial");
+            if (lightFailure is not null)
+            {
+                Assert.Contains("--copy-audio-packets", args);
+                Assert.DoesNotContain("--allow-eac3-reencode", args);
+                throw new InvalidOperationException(lightFailure);
+            }
             File.WriteAllText(Path.Combine(Value("--temp-dir"), "audio-diagnostic.json"), Json());
             throw new InvalidOperationException("[audio-diagnostic-v1] PCM count differs for audio stream 1: expected 48000, got 47488");
         }

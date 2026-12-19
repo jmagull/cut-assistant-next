@@ -48,7 +48,19 @@ internal sealed class ConfiguredCutEngineFactory
     private ICutEngine CreateLight(OtrCanSettings settings)
     {
         var (native, ffmpeg, paths) = ResolveNative(settings, _ffmpegSettings);
-        return CreateCheckedOtrCan(native, ffmpeg, paths, copyAudioPackets: true);
+        return CreateLightWithFallback(native, ffmpeg, paths);
+    }
+
+    private ICutEngine CreateLightWithFallback(OtrCanSettings native, FfmpegSettings ffmpeg, OtrCanToolPaths paths)
+    {
+        var light = CreateCheckedOtrCan(native, ffmpeg, paths, copyAudioPackets: true);
+        if (_chooseAudioRecovery is not null)
+            return new OtrCanMp4BoxFallbackCutService(light, CreateMp4BoxFallbackAsync, _chooseAudioRecovery,
+                repair: null, availability: _mp4BoxFactory.CheckAvailabilityAsync,
+                trackRecovery: new OtrCanAudioTrackRecovery(paths, indices =>
+                    CreateCheckedOtrCan(native, ffmpeg, paths, verifiedIndices: indices, copyAudioPackets: true)));
+        return _confirmMp4BoxFallback is null ? light :
+            new OtrCanMp4BoxFallbackCutService(light, CreateMp4BoxFallbackAsync, _confirmMp4BoxFallback);
     }
 
     private ICutEngine CreateNativeWithFallback(OtrCanSettings settings, IProgress<CutProgressUpdate>? progress)
@@ -66,7 +78,7 @@ internal sealed class ConfiguredCutEngineFactory
                     if (!failure.CanCopyAudioWithLight) return null;
                     var tools = await new OtrCanToolChecker().CheckAsync(native, ffmpeg, token, requireLight: true).ConfigureAwait(false);
                     return tools.All(tool => tool.IsAvailable)
-                        ? CreateCheckedOtrCan(native, ffmpeg, paths, copyAudioPackets: true)
+                        ? CreateLightWithFallback(native, ffmpeg, paths)
                         : null;
                 });
         }

@@ -41,7 +41,8 @@ internal sealed record BatchAudioGap(int Count, decimal Milliseconds);
 internal sealed record BatchCutDecision(string Diagnosis, IReadOnlyList<string> Options, bool CanChooseDifferentOutput = false,
     bool CanAuthorizeEac3Reencode = false, BatchAacRepair? AacRepair = null,
     bool CanUseMp4Box = false, string? VerifiedTracks = null, bool IsAudioDecision = false,
-    IReadOnlyList<string>? UnavailableReasons = null, BatchAudioGap? AudioGap = null, bool CanUseOtrCanLight = false)
+    IReadOnlyList<string>? UnavailableReasons = null, BatchAudioGap? AudioGap = null, bool CanUseOtrCanLight = false,
+    string? LightFailureDiagnosis = null)
 {
     internal static BatchCutDecision OutputExists(string path) =>
         new($"Der Zielname ist bereits belegt: {path}",
@@ -76,7 +77,7 @@ internal sealed record BatchCutDecision(string Diagnosis, IReadOnlyList<string> 
         var repair = offer.Repair.IsAvailable && offer.Repair.Evidence is { } evidence && offer.RepairFailure is null
             ? new BatchAacRepair(evidence, offer.Repair.Description) : null;
         if (repair is not null) options.Add(repair.Description);
-        else unavailable.Add(offer.Repair.IsAvailable
+        else if (!offer.Failure.IsFromLight) unavailable.Add(offer.Repair.IsAvailable
             ? "Die AAC-Reparatur hat keinen erneut überprüfbaren Nachweis für Batch-CAN."
             : offer.RepairStatus);
         var tracks = TrackEvidence(offer);
@@ -94,7 +95,8 @@ internal sealed record BatchCutDecision(string Diagnosis, IReadOnlyList<string> 
             : null;
         return new(diagnosis, options.AsReadOnly(), CanAuthorizeEac3Reencode: offer.CanReencodeEac3,
             AacRepair: repair, CanUseMp4Box: offer.Mp4BoxAvailable, VerifiedTracks: tracks, IsAudioDecision: true,
-            UnavailableReasons: unavailable.AsReadOnly(), AudioGap: gap, CanUseOtrCanLight: offer.CanUseOtrCanLight);
+            UnavailableReasons: unavailable.AsReadOnly(), AudioGap: gap, CanUseOtrCanLight: offer.CanUseOtrCanLight,
+            LightFailureDiagnosis: offer.Failure.IsFromLight ? diagnosis : null);
     }
 
     private static string? TrackEvidence(AudioRecoveryOffer offer) =>

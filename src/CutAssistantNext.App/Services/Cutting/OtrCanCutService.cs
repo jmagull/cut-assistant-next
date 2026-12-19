@@ -13,6 +13,9 @@ internal sealed record OtrCanToolPaths(string Engine, string Indexer, string Ffm
 /// <summary>CAN owns indexing, work files, validation and final publication.</summary>
 internal sealed class OtrCanCutService : ICutEngine
 {
+    private const string OutputAudioStructureMismatch = "Die Audiostruktur der Ausgabe weicht vom Original ab.";
+    private const string LightAbort = " otr-can Light hat den Schnitt abgebrochen. Es wurde keine Ausgabe übernommen.";
+
     private readonly OtrCanToolPaths _tools;
     private readonly int? _retainedAudioStreamIndex;
     private readonly IReadOnlyList<int>? _verifiedAudioStreamIndices;
@@ -29,8 +32,8 @@ internal sealed class OtrCanCutService : ICutEngine
     {
         _tools = tools;
         _copyAudioPackets = copyAudioPackets;
-        if (copyAudioPackets && (retainedAudioStreamIndex is not null || verifiedAudioStreamIndices is not null))
-            throw new ArgumentException("otr-can Light übernimmt alle vorhandenen Tonspuren.");
+        if (copyAudioPackets && retainedAudioStreamIndex is not null)
+            throw new ArgumentException("otr-can Light benötigt eine nachgewiesene Spur-Abwahl.");
         _retainedAudioStreamIndex = retainedAudioStreamIndex;
         _verifiedAudioStreamIndices = verifiedAudioStreamIndices?.ToArray();
         _runner = runner ?? new CutToolRunner();
@@ -110,11 +113,13 @@ internal sealed class OtrCanCutService : ICutEngine
                 if (!File.Exists(path) || new FileInfo(path).Length == 0)
                     throw new InvalidOperationException("FFMS2 hat keinen vollständigen Videoindex erzeugt.");
             Report(CutProgressKind.Status, "Bildzeiten werden vor dem OTR-CAN-Aufruf geprüft …");
+            TimeSpan frameInterval;
             try
             {
                 using var timecodes = File.OpenText(index + "_track00.tc.txt");
-                var frames = await FfmsTimecodeValidator.ValidateForOtrCanAsync(timecodes, token).ConfigureAwait(false);
-                Report(CutProgressKind.Output, $"Bildzeiten geprüft: {frames:N0} Frames, eindeutig und aufsteigend; 25/50-fps-Zeitstruktur bestätigt.");
+                var grid = await FfmsTimecodeValidator.ValidateOtrCanGridAsync(timecodes, token).ConfigureAwait(false);
+                frameInterval = grid.FrameInterval;
+                Report(CutProgressKind.Output, $"Bildzeiten geprüft: {grid.FrameCount:N0} Frames, eindeutig und aufsteigend; {frameInterval.TotalMilliseconds:0}-ms-Zeitstruktur bestätigt.");
             }
             catch (InvalidDataException error)
             {
@@ -151,6 +156,12 @@ internal sealed class OtrCanCutService : ICutEngine
                     new OtrCanProgressReporter(progress, request.KeepSegments.Count, indexing: false), token).ConfigureAwait(false);
             }
             catch (InvalidOperationException error) when (
+                _copyAudioPackets && DescribeLightAudioFailure(error.Message) is { } diagnosis)
+            {
+                throw new OtrCanAudioFailureException(original, source, error, lightDiagnosis: diagnosis,
+                    verifiedLightFrameInterval: frameInterval);
+            }
+            catch (InvalidOperationException error) when (
                 !_copyAudioPackets && OtrCanAudioFailureException.IsAudioFailure(error.Message))
             {
                 var diagnostic = OtrCanAudioDiagnostic.Read(work, source, request);
@@ -161,8 +172,16 @@ internal sealed class OtrCanCutService : ICutEngine
             if (!File.Exists(pending) || new FileInfo(pending).Length == 0)
                 throw new InvalidOperationException("OTR-CAN hat keine Ausgabedatei erzeugt.");
             Report(CutProgressKind.Status, "MP4-Ausgabe und Tonspuren werden geprüft …");
-            ValidateOutput(expectedOriginal, await _analyze(pending, token).ConfigureAwait(false),
-                allowMp3Conversion: !_copyAudioPackets);
+            var output = await _analyze(pending, token).ConfigureAwait(false);
+            try
+            {
+                ValidateOutput(expectedOriginal, output, allowMp3Conversion: !_copyAudioPackets);
+            }
+            catch (InvalidOperationException error) when (_copyAudioPackets && error.Message == OutputAudioStructureMismatch)
+            {
+                throw new OtrCanAudioFailureException(original, source, error,
+                    lightDiagnosis: OutputAudioStructureMismatch + LightAbort, verifiedLightFrameInterval: frameInterval);
+            }
             token.ThrowIfCancellationRequested();
             await CutOutputPublisher.PublishAsync(pending, request.OutputFilePath,
                 existed && request.OverwriteExistingOutput, progress, token, expectedTarget).ConfigureAwait(false);
@@ -176,6 +195,19 @@ internal sealed class OtrCanCutService : ICutEngine
         }
 
         void Report(CutProgressKind kind, string message) => progress?.Report(new(kind, message));
+    }
+
+    internal static string? DescribeLightAudioFailure(string message)
+    {
+        // The native motor attaches this context only to verification of a copied audio track.
+        if (!message.Contains("otr-can Light audio track ", StringComparison.Ordinal))
+            return null;
+
+        if (message.Contains("Audio channels changed during mux", StringComparison.Ordinal) ||
+            message.Contains("Audio channel_layout changed during mux", StringComparison.Ordinal))
+            return "Die Kanalzahl oder Kanalbelegung einer Tonspur stimmt in der MP4-Ausgabe nicht mit der Quelle überein." + LightAbort;
+
+        return "Eine kopierte Tonspur hat die Prüfung der Tonpakete, Zeitstempel oder Spureigenschaften nicht bestanden." + LightAbort;
     }
 
     internal static MediaAnalysisResult ExpectedOriginal(MediaAnalysisResult original, int? selected)
@@ -219,6 +251,6 @@ internal sealed class OtrCanCutService : ICutEngine
             if (pair.Second.CodecName != (allowMp3Conversion && pair.First.CodecName == "mp3" ? "aac" : pair.First.CodecName) ||
                 pair.First.SampleRate != pair.Second.SampleRate || pair.First.Channels != pair.Second.Channels ||
                 !string.IsNullOrEmpty(pair.First.ChannelLayout) && pair.First.ChannelLayout != pair.Second.ChannelLayout)
-                throw new InvalidOperationException("Die Audiostruktur der Ausgabe weicht vom Original ab.");
+                throw new InvalidOperationException(OutputAudioStructureMismatch);
     }
 }

@@ -69,6 +69,51 @@ public sealed class OtrCanAudioTrackRecoveryTests
         Assert.Empty(probe.Probed);
     }
 
+    [Theory]
+    [InlineData(25, 25, 40, 0.32, true)]
+    [InlineData(50, 50, 20, 0.34, true)]
+    [InlineData(50, 50, 20, 0.35, false)]
+    [InlineData(50, 50, 40, 0.34, false)]
+    [InlineData(25, 50, 20, 0.34, false)]
+    [InlineData(50, 25, 20, 0.34, false)]
+    public async Task LightChannelChangeNeedsAnExactVerifiedFrameGrid(
+        int sourceFps, int requestFps, int verifiedMilliseconds, double end, bool available)
+    {
+        var source = Path.GetTempFileName();
+        try
+        {
+            var surround = Ac3 with { Channels = 6, ChannelLayout = "5.1(side)" };
+            var media = Media(Aac, surround);
+            media = media with { VideoStreams = [media.VideoStreams[0] with { FramesPerSecond = sourceFps }] };
+            var request = new CutRequest(source, source + ".mp4",
+                [new(TimeSpan.Zero, TimeSpan.FromSeconds(end))], requestFps);
+            var failure = new OtrCanAudioFailureException(media, media, new InvalidOperationException(),
+                lightDiagnosis: "Light verification failed",
+                verifiedLightFrameInterval: TimeSpan.FromMilliseconds(verifiedMilliseconds));
+            var probe = new FakeProbe("healthy", "changing-layout", surround);
+            var service = new OtrCanAudioTrackRecovery(new("engine", "index", "ffmpeg", "ffprobe"),
+                _ => throw new InvalidOperationException("No engine may run before consent."), probe,
+                (_, _) => Task.FromResult(media));
+
+            using var offer = await service.AssessAsync(request, failure, null, default);
+            Assert.Equal(available, offer.IsAvailable);
+            if (available)
+            {
+                Assert.Contains("Ausgeschlossen: Spur 2", offer.Description);
+                Assert.Contains("Erhalten: Spur 1", offer.Description);
+                Assert.Contains("otr-can Light", offer.Description);
+                Assert.Equal([1, 2], probe.Probed);
+            }
+            else
+            {
+                Assert.Contains("Zeitraster", offer.Description);
+                Assert.Empty(probe.Probed);
+            }
+            Assert.False(File.Exists(request.OutputFilePath));
+        }
+        finally { File.Delete(source); }
+    }
+
     [Fact]
     public void OnlyExplicitCompatibleRetainedStreamsChangeTheExpectedOutput()
     {
@@ -80,7 +125,7 @@ public sealed class OtrCanAudioTrackRecoveryTests
         Assert.Throws<ArgumentException>(() => OtrCanCutService.ExpectedVerifiedTracks(media, [99]));
     }
 
-    private sealed class FakeProbe(string aac, string ac3) : ICutToolRunner
+    private sealed class FakeProbe(string aac, string ac3, AudioStreamInfo? ac3Track = null) : ICutToolRunner
     {
         internal List<int> Probed { get; } = [];
         public Task RunAsync(string executablePath, IReadOnlyList<string> arguments,
@@ -88,7 +133,7 @@ public sealed class OtrCanAudioTrackRecoveryTests
         {
             Assert.Equal("ffprobe", executablePath);
             Assert.Equal("-select_streams", arguments[2]);
-            var track = arguments[3] == "1" ? Aac : Ac3;
+            var track = arguments[3] == "1" ? Aac : ac3Track ?? Ac3;
             Probed.Add(track.Index);
             var variant = track.Index == 1 ? aac : ac3;
             var codec = track.CodecName;
@@ -99,9 +144,11 @@ public sealed class OtrCanAudioTrackRecoveryTests
             for (var pts = 0; pts < (variant == "short" ? 10240 : 16384); pts += size)
             {
                 if (variant == "gapped" && pts == 4096) continue;
-                Report($"frame|stream_index={(variant == "wrong-index" ? 99 : track.Index)}|pts={pts}|nb_samples={(variant == "partial-block" && pts == 15360 ? 1140 : size)}|channels=2|channel_layout=stereo");
+                var change = variant == "changing-layout" && pts >= 6144;
+                Report($"frame|stream_index={(variant == "wrong-index" ? 99 : track.Index)}|pts={pts}|nb_samples={(variant == "partial-block" && pts == 15360 ? 1140 : size)}|channels={(change ? 2 : track.Channels)}|channel_layout={(change ? "stereo" : track.ChannelLayout)}");
             }
-            Report($"stream|index={track.Index}|codec_name={codec}|profile=LC|sample_rate=48000|channels=2|channel_layout=stereo|time_base=1/48000|bit_rate=384000|start_pts=0|duration_ts={(variant == "partial-block" ? 16500 : 16896)}");
+            var changed = variant == "changing-layout";
+            Report($"stream|index={track.Index}|codec_name={codec}|profile=LC|sample_rate=48000|channels={(changed ? 2 : track.Channels)}|channel_layout={(changed ? "stereo" : track.ChannelLayout)}|time_base=1/48000|bit_rate=384000|start_pts=0|duration_ts={(variant == "partial-block" ? 16500 : 16896)}");
             return Task.CompletedTask;
             void Report(string message) => progress!.Report(new(CutProgressKind.Output, message));
         }

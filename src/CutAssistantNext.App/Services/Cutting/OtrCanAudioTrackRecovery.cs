@@ -50,15 +50,18 @@ internal sealed class OtrCanAudioTrackRecovery(
                 media.AudioStreams.Select(s => s.Index).Distinct().Count() != media.AudioStreams.Count)
                 return new("Die Tonspuren konnten der MP4-Originalquelle nicht eindeutig zugeordnet werden.");
 
-            // The normal motor already verified CFR. A 40 ms boundary is exact on both supported grids.
-            if (request.KeepSegments.Any(k => k.Start.Ticks % 400000 != 0 || k.End.Ticks % 400000 != 0))
-                return new("Die Behaltebereiche liegen nicht auf dem für die Spur-Abwahl geprüften Zeitraster von 40 ms.");
+            // 40 ms is exact on both grids. Light may use the finer grid with a verified 50 fps index.
+            var interval = failure.VerifiedLightFrameInterval == TimeSpan.FromMilliseconds(20) &&
+                media.VideoStreams[0].FramesPerSecond == 50 && request.FramesPerSecond == 50
+                ? TimeSpan.FromMilliseconds(20) : TimeSpan.FromMilliseconds(40);
+            if (request.KeepSegments.Any(k => k.Start.Ticks % interval.Ticks != 0 || k.End.Ticks % interval.Ticks != 0))
+                return new($"Die Behaltebereiche liegen nicht auf dem für die Spur-Abwahl geprüften Zeitraster von {interval.TotalMilliseconds:0} ms.");
 
             var checks = new List<(AudioStreamInfo Track, AudioTrackCheck Check)>();
             foreach (var track in media.AudioStreams)
             {
                 progress?.Report(new(CutProgressKind.Status, $"Tonspur {track.Index} wird auf Decoderfehler und Zeitabdeckung geprüft …"));
-                var check = await CheckAsync(request, track, token).ConfigureAwait(false);
+                var check = await CheckAsync(request, track, failure.IsFromLight, token).ConfigureAwait(false);
                 checks.Add((track, check));
                 progress?.Report(new(CutProgressKind.Output, $"Tonspur {track.Index}: {check.Description}"));
             }
@@ -75,8 +78,9 @@ internal sealed class OtrCanAudioTrackRecovery(
             var retainedIndices = retained.Select(track => track.Index).ToArray();
             var notice = $"Ausgeschlossen: {Describe(omitted)} ({damaged[0].Check.Description}).{Environment.NewLine}" +
                 $"Erhalten: {string.Join("; ", retained.Select(Describe))}.";
+            var engineName = failure.IsFromLight ? "otr-can Light" : "otr-can";
             var offer = new AudioTrackRecoveryOffer(notice + Environment.NewLine +
-                "CAN startet den vollständigen otr-can-Schnitt mit den geprüften Resttonspuren neu.", restartToken =>
+                $"CAN startet den Schnitt mit {engineName} und den geprüften Resttonspuren neu.", restartToken =>
                 OtrCanAacEmergencyCutService.RetryWithPreparedSourceAsync(request, notice,
                     work => _preparation.PrepareAsync(request.SourceFilePath, media, retained, work, "selected-audio.mp4",
                         progress, restartToken),
@@ -91,17 +95,20 @@ internal sealed class OtrCanAudioTrackRecovery(
         finally { sourceLease?.Dispose(); }
     }
 
-    private async Task<AudioTrackCheck> CheckAsync(CutRequest request, AudioStreamInfo track, CancellationToken token)
+    private async Task<AudioTrackCheck> CheckAsync(CutRequest request, AudioStreamInfo track,
+        bool isFromLight, CancellationToken token)
     {
-        if (track.SampleRate is not (32000 or 44100 or 48000) || track.Channels is not (1 or 2) ||
-            track.ChannelLayout is not ("mono" or "stereo") || track.CodecName is not ("aac" or "ac3") ||
-            track.Index <= 0)
+        var supportedForRetention = track.Channels is 1 or 2 && track.ChannelLayout is "mono" or "stereo";
+        var checkChannelChanges = isFromLight && track.CodecName == "ac3";
+        var inspectSurround = checkChannelChanges && track.Channels == 6 && track.ChannelLayout is "5.1" or "5.1(side)";
+        if (track.SampleRate is not (32000 or 44100 or 48000) || (!supportedForRetention && !inspectSurround) ||
+            track.CodecName is not ("aac" or "ac3") || track.Index <= 0)
             return new(AudioTrackState.Unproven, "Tonformat liegt außerhalb der geprüften AAC-/AC-3-Spurauswahl");
 
         var rate = track.SampleRate.Value;
         var ranges = request.KeepSegments.Select(k => (Start: ToSamples(k.Start), End: ToSamples(k.End))).ToArray();
         long ToSamples(TimeSpan time) => (long)((decimal)time.Ticks * rate / TimeSpan.TicksPerSecond);
-        var coverage = new AudioTrackCoverageProbe(track, ranges);
+        var coverage = new AudioTrackCoverageProbe(track, ranges, checkChannelChanges);
         try
         {
             await _runner.RunAsync(tools.Ffprobe,
@@ -109,7 +116,10 @@ internal sealed class OtrCanAudioTrackRecovery(
                  "-show_frames", "-show_entries",
                  "frame=stream_index,pts,nb_samples,channels,channel_layout:stream=index,codec_name,profile,sample_rate,channels,channel_layout,time_base,bit_rate,start_pts,duration_ts",
                  "-of", "compact", request.SourceFilePath], coverage, token).ConfigureAwait(false);
-            return coverage.Result();
+            var result = coverage.Result();
+            return inspectSurround && result.State == AudioTrackState.Usable
+                ? new(AudioTrackState.Unproven, "Mehrkanal-AC-3 liegt außerhalb der geprüften Resttonspuren")
+                : result;
         }
         catch (InvalidOperationException error)
         {

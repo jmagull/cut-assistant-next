@@ -6,14 +6,20 @@ namespace CutAssistantNext.Media.Analysis;
 public static class FfmsTimecodeValidator
 {
     /// <summary>The caller retains ownership of the reader. Times are never changed.</summary>
-    public static Task<int> ValidateAsync(TextReader reader, CancellationToken cancellationToken = default) =>
-        ValidateCoreAsync(reader, requireOtrCanCfr: false, cancellationToken);
+    public static async Task<int> ValidateAsync(TextReader reader, CancellationToken cancellationToken = default) =>
+        (await ValidateCoreAsync(reader, requireOtrCanCfr: false, cancellationToken).ConfigureAwait(false)).FrameCount;
 
     /// <summary>Also matches otr-can 0.1.5's zero-start 25/50 fps CFR requirements.</summary>
-    public static Task<int> ValidateForOtrCanAsync(TextReader reader, CancellationToken cancellationToken = default) =>
+    public static async Task<int> ValidateForOtrCanAsync(TextReader reader, CancellationToken cancellationToken = default) =>
+        (await ValidateOtrCanGridAsync(reader, cancellationToken).ConfigureAwait(false)).FrameCount;
+
+    /// <summary>Returns the verified nominal frame interval as well as the frame count.</summary>
+    public static Task<(int FrameCount, TimeSpan FrameInterval)> ValidateOtrCanGridAsync(
+        TextReader reader, CancellationToken cancellationToken = default) =>
         ValidateCoreAsync(reader, requireOtrCanCfr: true, cancellationToken);
 
-    private static async Task<int> ValidateCoreAsync(TextReader reader, bool requireOtrCanCfr, CancellationToken cancellationToken)
+    private static async Task<(int FrameCount, TimeSpan FrameInterval)> ValidateCoreAsync(
+        TextReader reader, bool requireOtrCanCfr, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(reader);
         cancellationToken.ThrowIfCancellationRequested();
@@ -67,6 +73,7 @@ public static class FfmsTimecodeValidator
             if (unsupportedReason is not null)
                 throw new NotSupportedException(unsupportedReason);
         }
-        return count;
+        var interval = requireOtrCanCfr ? TimeSpan.FromMilliseconds(step < 0.03 ? 20 : 40) : TimeSpan.Zero;
+        return (count, interval);
     }
 }
