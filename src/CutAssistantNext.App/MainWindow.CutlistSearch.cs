@@ -32,6 +32,7 @@ public partial class MainWindow
         }
 
         _cutlistSearchInProgress = true;
+        CutlistFeedback.BeginOperation();
         LoadServerCutlistButton.IsEnabled = false;
         var context = new CutlistMediaContext(_viewModel.FilePath, analysis, _cutlistMediaGeneration);
         using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(_mediaInputCancellation.Token);
@@ -99,7 +100,10 @@ public partial class MainWindow
         catch (Exception error)
         {
             if (IsCurrentCutlistContext(context))
+            {
+                CutlistFeedback.BeginOperation();
                 MessageBox.Show(this, error.Message, "Cutlist konnte nicht geladen werden", MessageBoxButton.OK, MessageBoxImage.Warning);
+            }
         }
         finally
         {

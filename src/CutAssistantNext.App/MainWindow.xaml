@@ -118,7 +118,10 @@
                       Click="QuitMenuItem_Click" />
         </Menu>
 
-        <controls:BatchRunBanner x:Name="MainBatchBanner" Grid.Row="1" Margin="12,6,12,0" />
+        <StackPanel Grid.Row="1">
+            <controls:BatchRunBanner x:Name="MainBatchBanner" Margin="12,6,12,0" />
+            <controls:CutlistFeedbackBanner x:Name="CutlistFeedback" Margin="12,6,12,0" />
+        </StackPanel>
         <ScrollViewer x:Name="MainContentScrollViewer"
                       Grid.Row="2"
                       Margin="24,18,24,18"

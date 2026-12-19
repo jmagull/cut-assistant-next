@@ -1,0 +1,15 @@
+<UserControl x:Class="CutAssistantNext.App.Controls.CutlistFeedbackBanner"
+             x:ClassModifier="internal"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Visibility="Collapsed" Focusable="False">
+    <Border Padding="10,6" Background="#EAF2FF" BorderBrush="#BCD2F2"
+            BorderThickness="1" CornerRadius="8">
+        <StackPanel>
+            <TextBlock x:Name="SuccessText" FontWeight="SemiBold" Foreground="#1E3A5F"
+                       TextWrapping="Wrap" Visibility="Collapsed" />
+            <TextBlock x:Name="NoticeText" Foreground="#664D03" TextWrapping="Wrap"
+                       Visibility="Collapsed" />
+        </StackPanel>
+    </Border>
+</UserControl>

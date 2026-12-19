@@ -1,0 +1,92 @@
+# Cut Assistant Next 2.0.0.77 – Cluster B1/B2 zur persönlichen Abnahme
+
+Stand: 19.12.2026. Gesicherte Funktionsbasis Cluster A:
+`7e438d2d55c210cc2a8ed3ce3dbb9a61e64c4621`. Das abgestimmte Bedienkonzept
+einschließlich der vereinfachten Sammelfreigabe wurde bei
+`7bf5d64b5bd23c37c1c5c33a0e1aa95644755876` dokumentiert.
+In diesem Schritt werden ausschließlich B1 und B2 umgesetzt.
+
+## Änderungen
+
+- **B1:** Lokale Cutlists und Server-Cutlists verwenden denselben vorhandenen
+  Importpfad. Nach erfolgreicher Übernahme einschließlich aller fachlichen
+  Prüfungen erscheint „Cutlist geladen.“ bzw. „Cutlist umgerechnet und geladen.“.
+  Es gibt keine zusätzliche modale Erfolgsbestätigung.
+- **B2:** Nach erfolgreichem sicherem Speichern einschließlich Aktualisierung
+  des Arbeitsstands schließt der bestehende Speicherdialog. Im Hauptfenster
+  erscheint „Cutlist gespeichert: [Dateiname]“ (nur Dateiname, nicht der
+  vollständige Pfad). Der bereits bestätigungsfreie Batch-Speicherpfad bleibt
+  unverändert.
+- Beide nutzen denselben kleinen Statusbereich oberhalb des scrollbaren
+  Hauptinhalts neben der bestehenden Batch-Statusfunktion. Damit bleibt die
+  Rückmeldung unabhängig von der Position im Hauptfenster sichtbar. Kein
+  zusätzliches Fenster, kein Fokuswechsel durch die Meldung, kein Signalton.
+- Normale Erfolgsmeldungen bleiben ungefähr vier Sekunden sichtbar. Eine neue
+  Aktion ersetzt die vorherige Erfolgsanzeige; eine verspätete Erfolgsmeldung
+  eines älteren Vorgangs kann diese nicht wieder anzeigen. Der normale
+  Analyse-/Dateistatus, der AVI-Hinweis und die Fehleranzeige werden nicht
+  überschrieben. Fachliche Bildratenhinweise bleiben bis zum nächsten
+  erfolgreichen Cutlist-Import oder Filmwechsel lesbar, auch nach dem Speichern.
+
+Keine Änderung an Herkunfts-, Größen-, Qualitäts- oder Bildratenprüfungen,
+dem Schutz fremder und ungesicherter Cutlists, dem Überschreibschutz, der
+tatsächlichen Schreiblogik, den Schnittmotoren, den Tonfehlerentscheidungen
+oder den Batch-Entscheidungen. B3–B9 bleiben zurückgestellt. Keine neue
+Einstellung.
+
+## Persönliche Abnahme (offen)
+
+Die Portable-Prüffassung separat aus ihrem eigenen Ordner starten:
+`artifacts/prueffassung-2.0.0-build77-cluster-b1-b2/Portable/CutAssistantNext.App.exe`.
+Die Version bleibt **2.0.0.77**. Bitte nur mit Test-/Arbeitskopien eigener
+Cutlists prüfen, fremde Vorlagen nicht überschreiben.
+
+| Nr. | Prüfschritt | Erwartung |
+|---|---|---|
+| 1 | Eine eindeutig passende lokale Cutlist laden. | Schnittgrenzen übernommen; „Cutlist geladen.“ ohne OK; nach ca. 4 s ausgeblendet. |
+| 2 | Eine passende Server-Cutlist laden. | Gleiches Verhalten wie lokal. Noch erforderliche Herkunfts-/Bewertungs-/Schutzentscheidungen bleiben unverändert. |
+| 3 | Eine eindeutig zugeordnete 25-/50-fps-Vorlage laden und die Umrechnung ausdrücklich bestätigen. | „Cutlist umgerechnet und geladen.“; Hinweis zur Kontrolle der Schnittübergänge bleibt lesbar. Ablehnen darf keine Erfolgsmeldung erzeugen. |
+| 4 | Eine Cutlist ohne verlässlich angegebene Bildrate laden, wenn vorhanden. | Der fachliche Bildratenhinweis bleibt nach dem Ausblenden der Erfolgsmeldung sichtbar. |
+| 5 | Eine neue eigene Cutlist speichern und anschließend „Speichern unter“ mit einem eigenen Testnamen verwenden. | Die tatsächlich geschriebenen Dateien existieren und sind erneut ladbar; der Speicherdialog schließt jeweils ohne OK; Status zeigt den korrekten Dateinamen einschließlich Umlauten. |
+| 6 | Eine bestehende eigene Cutlist speichern – einmal Nein, einmal bewusst Ja beim Überschreiben. | Nein: kein Schreiben und kein Erfolg; Ja: sichere Speicherung und korrektes Statusfeedback. |
+| 7 | Eine fremde/umgerechnete Vorlage bzw. Cutlist anderer Qualität schützen; ungesicherte Schnittarbeit beim Laden nicht verwerfen. | Schutz-/Warnungsdialoge bleiben; keine Anzeige eines tatsächlich nicht erfolgten Erfolgs. |
+| 8 | Einen Lade- oder Speicherfehler mit einer Testdatei bzw. einem nicht nutzbaren Testziel auslösen. | Fehler weiterhin angezeigt; keine neue Erfolgsmeldung; gespeicherte Originaldatei bzw. aktueller Schnittstand geschützt. |
+| 9 | Bei kleiner Fenstergröße im Hauptinhalt nach unten scrollen, laden/speichern und kurz darauf einen weiteren Vorgang auslösen. | Status oben weiterhin sichtbar, Texte gut lesbar, neuer Erfolg nicht durch alten Timer verkürzt; keine Überdeckung von Analyse-/Fehleranzeige, kein Fokuswechsel oder Signalton. |
+| 10 | Film wechseln und einen vorhandenen fachlichen Hinweis beobachten. | Vorherige Cutlist-Meldung und Hinweis verschwinden; neue Analyse/Datei hat ihren eigenen unveränderten Status. |
+
+Die persönlichen Funktionsrestpunkte von Cluster A sind weiterhin in
+[PRUEFHINWEISE-BUILD77-CLUSTER-A.md](PRUEFHINWEISE-BUILD77-CLUSTER-A.md)
+ausgewiesen. Dieser B1/B2-Schritt ersetzt keine persönliche Abnahme von
+Cluster A und enthält keine Freigabe zur Veröffentlichung.
+
+## Technischer Nachweis
+
+Der Release-Build, die gezielten automatisierten Tests, der vollständige
+Regressionslauf, der Vergleich mit den bekannten Prüfumgebungsfehlern und
+die Paketprüfungen werden im Abschlussnachweis dieses Prüfpakets erfasst.
+
+### Automatisierte Ergebnisse (19.12.2026)
+
+| Prüfung | Ergebnis |
+|---|---|
+| Restore (.NET SDK 10.0.303) | Erfolgreich; NuGet-Audit offline |
+| Vollständiger Release-Rebuild 2.0.0.77 | 0 Fehler; 6 NU1900-Warnungen zur nicht erreichbaren NuGet-Sicherheitsrisikoabfrage |
+| Gezielter UI-Lauf (CutlistFeedbackUiTests, CutlistRatingUiTests) | 30/30 bestanden |
+| Erweiterter Cutlist-/App-/Fenster-/Batch-Regressionslauf | 635 bestanden, 1 bekannter NTFS-Prüfumgebungsfehler |
+| Vollständiger Solution-Lauf | 2589 bestanden, 7 fehlgeschlagen, 2 übersprungen (gesamt 2598) |
+| Vergleich mit gesichertem Cluster A | Exakt dieselben sieben fehlgeschlagenen Tests; sieben zusätzliche bestandene Tests, keine neue Fehlergruppe |
+| Portable-Programmdateien / mitgelieferte Werkzeuge | 17 Programmdateien bytegleich mit dem getesteten Release-Build, 106 Werkzeugdateien bytegleich mit Cluster A |
+
+Die neuen automatisierten UI-Tests prüfen die gemeinsame nicht fokussierbare Anzeige, genaue Texte (einschließlich Umlauten), Timer-Neustart, fachliche Hinweise, überholte Rückmeldungen/Filmwechsel und die tatsächlichen lokalen und Server-Importpfade ohne OK-Dialog. Bestehende Schutz- und Speichertests wurden ausgeführt. Die persönlichen Klickpfade Speichern/Speichern unter, Bildratenumrechnung und Sichtprüfung sind weiterhin ausdrücklich offen.
+
+Die bekannten NTFS- und Windows-Kindprozess-Fehler werden nicht als bestanden gewertet; der vollständige Testlauf bleibt technisch nicht vollständig grün. Abgleich der fehlgeschlagenen Testnamen mit Cluster A:
+
+- CutAssistantNext.App.Tests.Services.CutlistAutomaticSaveTests.RejectsUnwritableFolderAndRestoresOnlyItsChangedAccessPermissions
+- CutAssistantNext.App.Tests.Services.Cutting.MovieOutputTargetResolverTests.RejectsUnwritableFolderWithSettingsHintAndNoProbeLeftBehind
+- CutAssistantNext.App.Tests.Settings.Build62SettingsTests.WorkspaceRejectsActualMissingWritePermissionAndLeavesNoProbe
+- CutAssistantNext.App.Tests.Settings.WorkingDirectoryInfoTests.MissingReadPermissionIsReportedAndAclIsRestored
+- CutAssistantNext.Media.Tests.Tools.CutToolRunnerTests.CancellationTerminatesChildProcessBeforeReturning
+- CutAssistantNext.Media.Tests.Tools.ToolProbeRunnerTests.ConcurrentReadersAvoidDeadlockOnLargeHelpOutput
+- CutAssistantNext.Media.Tests.Tools.ToolProbeRunnerTests.ReadsBothOutputStreamsAndPreservesFailureExitCode
+
+Der vorherige Cluster-A-Paketsatz bleibt unverändert. Die aktuelle Portable-Prüffassung ist lokal unter dem oben genannten Pfad bereitgestellt; ZIP, Git-Bundle, detaillierte Testprotokolle, PRUEFNACHWEIS.json und SHA-256-Manifeste befinden sich im selben Prüfpaketordner.

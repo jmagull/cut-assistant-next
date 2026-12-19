@@ -5,6 +5,7 @@ using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
+using CutAssistantNext.App.Controls;
 using CutAssistantNext.App.Dialogs;
 using CutAssistantNext.App.Services;
 using CutAssistantNext.App.Services.Cutting;
@@ -12,6 +13,7 @@ using CutAssistantNext.App.Settings;
 using CutAssistantNext.App.Tests.Services;
 using CutAssistantNext.App.ViewModels;
 using CutAssistantNext.Core.Cutting;
+using CutAssistantNext.Core.Media;
 using CutAssistantNext.Cutlists.IO;
 using CutAssistantNext.Media.Playback;
 
@@ -144,6 +146,7 @@ public sealed class CutlistRatingUiTests
         Assert.False(fixture.Field<CancellationTokenSource>("_mediaInputCancellation").IsCancellationRequested);
         Assert.True(fixture.Window.IsEnabled);
         Assert.Same(revision, fixture.Field<BatchCutJob>("_batchEditorJob"));
+        Assert.Equal(string.Empty, fixture.Feedback.SuccessMessage);
     });
 
     [Theory]
@@ -161,6 +164,45 @@ public sealed class CutlistRatingUiTests
         Assert.Equal(TimeSpan.FromSeconds(40), fixture.Plan.PendingStart);
         Assert.Single(fixture.Plan.RemoveSegments);
         Assert.NotNull(fixture.Workflow.Current);
+        Assert.Equal(string.Empty, fixture.Feedback.SuccessMessage);
+    });
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public Task ActualLocalAndServerImportReturnWithoutAnOkDialog(bool fromServer) => Sta(async () =>
+    {
+        await using var fixture = new WindowFixture();
+        var bytes = LocalCutlistDiscoveryTests.Bytes();
+        var document = CutlistFileReader.ReadBytes(bytes);
+        var movie = Path.Combine(Path.GetDirectoryName(fixture.NextMovie)!,
+            Path.GetFileName(document.General.ApplyToFile!) ?? "Original.mp4");
+        var analysis = new MediaAnalysisResult("mov,mp4", null, document.General.OriginalFileSizeBytes,
+            TimeSpan.FromSeconds(100),
+            [new(0, "h264", null, 720, 576, null, null, document.General.FramesPerSecond ?? 25, "progressive")], []);
+        var media = fixture.Field<MainWindowViewModel>("_viewModel");
+        await media.ApplyProbedMediaAsync(movie, analysis, CancellationToken.None);
+        var originalStatus = media.StatusMessage;
+        fixture.Window.CutlistReplacementPrompt = () => true;
+        fixture.Window.RatingQuestion = _ => Task.FromResult(CutlistRatingDecision.Skip);
+
+        if (fromServer)
+            await (Task)typeof(MainWindow).GetMethod("LoadCutlistDocument", Private)!.Invoke(fixture.Window,
+                [document, analysis.Duration!.Value, null, CutlistRatingTests.Source("777"), false, true])!;
+        else
+        {
+            var local = Path.Combine(Path.GetDirectoryName(fixture.NextMovie)!, "Feedback.cutlist");
+            File.WriteAllBytes(local, bytes);
+            await (Task)typeof(MainWindow).GetMethod("LoadCutlistFromFile", Private)!.Invoke(fixture.Window,
+                [local, analysis.Duration!.Value, true])!;
+            Assert.Equal(local, fixture.Field<string>("_lastSavedCutlistFilePath"));
+        }
+
+        Assert.Equal("Cutlist geladen.", fixture.Feedback.SuccessMessage);
+        Assert.Equal(originalStatus, media.StatusMessage);
+        Assert.False(media.HasError);
+        Assert.Null(fixture.Plan.PendingStart);
+        Assert.True(fixture.Window.IsEnabled);
     });
 
     [Fact]
@@ -263,6 +305,7 @@ public sealed class CutlistRatingUiTests
     {
         private readonly string _root = Path.Combine(Path.GetTempPath(), "can-rating-main-" + Guid.NewGuid().ToString("N"));
         internal MainWindow Window { get; } = new();
+        internal CutlistFeedbackBanner Feedback => (CutlistFeedbackBanner)Window.FindName("CutlistFeedback");
         internal CutPlanViewModel Plan => Field<CutPlanViewModel>("_cutPlanViewModel");
         internal CutlistRatingWorkflow Workflow { get; }
         internal string NextMovie => Path.Combine(_root, "Next.mp4");

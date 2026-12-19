@@ -124,6 +124,7 @@ public partial class MainWindow : GeometryWindow
             VideoHost_VideoWindowHandleCreated;
 
         Closing += MainWindow_Closing;
+        Closed += (_, _) => CutlistFeedback.Clear();
         PreviewKeyDown += MainWindow_PreviewKeyDown;
         InitializeSecondsJump();
         UpdateShortcutTooltips();
@@ -221,6 +222,7 @@ public partial class MainWindow : GeometryWindow
 
         _shutdownStarted = true;
         _isClosed = true;
+        CutlistFeedback.Clear();
         _mediaInputCancellation.Cancel();
         ClearBatchEditorRevision();
         _videoDropTarget?.Dispose();
@@ -1697,6 +1699,7 @@ public partial class MainWindow : GeometryWindow
         }
         catch (Exception exception)
         {
+            CutlistFeedback.BeginOperation();
             MessageBox.Show(this, exception.Message, "Cutlist konnte nicht geladen werden", MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
@@ -1704,6 +1707,7 @@ public partial class MainWindow : GeometryWindow
     private async Task LoadCutlistDocument(CutlistDocument document, TimeSpan mediaDuration, string? uploadCandidatePath,
         CutlistRatingSource? serverSource = null, bool confirmedAlternative = false, bool fromServer = false)
     {
+        var feedbackOperation = CutlistFeedback.BeginOperation();
         var importedLocalPath = uploadCandidatePath;
         try
         {
@@ -1860,16 +1864,11 @@ public partial class MainWindow : GeometryWindow
             _logger.Information(
                 $"Cutlist wurde geladen: {document.General.ApplyToFile}");
 
-            MessageBox.Show(
-                this,
-                frameRateConverted ? "Die Cutlist wurde auf das Bildraster der Zielaufnahme umgerechnet und geladen." :
-                review.FrameRateNotice is { } notice ? $"Die Cutlist wurde erfolgreich geladen.\n\n{notice}" : "Die Cutlist wurde erfolgreich geladen.",
-                "Cutlist laden",
-                MessageBoxButton.OK,
-                MessageBoxImage.Information);
+            CutlistFeedback.ShowLoaded(feedbackOperation, frameRateConverted, review.FrameRateNotice);
         }
         catch (Exception exception)
         {
+            CutlistFeedback.BeginOperation();
             MessageBox.Show(
                 this,
                 $"Die Cutlist konnte nicht geladen werden:" +
@@ -2002,6 +2001,7 @@ public partial class MainWindow : GeometryWindow
 
             saveInProgress = true;
             dialog.IsEnabled = false;
+            var feedbackOperation = batchEngine is null ? CutlistFeedback.BeginOperation() : (long?)null;
             try
             {
                 var originalFileName = Path.GetFileName(fileName);
@@ -2086,18 +2086,15 @@ public partial class MainWindow : GeometryWindow
                 _loadedIntendedCutApplicationName = document.General.IntendedCutApplicationName;
                 _cutNamingState = namingState;
 
-                if (batchEngine is null) MessageBox.Show(
-                    dialog,
-                    "Die Cutlist wurde erfolgreich gespeichert.",
-                    "Cutlist speichern",
-                    MessageBoxButton.OK,
-                    MessageBoxImage.Information);
-
                 saveInProgress = false;
                 dialog.Close();
+                if (feedbackOperation is { } operation && !_isClosed && !_shutdownStarted &&
+                    ReferenceEquals(_viewModel.AnalysisResult, analysis))
+                    CutlistFeedback.ShowSaved(operation, target.FilePath);
             }
             catch (Exception exception)
             {
+                if (batchEngine is null) CutlistFeedback.BeginOperation();
                 var message = exception.Message;
                 if (exception is IOException or UnauthorizedAccessException &&
                     !message.Contains("Einstellungen", StringComparison.Ordinal))
@@ -2400,6 +2397,7 @@ public partial class MainWindow : GeometryWindow
         if (revisionMode is null) EndBatchRevision();
         _cutlistRatings.Clear();
         ++_cutlistMediaGeneration;
+        CutlistFeedback.Clear();
         ClearRepeatableCutReview();
         _logger.Information($"Mediendatei wurde ausgewählt: {mediaPath}");
 

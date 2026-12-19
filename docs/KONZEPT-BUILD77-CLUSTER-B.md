@@ -8,6 +8,10 @@ Die Prüfung des Quellcodes erfolgte im bereits vorhandenen Entwicklungsordner.
 Dieser Bericht ist ein Konzept, keine Implementierungsfreigabe. Schnittmotoren,
 Tonentscheidungen, Originalschutz und Build 76 sind nicht Gegenstand von Cluster B.
 
+B1/B2 werden separat gemäß der erteilten Teilfreigabe umgesetzt; siehe
+[Prüfhinweise Build 77 B1/B2](PRUEFHINWEISE-BUILD77-B1-B2.md).
+B3–B9 bleiben unverändert zur späteren Umsetzung zurückgestellt.
+
 ## 1. Leitidee
 
 **Der Anwender bestimmt.** Ein Klick, der eine eindeutige Entscheidung ausdrückt,
