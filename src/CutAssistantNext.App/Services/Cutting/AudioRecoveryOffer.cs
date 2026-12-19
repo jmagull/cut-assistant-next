@@ -56,7 +56,7 @@ internal sealed record AudioRecoveryOffer(OtrCanAudioFailureException Failure, A
         : (RepairFailure, TrackRecoveryFailure) switch
     {
         (string repair, _) => "Auch die experimentelle AAC-Reparatur wurde sicher abgebrochen. Es wurde keine geprüfte Ausgabe übernommen. " + repair,
-        (_, string tracks) => "Der Schnitt mit den geprüften Resttonspuren wurde abgebrochen. Es wurde keine geprüfte Ausgabe übernommen. " + tracks,
+        (_, string tracks) => "Der bestätigte Schnitt mit abgewählter Tonspur wurde abgebrochen. Es wurde keine geprüfte Ausgabe übernommen. " + tracks,
         _ => Failure.IsUnsupportedEac3 ? UnsupportedEac3Notice : Failure.Message
     };
 }

@@ -623,7 +623,8 @@ public partial class BatchCutWindow : GeometryWindow
 
     private void Mp4BoxFallback_Click(object sender, RoutedEventArgs e)
     {
-        if (_selected is { } row) RequeueMp4BoxFallback(row, () => ConfirmAudioRetry(OtrCanMp4BoxFallbackCutService.Notice));
+        if (_selected is { } row) RequeueMp4BoxFallback(row, () => ConfirmAudioRetry(
+            "Alle Tonspuren behalten – keyframebasierter Schnitt mit MP4Box.\n\n" + OtrCanMp4BoxFallbackCutService.Notice));
     }
 
     internal bool RequeueMp4BoxFallback(BatchCutRow row, Func<bool> confirm)
@@ -701,7 +702,8 @@ public partial class BatchCutWindow : GeometryWindow
     private void RetainTracks_Click(object sender, RoutedEventArgs e)
     {
         if (IsRunning || _selected is not { State: BatchCutStatus.DecisionRequired, Decision.VerifiedTracks: { } evidence } row ||
-            !ConfirmAudioRetry(evidence)) return;
+            !ConfirmAudioRetry("Fehlerhafte Tonspur abwählen – framegenauer Schnitt mit " +
+                (row.Decision!.LightFailureDiagnosis is not null ? "otr-can Light" : "otr-can") + ".\n\n" + evidence)) return;
         RequeueAudioChoice(row, AudioRecoveryChoice.RetainVerifiedTracks);
     }
 
@@ -831,6 +833,8 @@ public partial class BatchCutWindow : GeometryWindow
         RepairAacButton.IsEnabled = canRepairAac && !IsRunning;
         RetargetButton.IsEnabled = !IsRunning && _selected is { Decision.CanChooseDifferentOutput: true };
         SetAction(AudioDecisionButton, IsAudioDecision(_selected), true);
+        Mp4BoxFallbackButton.Content = _selected?.Decision?.LightFailureDiagnosis is not null
+            ? "Alle Tonspuren behalten – mit MP4Box einreihen" : "Mit MP4Box erneut einreihen";
         SetAction(Mp4BoxFallbackButton, _selected is { State: BatchCutStatus.DecisionRequired, Decision.CanUseMp4Box: true }, !IsRunning);
         SetAction(RetainTracksButton, _selected is { State: BatchCutStatus.DecisionRequired, Decision.VerifiedTracks: not null }, !IsRunning);
         SetAction(CancelJobButton, _selected is { State: BatchCutStatus.DecisionRequired, Decision.IsAudioDecision: true }, true);

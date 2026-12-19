@@ -16,6 +16,11 @@ internal partial class BatchAudioDecisionDialog : Window
         InitializeComponent();
         _choose = choose;
         FilmName.Text = film;
+        if (decision.LightFailureDiagnosis is not null)
+        {
+            Title = HeadingText.Text = "Tonproblem beim Schneiden mit otr-can Light";
+            LightAudioChoicePresentation.Apply(TracksButton, Mp4BoxButton);
+        }
         Summary.Text = decision.LightFailureDiagnosis ?? DescribeProblem(decision.AudioGap);
         OptionsSummary.Text = decision.AacRepair is null && decision.VerifiedTracks is null && !decision.CanAuthorizeEac3Reencode
             ? "Eine sichere Audioreparatur ist derzeit nicht möglich."
@@ -24,7 +29,6 @@ internal partial class BatchAudioDecisionDialog : Window
             OptionsSummary.Text = string.Join(Environment.NewLine, decision.UnavailableReasons ?? []);
         if (!decision.CanUseMp4Box)
         {
-            Mp4BoxQuestion.Visibility = Visibility.Collapsed;
             Mp4BoxHint.Visibility = Visibility.Collapsed;
             if (!decision.CanUseOtrCanLight && decision.AacRepair is null && decision.VerifiedTracks is null && !decision.CanAuthorizeEac3Reencode)
                 OptionsSummary.Text += " Der Auftrag bleibt für eine spätere Entscheidung in Batch-CAN.";
@@ -32,11 +36,11 @@ internal partial class BatchAudioDecisionDialog : Window
         OptionsSummary.Visibility = VisibleWhen(!string.IsNullOrWhiteSpace(OptionsSummary.Text));
         Mp4BoxButton.Visibility = VisibleWhen(decision.CanUseMp4Box);
         LightButton.Visibility = VisibleWhen(decision.CanUseOtrCanLight);
-        if (decision.CanUseMp4Box && decision.CanUseOtrCanLight)
-            Mp4BoxQuestion.Text = "Soll der Film mit MP4Box oder otr-can Light geschnitten werden?";
         AacButton.Visibility = VisibleWhen(decision.AacRepair is not null);
         TracksButton.Visibility = VisibleWhen(decision.VerifiedTracks is not null);
         Eac3Button.Visibility = VisibleWhen(decision.CanAuthorizeEac3Reencode);
+        DecisionQuestion.Visibility = VisibleWhen(new[] { TracksButton, Mp4BoxButton, LightButton, AacButton, Eac3Button }
+            .Any(button => button.Visibility == Visibility.Visible));
         AacButton.ToolTip = decision.AacRepair?.Description;
         TracksButton.ToolTip = decision.VerifiedTracks;
         Eac3Button.ToolTip = AudioRecoveryOffer.Eac3ReencodeNotice;

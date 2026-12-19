@@ -61,15 +61,15 @@ public sealed class Eac3FallbackTests : IDisposable
                 new AudioMp4BoxFallbackDialog(new AudioRecoveryOffer(error, new AacGapRepairOffer("unavailable")));
             Assert.Equal(Title, dialog.Title);
             Assert.Equal(Title, ((TextBlock)dialog.FindName("HeadingText")).Text);
-            Assert.Equal(Message + Environment.NewLine + Environment.NewLine +
-                "Möchtest du den Film stattdessen mit MP4Box schneiden?", ((TextBlock)dialog.FindName("DiagnosisText")).Text);
+            Assert.Equal(Message, ((TextBlock)dialog.FindName("DiagnosisText")).Text);
+            Assert.Equal("Wie möchtest Du den Film schneiden?", ((TextBlock)dialog.FindName("DecisionQuestion")).Text);
             var retry = (Button)dialog.FindName("RetryButton");
             Assert.Equal("Mit MP4Box schneiden", retry.Content);
             Assert.True(retry.IsEnabled);
             Assert.False(retry.IsDefault);
             var buttons = Assert.IsType<WrapPanel>(retry.Parent).Children.OfType<Button>().ToArray();
-            Assert.Equal(2, buttons.Count(button => button.Visibility == Visibility.Visible));
-            var cancel = buttons[0];
+            Assert.Single(buttons, button => button.Visibility == Visibility.Visible);
+            var cancel = (Button)dialog.FindName("CancelButton");
             Assert.True(cancel.IsCancel);
             Assert.True(cancel.IsDefault);
             Assert.Equal(AudioRecoveryChoice.Cancel, dialog.SelectedChoice);
@@ -79,8 +79,9 @@ public sealed class Eac3FallbackTests : IDisposable
                 Assert.False(button.IsEnabled);
                 Assert.Equal(Visibility.Collapsed, button.Visibility);
             }
-            foreach (var name in new[] { "RepairStatusText", "TrackStatusText", "Mp4BoxStatusText", "Mp4BoxHintText" })
+            foreach (var name in new[] { "RepairStatusText", "TrackStatusText", "Mp4BoxStatusText" })
                 Assert.Equal(Visibility.Collapsed, ((FrameworkElement)dialog.FindName(name)).Visibility);
+            Assert.Contains("MP4Box repariert vorhandene Tonfehler nicht", ((TextBlock)dialog.FindName("Mp4BoxHintText")).Text);
             dialog.Close();
         });
     }

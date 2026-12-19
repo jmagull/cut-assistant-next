@@ -82,7 +82,7 @@
                     Padding="10,5" Margin="0,0,8,4" Visibility="Collapsed" />
             <Button x:Name="Mp4BoxFallbackButton" Content="Mit MP4Box erneut einreihen" Click="Mp4BoxFallback_Click"
                     Padding="10,5" Margin="0,0,8,4" Visibility="Collapsed" />
-            <Button x:Name="RetainTracksButton" Content="Mit geprüften Resttonspuren einreihen" Click="RetainTracks_Click"
+            <Button x:Name="RetainTracksButton" Content="Fehlerhafte Tonspur abwählen und einreihen" Click="RetainTracks_Click"
                     Padding="10,5" Margin="0,0,8,4" Visibility="Collapsed" />
             <Button x:Name="CancelJobButton" Content="Auftrag abbrechen" Click="CancelJob_Click"
                     Padding="10,5" Margin="0,0,8,4" Visibility="Collapsed" />

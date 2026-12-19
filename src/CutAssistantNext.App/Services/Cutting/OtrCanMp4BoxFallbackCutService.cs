@@ -24,8 +24,8 @@ internal sealed class OtrCanMp4BoxFallbackCutService : ICutEngine
         this.repair = repair; this.availability = availability; this.trackRecovery = trackRecovery;
         this.lightAlternative = lightAlternative;
     }
-    internal const string Notice = "MP4Box-Fallback: Nach dem otr-can-Tonfehler ausdrücklich gewählte alternative Schnittmethode. " +
-        "Dies ist keine nachgewiesene Audioreparatur. Bitte Bild, Ton, Tonsynchronität und alle Schnittübergänge persönlich kontrollieren.";
+    internal const string Notice = "MP4Box-Fallback: ausdrücklich gewählter keyframebasierter Schnitt mit MP4Box. " +
+        "Dies ist keine nachgewiesene Audioreparatur. MP4Box repariert vorhandene Tonfehler nicht. Bitte Bild, Ton, Tonsynchronität und alle Schnittübergänge persönlich kontrollieren.";
     internal bool UsedMp4Box { get; private set; }
     internal bool UsedOtrCanLight { get; private set; }
 

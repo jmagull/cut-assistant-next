@@ -10,6 +10,64 @@ namespace CutAssistantNext.App.Tests;
 [Collection("WpfUi")]
 public sealed class AudioMp4BoxFallbackDialogTests
 {
+    [Theory]
+    [InlineData(true, true)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    [InlineData(false, false)]
+    public void LightDialogShowsOnlyAvailableAlternativesWithMatchingLabels(bool tracksAvailable, bool mp4Available)
+    {
+        Exception? failure = null;
+        var thread = new Thread(() =>
+        {
+            try
+            {
+                var media = new MediaAnalysisResult("mp4", "MP4", 1, TimeSpan.FromSeconds(10), [],
+                    [new(1, "aac", null, 48000, 2, "stereo"), new(2, "ac3", null, 48000, 6, "5.1")]);
+                var error = new OtrCanAudioFailureException(media, media, new InvalidOperationException("Technischer Kanalprüfungsfehler"),
+                    lightDiagnosis: "otr-can Light: Kanalprüfung fehlgeschlagen");
+                var tracks = tracksAvailable ? new AudioTrackRecoveryOffer("AC-3 entfällt; AAC bleibt", _ => throw new Exception("only render")) :
+                    new AudioTrackRecoveryOffer("Spur-Abwahl gesperrt");
+                var dialog = new AudioMp4BoxFallbackDialog(new AudioRecoveryOffer(error, new AacGapRepairOffer("unavailable"),
+                    mp4Available, "nicht gefunden", TrackRecovery: tracks));
+                dialog.Measure(new Size(620, 700)); dialog.Arrange(new Rect(0, 0, 620, dialog.DesiredSize.Height)); dialog.UpdateLayout();
+                Assert.Contains("otr-can Light", dialog.Title);
+                Assert.Equal(dialog.Title, Assert.IsType<TextBlock>(dialog.FindName("HeadingText")).Text);
+                var question = Assert.IsType<TextBlock>(dialog.FindName("DecisionQuestion"));
+                Assert.Equal("Wie möchtest Du den Film schneiden?", question.Text);
+                Assert.Equal(tracksAvailable || mp4Available ? Visibility.Visible : Visibility.Collapsed, question.Visibility);
+                var track = Assert.IsType<Button>(dialog.FindName("TrackButton"));
+                var mp4 = Assert.IsType<Button>(dialog.FindName("RetryButton"));
+                Assert.Equal(tracksAvailable ? Visibility.Visible : Visibility.Collapsed, track.Visibility);
+                Assert.Equal(mp4Available ? Visibility.Visible : Visibility.Collapsed, mp4.Visibility);
+                Assert.Equal(track.Width, mp4.Width);
+                Assert.Equal(new[] { "Fehlerhafte Tonspur abwählen", "Framegenauer Schnitt mit otr-can Light" },
+                    Assert.IsType<StackPanel>(track.Content).Children.OfType<TextBlock>().Select(text => text.Text));
+                Assert.Equal(new[] { "Alle Tonspuren behalten", "Keyframebasierter Schnitt mit MP4Box" },
+                    Assert.IsType<StackPanel>(mp4.Content).Children.OfType<TextBlock>().Select(text => text.Text));
+                Assert.Contains(tracksAvailable ? "AC-3 entfällt; AAC bleibt" : "Spur-Abwahl gesperrt",
+                    Assert.IsType<TextBlock>(dialog.FindName("TrackStatusText")).Text);
+                var hint = Assert.IsType<TextBlock>(dialog.FindName("Mp4BoxHintText"));
+                Assert.Equal(mp4Available ? Visibility.Visible : Visibility.Collapsed, hint.Visibility);
+                Assert.Contains("MP4Box repariert vorhandene Tonfehler nicht", hint.Text);
+                var cancel = Assert.IsType<Button>(dialog.FindName("CancelButton"));
+                Assert.True(cancel.IsDefault); Assert.True(cancel.IsCancel);
+                var details = Assert.IsType<Button>(dialog.FindName("DetailsButton"));
+                details.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                var protocol = Assert.IsType<TextBox>(dialog.FindName("Protocol"));
+                Assert.Equal(Visibility.Visible, protocol.Visibility);
+                Assert.Contains("Technischer Kanalprüfungsfehler", protocol.Text);
+                details.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                Assert.Equal(Visibility.Collapsed, protocol.Visibility);
+                Assert.Equal(AudioRecoveryChoice.Cancel, dialog.SelectedChoice);
+                dialog.Close();
+            }
+            catch (Exception error) { failure = error; }
+        });
+        thread.SetApartmentState(ApartmentState.STA); thread.Start(); Assert.True(thread.Join(TimeSpan.FromSeconds(15)));
+        if (failure is not null) ExceptionDispatchInfo.Capture(failure).Throw();
+    }
+
     [Fact]
     public void CancelIsDefaultAndRetryRequiresItsOwnExplicitAction()
     {
@@ -24,8 +82,7 @@ public sealed class AudioMp4BoxFallbackDialogTests
                 dialog.Measure(new Size(760, 700)); dialog.Arrange(new Rect(0, 0, 760, dialog.DesiredSize.Height)); dialog.UpdateLayout();
                 var retry = Assert.IsType<Button>(dialog.FindName("RetryButton"));
                 Assert.False(retry.IsDefault); Assert.Equal("Mit MP4Box erneut schneiden", retry.Content);
-                var panel = Assert.IsType<WrapPanel>(retry.Parent);
-                var cancel = Assert.IsType<Button>(panel.Children[0]); Assert.True(cancel.IsDefault); Assert.True(cancel.IsCancel);
+                var cancel = Assert.IsType<Button>(dialog.FindName("CancelButton")); Assert.True(cancel.IsDefault); Assert.True(cancel.IsCancel);
                 var text = Assert.IsType<TextBlock>(dialog.FindName("DiagnosisText")); Assert.Equal(error.Message, text.Text);
                 Assert.True(dialog.DesiredSize.Height <= 700); dialog.Close();
             }
@@ -68,8 +125,7 @@ public sealed class AudioMp4BoxFallbackDialogTests
                     Assert.IsType<TextBlock>(dialog.FindName("TrackStatusText")).Text);
                 Assert.Equal(repairable ? Visibility.Visible : Visibility.Collapsed, action.Visibility);
                 Assert.Equal(repairable, action.IsEnabled); Assert.False(action.IsDefault); Assert.False(retry.IsDefault);
-                var panel = Assert.IsType<WrapPanel>(retry.Parent);
-                var cancel = Assert.IsType<Button>(panel.Children[0]); Assert.True(cancel.IsDefault); Assert.True(cancel.IsCancel);
+                var cancel = Assert.IsType<Button>(dialog.FindName("CancelButton")); Assert.True(cancel.IsDefault); Assert.True(cancel.IsCancel);
                 Assert.Equal(AudioRecoveryChoice.Cancel, dialog.SelectedChoice);
                 Assert.Contains(repairable ? "512" : "Fehlender Endton", Assert.IsType<TextBlock>(dialog.FindName("RepairStatusText")).Text);
                 Assert.True(dialog.DesiredSize.Height <= 700);

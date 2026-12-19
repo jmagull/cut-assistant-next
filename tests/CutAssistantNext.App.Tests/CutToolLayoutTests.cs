@@ -733,6 +733,51 @@ public sealed class CutToolLayoutTests
     });
 
     [Theory]
+    [InlineData(true, true)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    [InlineData(false, false)]
+    public void LightAudioPopupShowsOnlyAvailableAlternativesWithMatchingLabels(bool tracksAvailable, bool mp4Available)
+        => OnUiThread(_ =>
+    {
+        var choices = new List<AudioRecoveryChoice>();
+        var decision = new BatchCutDecision("Kanalprüfung fehlgeschlagen", [], CanUseMp4Box: mp4Available,
+            VerifiedTracks: tracksAvailable ? "AC-3 entfällt; AAC bleibt" : null, IsAudioDecision: true,
+            LightFailureDiagnosis: "otr-can Light: Kanalprüfung fehlgeschlagen");
+        var dialog = new BatchAudioDecisionDialog("Beispielfilm.mp4", decision, "Technisches Protokoll",
+            choice => { choices.Add(choice); return true; }) { ShowActivated = false };
+        dialog.Show();
+        Assert.Contains("otr-can Light", dialog.Title);
+        Assert.Equal(dialog.Title, Get<TextBlock>(dialog, "HeadingText").Text);
+        var question = Get<TextBlock>(dialog, "DecisionQuestion");
+        Assert.Equal("Wie möchtest Du den Film schneiden?", question.Text);
+        Assert.Equal(tracksAvailable || mp4Available ? Visibility.Visible : Visibility.Collapsed, question.Visibility);
+        var tracks = Get<Button>(dialog, "TracksButton");
+        var mp4 = Get<Button>(dialog, "Mp4BoxButton");
+        Assert.Equal(tracksAvailable ? Visibility.Visible : Visibility.Collapsed, tracks.Visibility);
+        Assert.Equal(mp4Available ? Visibility.Visible : Visibility.Collapsed, mp4.Visibility);
+        Assert.Equal(tracks.Width, mp4.Width);
+        var trackTexts = Assert.IsType<StackPanel>(tracks.Content).Children.OfType<TextBlock>().Select(text => text.Text);
+        var mp4Texts = Assert.IsType<StackPanel>(mp4.Content).Children.OfType<TextBlock>().Select(text => text.Text);
+        Assert.Equal(new[] { "Fehlerhafte Tonspur abwählen", "Framegenauer Schnitt mit otr-can Light" }, trackTexts);
+        Assert.Equal(new[] { "Alle Tonspuren behalten", "Keyframebasierter Schnitt mit MP4Box" }, mp4Texts);
+        if (tracksAvailable) Assert.Contains("AC-3 entfällt; AAC bleibt", Get<TextBlock>(dialog, "OtherActions").Text);
+        Assert.Equal(mp4Available ? Visibility.Visible : Visibility.Collapsed, Get<TextBlock>(dialog, "Mp4BoxHint").Visibility);
+        Assert.Equal("Abbrechen", Get<Button>(dialog, "LaterButton").Content);
+        if (tracksAvailable || mp4Available)
+        {
+            (tracksAvailable ? tracks : mp4).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Assert.Equal(tracksAvailable ? AudioRecoveryChoice.RetainVerifiedTracks : AudioRecoveryChoice.Mp4Box, Assert.Single(choices));
+        }
+        else
+        {
+            Get<Button>(dialog, "LaterButton").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Assert.Empty(choices);
+        }
+        Assert.False(dialog.IsVisible);
+    });
+
+    [Theory]
     [InlineData(false)]
     [InlineData(true)]
     public void AudioChoiceWhileBatchIsRunningWaitsForTheNextStart(bool light)
