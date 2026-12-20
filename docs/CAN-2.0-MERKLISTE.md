@@ -1,5 +1,18 @@
 # Entwicklungsmerkliste – Cut Assistant Next 2.0
 
+## Build 77 · Weitere Entwicklungsplanung (20.12.2026)
+
+B1/B2 kurzabgenommen und B3/B9 persönlich mit 11/11 Prüfpunkten abgenommen.
+Die [B3/B9-Prüfhinweise](PRUEFHINWEISE-BUILD77-B3-B9.md) dokumentieren
+auch den nachgeholten Fremd-Cutlist-Überschreibschutz und die verbleibenden
+offenen technischen und persönlichen Detailprüfungen. Keine Veröffentlichung.
+
+| Arbeitspaket | Status und Umfang |
+| --- | --- |
+| B4/B5/B6 – Kontrollplayer und persönliche Freigabe | **Als Nächstes vorgesehen, Freigabe ausstehend:** Kontrollplayer, gemeinsames Schließen der zugehörigen Ergebnisfenster und vereinfachte ausdrückliche persönliche Freigabe. Umsetzung erst nach gesonderter Freigabe. |
+| B7/B8 – Freiwillige Bewertung und Sammelfreigabe | Weiterhin offen und zurückgestellt; siehe [Cluster-B-Konzept](KONZEPT-BUILD77-CLUSTER-B.md). |
+| **LosslessCut (LLC) Import/Export** | **Offen – eigenständiges Arbeitspaket nach Abschluss von Cluster B.** Zunächst den Import von LosslessCut-Schnittlisten untersuchen (Format, Zeit-/Schnittgrenzen und sichere Aufnahmezuordnung). Export und Formatkompatibilität anschließend auf Grundlage der Untersuchung gemeinsam abstimmen. Noch keine Umsetzung. |
+
 ## Vorgemerkte Arbeiten nach Build 76
 
 | Thema | Vorgemerkter Wunsch |
@@ -31,7 +44,7 @@ Bildratenübergreifende Cutlist-Übernahme zwischen 25 und 50 fps umgesetzt. HQ/
 | Batch-CAN · Fensterfokus | Fensterreihenfolge beim Abschluss und beim Schließen des Batch-Fensters auf dem regulären Windows-11-Desktop gemäß Abnahmeanleitung erneut prüfen. |
 | Navigation | Individuell einstellbare Sekundensprünge, einschließlich einer wählbaren Dauer von 20 Sekunden. |
 | Cluster G | otr-can Light in Build 74 integriert. Persönliche Gesamtabnahme am 06.12.2026 mit 32/32 bestanden. [Abschlussbericht](../CAN-BUILD74-CLUSTER-G-ABSCHLUSSBERICHT-20261206.md) |
-| Optionale Folgepakete | LosslessCut-Import und die weiteren offenen Punkte aus der Funktionsplanung weiterverfolgen. |
+| Optionale Folgepakete | LosslessCut-Import/-Export als eigenständiges offenes Arbeitspaket nach Cluster B (siehe oben); die weiteren offenen Punkte aus der Funktionsplanung weiterverfolgen. |
 | Cluster D · Punkt 11 | **Credits und Dank** im Fenster und in der README ergänzen. Das Originalprojekt [otr](https://codeberg.org/mipi/otr) von mipi und die Basisversion otr 0.12.0 würdigen. Die Weiterentwicklung als CAN-Schnittmotor otr-can eindeutig benennen. Martin für die ursprüngliche Idee und AutoIt-Implementierung der visuellen Werbesuche danken und die Weiterentwicklung als Spotlight-CAN beschreiben. Autoren, Projektverweise und Lizenzangaben anhand der Originalquellen prüfen und die Lizenzunterlagen bei Bedarf ergänzen. Darstellung bei unterschiedlichen Auflösungen und Skalierungen ohne Textabschneidung prüfen. |
 | Cluster D · Punkt 12 | **Build-Nummer** in der Kopfzeile des Hauptfensters dauerhaft anzeigen, optisch zurückhaltender als den Produktnamen. Aus der tatsächlich ausgeführten Programmversion ermitteln und für Installation, Portable und Entwicklungsprüffassung prüfen. |
 

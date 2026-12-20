@@ -10,9 +10,14 @@ Tonentscheidungen, Originalschutz und Build 76 sind nicht Gegenstand von Cluster
 
 B1/B2 wurden persönlich kurzabgenommen und separat gesichert; siehe
 [Prüfhinweise Build 77 B1/B2](PRUEFHINWEISE-BUILD77-B1-B2.md).
-B3 und der zugehörige Einstellungspunkt B9 sind separat zur Umsetzung freigegeben;
-siehe [Prüfhinweise Build 77 B3/B9](PRUEFHINWEISE-BUILD77-B3-B9.md).
-B4–B8 bleiben bis zur nächsten ausdrücklichen Freigabe zurückgestellt.
+B3 und der zugehörige Einstellungspunkt B9 wurden separat umgesetzt und am
+20.12.2026 persönlich mit 11/11 abgearbeiteten Prüfpunkten abgenommen; siehe
+[Prüfhinweise Build 77 B3/B9](PRUEFHINWEISE-BUILD77-B3-B9.md).
+Als nächster Entwicklungsabschnitt sind B4/B5/B6 vorgesehen, jedoch noch
+nicht zur Umsetzung freigegeben. B7/B8 bleiben zurückgestellt.
+Der vollständige grüne Regressionstest ist weiterhin offen.
+LosslessCut (LLC) Import/Export ist als eigenständiges offenes Folgepaket nach
+Cluster B in der [Entwicklungsmerkliste](CAN-2.0-MERKLISTE.md) vorgemerkt.
 
 ## 1. Leitidee
 

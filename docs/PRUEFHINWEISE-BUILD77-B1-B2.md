@@ -49,7 +49,7 @@ Cutlists prüfen, fremde Vorlagen nicht überschreiben.
 | 4 | Eine Cutlist ohne verlässlich angegebene Bildrate laden, wenn vorhanden. | Der fachliche Bildratenhinweis bleibt nach dem Ausblenden der Erfolgsmeldung sichtbar. | Nicht persönlich erneut geprüft/gemeldet. |
 | 5 | Eine neue eigene Cutlist speichern und anschließend „Speichern unter“ mit einem eigenen Testnamen verwenden. | Die tatsächlich geschriebenen Dateien existieren und sind erneut ladbar; der Speicherdialog schließt jeweils ohne OK; Status zeigt den korrekten Dateinamen einschließlich Umlauten. | **Speicher-Status akzeptiert.** „Speichern unter“, erneutes Laden und Dateinamenvarianten nicht gesondert bestätigt. |
 | 6 | Eine bestehende eigene Cutlist speichern – einmal Nein, einmal bewusst Ja beim Überschreiben. | Nein: kein Schreiben und kein Erfolg; Ja: sichere Speicherung und korrektes Statusfeedback. | **Bestanden:** Überschreibschutz bei Nein und Ja. |
-| 7 | Eine fremde/umgerechnete Vorlage bzw. Cutlist anderer Qualität schützen; ungesicherte Schnittarbeit beim Laden nicht verwerfen. | Schutz-/Warnungsdialoge bleiben; keine Anzeige eines tatsächlich nicht erfolgten Erfolgs. | **Bestanden:** Schutz ungesicherter Schnittarbeit. Schutz bereits lokal vorhandener fremder Cutlists ausdrücklich nicht erneut persönlich geprüft; weitere Vorlagenvarianten nicht gesondert bestätigt. |
+| 7 | Eine fremde/umgerechnete Vorlage bzw. Cutlist anderer Qualität schützen; ungesicherte Schnittarbeit beim Laden nicht verwerfen. | Schutz-/Warnungsdialoge bleiben; keine Anzeige eines tatsächlich nicht erfolgten Erfolgs. | **Bestanden:** Schutz ungesicherter Schnittarbeit bei B1/B2; Schutz einer bereits lokal vorhandenen fremden Cutlist im späteren B3/B9-Prüffall 8 persönlich nachgewiesen (siehe Nachtrag). Weitere Vorlagenvarianten nicht gesondert bestätigt. |
 | 8 | Einen Lade- oder Speicherfehler mit einer Testdatei bzw. einem nicht nutzbaren Testziel auslösen. | Fehler weiterhin angezeigt; keine neue Erfolgsmeldung; gespeicherte Originaldatei bzw. aktueller Schnittstand geschützt. | Nicht persönlich erneut geprüft/gemeldet. |
 | 9 | Bei kleiner Fenstergröße im Hauptinhalt nach unten scrollen, laden/speichern und kurz darauf einen weiteren Vorgang auslösen. | Status oben weiterhin sichtbar, Texte gut lesbar, neuer Erfolg nicht durch alten Timer verkürzt; keine Überdeckung von Analyse-/Fehleranzeige, kein Fokuswechsel oder Signalton. | **Dezente Statusmeldungen akzeptiert.** Besondere Fenstergrößen, Timer- und Parallelfälle nicht gesondert persönlich bestätigt. |
 | 10 | Film wechseln und einen vorhandenen fachlichen Hinweis beobachten. | Vorherige Cutlist-Meldung und Hinweis verschwinden; neue Analyse/Datei hat ihren eigenen unveränderten Status. | Nicht persönlich erneut geprüft/gemeldet. |
@@ -58,10 +58,27 @@ Die persönliche Kurzabnahme von B1/B2 am **20.12.2026** war erfolgreich.
 Sie bezieht sich auf den geprüften Programmstand
 `a3a336e258b04feed9a467ad9ab485663a6fa493`. Eine lediglich vom Server
 geladene Cutlist liegt nicht automatisch als lokale Datei vor; deshalb
-war dies kein erneuter persönlicher Nachweis des Schutzes bereits lokal
-vorhandener fremder Cutlists. Nicht durchgeführte oder nicht gesondert
-bestätigte Prüfungen werden nicht als persönlich bestanden gewertet.
+war diese ursprüngliche Kurzabnahme noch kein erneuter persönlicher
+Nachweis des Schutzes bereits lokal vorhandener fremder Cutlists.
+Nicht durchgeführte oder nicht gesondert bestätigte Prüfungen werden
+nicht als persönlich bestanden gewertet.
 Der bereits gesicherte Paketsatz vom 19.12.2026 bleibt unverändert.
+
+### Nachtrag – persönlich nachgeholter Prüffall (20.12.2026)
+
+In der anschließend persönlich geprüften Portable-Prüffassung B3/B9
+(Funktionscommit `506c0d9c21eb04e20e6de23e99a86aea55f28db0`) wurde
+der Überschreibschutz einer bereits lokal vorhandenen fremden Cutlist
+von Ralf überprüft: Bei „Nein“ blieb die Original-Cutlist unverändert
+und es entstand kein Batch-Auftrag. Dieser konkrete Prüffall ist
+**persönlich bestanden**. Zudem wurden das Laden lokaler und Server-Cutlists
+ohne OK-Dialog sowie die dezente Speicher-Statusmeldung erneut akzeptiert.
+Siehe [B3/B9-Prüfhinweise, Prüfpunkte 8 und 11](PRUEFHINWEISE-BUILD77-B3-B9.md#persönliche-abnahme-20122026).
+
+Dies ist ein Nachweis am späteren B3/B9-Funktionsstand, kein rückwirkender
+Test der eingefrorenen B1/B2-Binärdateien. Andere fremde, umgerechnete
+oder qualitätsabweichende Vorlagen, weitere Überschreibentscheidungen
+und nicht berichtete Details werden dadurch nicht als bestanden gewertet.
 
 Die persönlichen Funktionsrestpunkte von Cluster A sind weiterhin in
 [PRUEFHINWEISE-BUILD77-CLUSTER-A.md](PRUEFHINWEISE-BUILD77-CLUSTER-A.md)
@@ -88,7 +105,7 @@ die Paketprüfungen werden im Abschlussnachweis dieses Prüfpakets erfasst.
 
 Die neuen automatisierten UI-Tests prüfen die gemeinsame nicht fokussierbare Anzeige, genaue Texte (einschließlich Umlauten), Timer-Neustart, fachliche Hinweise, überholte Rückmeldungen/Filmwechsel und die tatsächlichen lokalen und Server-Importpfade ohne OK-Dialog. Bestehende Schutz- und Speichertests wurden ausgeführt. Der persönliche Nachweis vom 20.12.2026 ist oben separat dokumentiert.
 
-Die bekannten NTFS- und Windows-Kindprozess-Fehler werden nicht als bestanden gewertet; der vollständige Testlauf bleibt technisch nicht vollständig grün. Abgleich der fehlgeschlagenen Testnamen mit Cluster A:
+Die bekannten NTFS- und Windows-Kindprozess-Fehler werden nicht als bestanden gewertet; der vollständige Testlauf bleibt technisch nicht vollständig grün. Ein vollständig grüner Regressionstest in uneingeschränkter Umgebung ist weiterhin offen. Abgleich der fehlgeschlagenen Testnamen mit Cluster A:
 
 - CutAssistantNext.App.Tests.Services.CutlistAutomaticSaveTests.RejectsUnwritableFolderAndRestoresOnlyItsChangedAccessPermissions
 - CutAssistantNext.App.Tests.Services.Cutting.MovieOutputTargetResolverTests.RejectsUnwritableFolderWithSettingsHintAndNoProbeLeftBehind
