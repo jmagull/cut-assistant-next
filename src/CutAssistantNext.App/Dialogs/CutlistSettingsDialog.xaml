@@ -26,7 +26,7 @@
                 <TextBlock Margin="0,6,0,20"
                            Foreground="#6B7280"
                            TextWrapping="Wrap"
-                           Text="Standardwerte und Schnellbausteine für neu erzeugte Cutlists." />
+                           Text="Standardwerte, Schnellbausteine und Verhalten für Cutlists." />
 
                 <Border Padding="18"
                         Background="White"
@@ -48,6 +48,41 @@
                         <TextBox MinHeight="32"
                                  Padding="8,4"
                                  Text="{Binding DefaultAuthor}" />
+                    </StackPanel>
+                </Border>
+
+                <Border Margin="0,16,0,0"
+                        Padding="18"
+                        Background="White"
+                        BorderBrush="#D9DEE5"
+                        BorderThickness="1"
+                        CornerRadius="8">
+                    <StackPanel>
+                        <TextBlock Margin="0,0,0,12"
+                                   FontSize="17"
+                                   FontWeight="SemiBold"
+                                   Foreground="#1F2937"
+                                   Text="Batch-CAN" />
+
+                        <TextBlock x:Name="PublishedBatchStorageLabel"
+                                   Margin="0,0,0,5"
+                                   FontWeight="SemiBold"
+                                   Foreground="#4B5563"
+                                   TextWrapping="Wrap"
+                                   Text="Bereits veröffentlichte Cutlists ohne lokale Kopie" />
+
+                        <ComboBox x:Name="PublishedBatchStorageSelector"
+                                  MinHeight="32"
+                                  Padding="8,4"
+                                  AutomationProperties.LabeledBy="{Binding ElementName=PublishedBatchStorageLabel}"
+                                  ItemsSource="{Binding PublishedBatchStorageOptions}"
+                                  DisplayMemberPath="Label"
+                                  SelectedValuePath="Value"
+                                  SelectedValue="{Binding PublishedBatchStorage, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                        <TextBlock Margin="0,6,0,0"
+                                   Foreground="#6B7280"
+                                   TextWrapping="Wrap"
+                                   Text="Gilt nur für unveränderte veröffentlichte Schnittstände ohne passende lokale Kopie. Die Schutzabfragen für geänderte oder neue Cutlists bleiben bestehen." />
                     </StackPanel>
                 </Border>
 
@@ -155,14 +190,16 @@
                     HorizontalAlignment="Right"
                     Orientation="Horizontal">
 
-            <Button MinWidth="130"
+            <Button x:Name="SaveSettingsButton"
+                    MinWidth="130"
                     Height="36"
                     Margin="0,0,10,0"
                     Padding="14,0"
                     Click="SaveButton_Click"
                     Content="Speichern" />
 
-            <Button MinWidth="110"
+            <Button x:Name="CancelSettingsButton"
+                    MinWidth="110"
                     Height="36"
                     Padding="14,0"
                     Click="CancelButton_Click"

@@ -22,6 +22,14 @@ internal sealed class CutlistSettings
     public List<string> QuickTexts { get; init; } =
         [];
 
+    private BatchPublishedStoragePreference _publishedBatchStorage = BatchPublishedStoragePreference.Ask;
+
+    public BatchPublishedStoragePreference PublishedBatchStorage
+    {
+        get => _publishedBatchStorage;
+        init => _publishedBatchStorage = Enum.IsDefined(value) ? value : BatchPublishedStoragePreference.Ask;
+    }
+
     public static CutlistSettings CreateDefault()
     {
         return new CutlistSettings

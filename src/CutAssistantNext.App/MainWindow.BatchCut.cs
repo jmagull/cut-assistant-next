@@ -92,11 +92,11 @@ public partial class MainWindow
             var scope = CutlistServerSettingsValidator.TryValidatePersonalServerUrl(url, out _)
                 ? CutlistUploadHistory.ServerScope(url!) : null;
             return (Scope: scope, Published: fromServer || _cutlistUploadHistory.HasPublishedRanges(
-                source, analysis.FileSizeBytes, stand.Key, scope, importedDocument, savedDocument));
+                source, analysis.FileSizeBytes, stand.Key, scope, importedDocument, savedDocument),
+                PublishedDefault: new CutlistSettingsStore().Load()?.PublishedBatchStorage ?? BatchPublishedStoragePreference.Ask);
         });
         if (!CanQueueCurrentCut()) return false;
-        var storage = publication.Published ? BatchCutlistStorage.Published :
-            _cutlistWork.IsEditedExisting(stand) ? BatchCutlistStorage.Modified : BatchCutlistStorage.Required;
+        var storage = BatchCutlistRequirement.DetermineStorage(publication.Published, _cutlistWork.IsEditedExisting(stand));
         var selection = await BatchCutlistRequirement.PrepareAsync(source, analysis.FileSizeBytes, plan,
             _lastSavedCutlistFilePath, preparation.OwnCutlistsDirectory, _cutlistWork.ImportedLocalPath, storage,
             mode =>
@@ -104,7 +104,8 @@ public partial class MainWindow
                 var prompt = new BatchCutlistStorageDialog(mode) { Owner = dialog };
                 return prompt.ShowDialog() == true ? prompt.Choice : BatchCutlistChoice.Cancel;
             },
-            () => ShowCutlistSaveDialog(dialog, analysis, plan, engineKind, namingDraft), CanQueueCurrentCut);
+            () => ShowCutlistSaveDialog(dialog, analysis, plan, engineKind, namingDraft), CanQueueCurrentCut,
+            publication.PublishedDefault);
         if (selection is null || !CanQueueCurrentCut()) return false;
         var savedCutlist = selection.LocalPath;
         var canClaimOwn = !publication.Published && _cutlistWork.CanClaimOwn(plan);

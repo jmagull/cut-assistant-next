@@ -1,4 +1,5 @@
 using System.IO;
+using CutAssistantNext.App.Settings;
 using CutAssistantNext.Core.Editing;
 using CutAssistantNext.Cutlists.Editing;
 using CutAssistantNext.Cutlists.IO;
@@ -12,6 +13,12 @@ internal sealed record BatchCutlistSelection(string? LocalPath, BatchCutlistStor
 
 internal static class BatchCutlistRequirement
 {
+    // Unsaved edits always retain their explicit decision/loss warning,
+    // including when the same ranges also occur in a prior upload history.
+    internal static BatchCutlistStorage DetermineStorage(bool published, bool editedExisting) =>
+        editedExisting ? BatchCutlistStorage.Modified :
+        published ? BatchCutlistStorage.Published : BatchCutlistStorage.Required;
+
     internal static Task<string?> FindSavedAsync(string source, long? sourceSize, CutPlan plan,
         string? currentPath, string? ownDirectory, string? importedPath = null) => Task.Run(() =>
     {
@@ -28,13 +35,20 @@ internal static class BatchCutlistRequirement
 
     internal static async Task<BatchCutlistSelection?> PrepareAsync(string source, long? sourceSize, CutPlan plan,
         string? currentPath, string? ownDirectory, string? importedPath, BatchCutlistStorage mode,
-        Func<BatchCutlistStorage, BatchCutlistChoice> choose, Func<string?> save, Func<bool> isCurrent)
+        Func<BatchCutlistStorage, BatchCutlistChoice> choose, Func<string?> save, Func<bool> isCurrent,
+        BatchPublishedStoragePreference publishedDefault = BatchPublishedStoragePreference.Ask)
     {
         var savedPath = await FindSavedAsync(source, sourceSize, plan, currentPath, ownDirectory, importedPath);
         if (!isCurrent()) return null;
         if (savedPath is not null) return new(savedPath);
 
-        var choice = mode == BatchCutlistStorage.Required ? BatchCutlistChoice.Save : choose(mode);
+        var choice = mode switch
+        {
+            BatchCutlistStorage.Required => BatchCutlistChoice.Save,
+            BatchCutlistStorage.Published when publishedDefault == BatchPublishedStoragePreference.SaveLocally => BatchCutlistChoice.Save,
+            BatchCutlistStorage.Published when publishedDefault == BatchPublishedStoragePreference.EnqueueDirectly => BatchCutlistChoice.Direct,
+            _ => choose(mode)
+        };
         if (!isCurrent() || choice == BatchCutlistChoice.Cancel) return null;
         if (choice == BatchCutlistChoice.Direct) return new(null, mode);
         var candidate = save();

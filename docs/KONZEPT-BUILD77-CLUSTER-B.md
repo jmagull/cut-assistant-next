@@ -8,9 +8,11 @@ Die Prüfung des Quellcodes erfolgte im bereits vorhandenen Entwicklungsordner.
 Dieser Bericht ist ein Konzept, keine Implementierungsfreigabe. Schnittmotoren,
 Tonentscheidungen, Originalschutz und Build 76 sind nicht Gegenstand von Cluster B.
 
-B1/B2 werden separat gemäß der erteilten Teilfreigabe umgesetzt; siehe
+B1/B2 wurden persönlich kurzabgenommen und separat gesichert; siehe
 [Prüfhinweise Build 77 B1/B2](PRUEFHINWEISE-BUILD77-B1-B2.md).
-B3–B9 bleiben unverändert zur späteren Umsetzung zurückgestellt.
+B3 und der zugehörige Einstellungspunkt B9 sind separat zur Umsetzung freigegeben;
+siehe [Prüfhinweise Build 77 B3/B9](PRUEFHINWEISE-BUILD77-B3-B9.md).
+B4–B8 bleiben bis zur nächsten ausdrücklichen Freigabe zurückgestellt.
 
 ## 1. Leitidee
 
@@ -104,12 +106,11 @@ warnt vor Verlust beim Ende der Sitzung. Die Unterscheidung ist wesentlich.
 - **Lokal speichern** – direkt den bisherigen geschützten Speicherablauf öffnen.
 - **Direkt einreihen** – ohne zusätzliche Kopie, nur wenn Published nachgewiesen ist.
 
-Im Fall Nachfragen darf „Abbrechen“ sichtbar sein (heute ist es bei Published
-ausgeblendet, das Schließkreuz bricht dennoch ab). Eine einmalige Abweichung vom
-Standard soll möglich sein, z. B. über einen kleinen Auswahlschalter neben
-„In Batch“ nur bei Bedarf. Der normale Klick bleibt direkt. Eine separate lokale
-Speicherung kann auch vor dem Einreihen erfolgen. Die konkrete Platzierung dieser
-Einmal-Auswahl ist vor Umsetzung gemeinsam festzulegen.
+Abgestimmte Umsetzung vom 20.12.2026: Bei „Nachfragen“ bleibt die bisherige
+Abfrage einschließlich Abbruch per Schließkreuz erhalten. Kein weiterer Schalter
+neben „In Batch“. Wer trotz „Direkt einreihen“ eine lokale Kopie möchte, kann sie
+zuvor bewusst über „Cutlist erzeugen“ speichern. Bei ungesicherten Schnittänderungen
+hat die ausdrückliche Entscheidung mit Verlustwarnung Vorrang.
 
 „Lokal speichern“ ist keine Erlaubnis zum Überschreiben oder zum Speichern über
 eine fremde Vorlage; Zielwahl, Pflichtangaben und Abbruch bleiben möglich.

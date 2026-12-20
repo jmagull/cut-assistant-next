@@ -171,4 +171,18 @@ public sealed class CutlistSettingsViewModelTests
             viewModel.PersonalServerUrl,
             settings.PersonalServerUrl);
     }
+
+    [Fact]
+    public void PublishedStorageOptionsHaveTheApprovedOrderLabelsAndSafeDefault()
+    {
+        var vm = new CutlistSettingsViewModel(CutlistSettings.CreateDefault());
+        Assert.Equal(BatchPublishedStoragePreference.Ask, vm.PublishedBatchStorage);
+        Assert.Equal(["Nachfragen", "Lokal speichern", "Direkt einreihen"],
+            vm.PublishedBatchStorageOptions.Select(option => option.Label));
+        Assert.Equal(Enum.GetValues<BatchPublishedStoragePreference>(), vm.PublishedBatchStorageOptions.Select(option => option.Value));
+        vm.PublishedBatchStorage = BatchPublishedStoragePreference.EnqueueDirectly;
+        Assert.Equal(BatchPublishedStoragePreference.EnqueueDirectly, vm.CreateSettings().PublishedBatchStorage);
+        vm.PublishedBatchStorage = (BatchPublishedStoragePreference)99;
+        Assert.Equal(BatchPublishedStoragePreference.Ask, vm.CreateSettings().PublishedBatchStorage);
+    }
 }

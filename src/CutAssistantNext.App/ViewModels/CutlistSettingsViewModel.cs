@@ -2,6 +2,8 @@ using CutAssistantNext.App.Settings;
 
 namespace CutAssistantNext.App.ViewModels;
 
+internal sealed record BatchPublishedStorageOption(BatchPublishedStoragePreference Value, string Label);
+
 internal sealed class CutlistSettingsViewModel
 {
     internal CutlistSettingsViewModel(
@@ -52,6 +54,7 @@ internal sealed class CutlistSettingsViewModel
 
         QuickText6 = settings.QuickText6 ?? string.Empty;
 
+        PublishedBatchStorage = settings.PublishedBatchStorage;
         IncludeOtherQualities = serverSettings.IncludeOtherQualities;
         PersonalServerUrl =
             serverSettings.PersonalServerUrl;
@@ -70,6 +73,15 @@ internal sealed class CutlistSettingsViewModel
     public string QuickText5 { get; set; }
 
     public string QuickText6 { get; set; }
+
+    public BatchPublishedStoragePreference PublishedBatchStorage { get; set; }
+
+    public IReadOnlyList<BatchPublishedStorageOption> PublishedBatchStorageOptions { get; } =
+    [
+        new(BatchPublishedStoragePreference.Ask, "Nachfragen"),
+        new(BatchPublishedStoragePreference.SaveLocally, "Lokal speichern"),
+        new(BatchPublishedStoragePreference.EnqueueDirectly, "Direkt einreihen")
+    ];
 
     public bool IncludeOtherQualities { get; set; }
 
@@ -99,7 +111,8 @@ internal sealed class CutlistSettingsViewModel
             QuickTexts =
                 quickTexts,
 
-            QuickText6 = QuickText6
+            QuickText6 = QuickText6,
+            PublishedBatchStorage = PublishedBatchStorage
         };
     }
 
