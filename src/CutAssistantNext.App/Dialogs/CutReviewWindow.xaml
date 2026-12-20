@@ -61,7 +61,18 @@
                        AutomationProperties.LiveSetting="Polite" />
             <TextBlock Text="{Binding Playback.ErrorMessage}" TextWrapping="Wrap" Foreground="#B91C1C" />
         </StackPanel>
-        <Button Grid.Row="4" Content="Schließen" HorizontalAlignment="Right" Margin="0"
-                Click="CloseButton_Click" ToolTip="Kontrollplayer schließen (Esc)" />
+        <Grid Grid.Row="4">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <TextBlock x:Name="PersonalReviewText" VerticalAlignment="Center" TextWrapping="Wrap" Foreground="#4B5563" Margin="0,0,12,0" />
+            <Button x:Name="CloseButton" Grid.Column="1" Content="Schließen" Margin="0,0,10,0"
+                    Click="CloseButton_Click" ToolTip="Kontrollplayer ohne persönliche Freigabe schließen (Esc)" />
+            <Button x:Name="ApproveButton" Grid.Column="2" Content="Schließen und freigeben" Margin="0"
+                    IsEnabled="False" IsDefault="False" IsTabStop="False" Focusable="False"
+                    Click="ApproveButton_Click" ToolTip="Diesen persönlich geprüften Film ausdrücklich freigeben" />
+        </Grid>
     </Grid>
 </windows:GeometryWindow>

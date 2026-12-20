@@ -54,6 +54,8 @@
                 <TextBox Text="{Binding FileName, Mode=OneWay}" ToolTip="{Binding OutputFilePath}"
                          IsReadOnly="True" TextWrapping="Wrap" Background="Transparent" BorderThickness="0"
                          Padding="0" FontSize="14" Foreground="#4B5563" AutomationProperties.Name="Geschnittene Datei" />
+                <TextBlock x:Name="PersonalStatusText" Text="{Binding PersonalReviewStatus}" TextWrapping="Wrap"
+                           Foreground="#4B5563" Margin="0,8,0,0" />
                 <Border Background="White" BorderBrush="#E5E7EB" BorderThickness="1" CornerRadius="12"
                         Padding="18" Margin="0,22,0,14">
                     <StackPanel>

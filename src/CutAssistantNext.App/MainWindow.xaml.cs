@@ -1501,11 +1501,14 @@ public partial class MainWindow : GeometryWindow
                         var cutResult = measuredTail is not null && cutEngine is Mp4BoxCutService mp4Box
                             ? await mp4Box.RunWithTailRangeAsync(cutRequest, measuredTail, progress, cancellationTokenSource.Token)
                             : await cutEngine.RunWithResultAsync(cutRequest, progress, cancellationTokenSource.Token);
-                        completionViewModel = new CutCompletionViewModel(cutResult);
+                        var reviewIdentity = await CutReviewOutput.CaptureAsync(cutResult, cutRequest.OutputFilePath);
+                        completionViewModel = new CutCompletionViewModel(cutResult, reviewIdentity: reviewIdentity)
+                        {
+                            IsBatchCorrection = revision is not null
+                        };
 
                         cutSucceeded = true;
-                        _repeatableCutReview = completionViewModel;
-                        ReopenCutReviewButton.Visibility = Visibility.Visible;
+                        SetRepeatableCutReview(completionViewModel);
                         _lastSuccessfulCutMediaPath = originalFilePath;
                         _lastSuccessfulCutEngine = cutEngine switch
                         {
@@ -1558,7 +1561,7 @@ public partial class MainWindow : GeometryWindow
                     if (revision is not null && ReferenceEquals(revision, _batchEditorJob))
                     {
                         if (cutSucceeded && completionViewModel is not null)
-                            await RecordSingleBatchCorrectionAsync(revision, cutRequest, cutPlan, completionViewModel.Result,
+                            await RecordSingleBatchCorrectionAsync(revision, cutRequest, cutPlan, completionViewModel,
                                 analysis, _lastSuccessfulCutEngine ?? engineKind, progressViewModel.ProtocolText);
                         else
                             _batchCutWindow?.RecordSingleAttempt(revision.Id,
@@ -1569,7 +1572,8 @@ public partial class MainWindow : GeometryWindow
                     {
                         progressDialog.Close();
                         new CutCompletionDialog(completionViewModel, progressViewModel.ProtocolText,
-                            reviewAsync: _cutReviewController.ReviewAsync)
+                            reviewAsync: (model, index, completionDialog) =>
+                                _cutReviewController.ReviewAsync(CreateCutReviewContext(model, completionDialog), index))
                         {
                             Owner = this
                         }.Show();

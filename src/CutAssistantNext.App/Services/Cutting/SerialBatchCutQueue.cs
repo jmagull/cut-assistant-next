@@ -33,7 +33,8 @@ internal sealed record BatchCutOutcome(
     CutResult? Result,
     Exception? Error,
     IReadOnlyList<CutProgressUpdate> Protocol,
-    BatchCutDecision? Decision = null);
+    BatchCutDecision? Decision = null,
+    CutOutputIdentity? ReviewIdentity = null);
 
 internal sealed record BatchAacRepair(string Evidence, string Description);
 internal sealed record BatchAudioGap(int Count, decimal Milliseconds);
@@ -141,6 +142,7 @@ internal sealed class SerialBatchCutQueue(Func<BatchCutJob, IProgress<CutProgres
             CutResult? result = null;
             Exception? error = null;
             BatchCutDecision? decision = null;
+            CutOutputIdentity? reviewIdentity = null;
             BatchCutStatus status;
             try
             {
@@ -159,6 +161,7 @@ internal sealed class SerialBatchCutQueue(Func<BatchCutJob, IProgress<CutProgres
 
                 var engine = createEngine(job, protocol);
                 result = await engine.RunWithResultAsync(request, protocol, cancellationToken).ConfigureAwait(false);
+                reviewIdentity = await CutReviewOutput.CaptureAsync(result, request.OutputFilePath).ConfigureAwait(false);
                 status = BatchCutStatus.Succeeded;
             }
             catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
@@ -184,7 +187,7 @@ internal sealed class SerialBatchCutQueue(Func<BatchCutJob, IProgress<CutProgres
                 status = BatchCutStatus.Failed;
             }
 
-            var outcome = new BatchCutOutcome(job, status, result, error, protocol.Snapshot(), decision);
+            var outcome = new BatchCutOutcome(job, status, result, error, protocol.Snapshot(), decision, reviewIdentity);
             outcomes.Add(outcome);
             progress?.Report(new(number, status, Outcome: outcome));
         }

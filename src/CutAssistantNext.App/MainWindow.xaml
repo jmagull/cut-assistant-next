@@ -817,6 +817,8 @@
                     <Button x:Name="ReopenCutReviewButton" Height="36" Margin="8,0,8,6" Padding="10,0"
                             Visibility="Collapsed" Click="ReopenCutReviewButton_Click"
                             Content="Schnittprüfung erneut öffnen" />
+                    <TextBlock x:Name="RepeatableCutReviewStatus" Text="{Binding PersonalReviewStatus}"
+                               Margin="8,0,8,6" Visibility="Collapsed" TextWrapping="Wrap" Foreground="#4B5563" />
 
                     <Button x:Name="GenerateCutlistButton" MinWidth="110"
                             Height="36"

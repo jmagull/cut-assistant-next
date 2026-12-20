@@ -9,10 +9,10 @@ namespace CutAssistantNext.App.Dialogs;
 internal partial class CutCompletionDialog : GeometryWindow
 {
     private readonly CutCompletionViewModel _viewModel;
-    private readonly Func<CutCompletionViewModel, int, Task>? _reviewAsync;
+    private readonly Func<CutCompletionViewModel, int, CutCompletionDialog, Task>? _reviewAsync;
 
     internal CutCompletionDialog(CutCompletionViewModel viewModel, string protocolText, WindowSettingsStore? windowSettingsStore = null,
-        Func<CutCompletionViewModel, int, Task>? reviewAsync = null)
+        Func<CutCompletionViewModel, int, CutCompletionDialog, Task>? reviewAsync = null, bool showPersonalReview = true)
     {
         ArgumentNullException.ThrowIfNull(viewModel);
         _viewModel = viewModel;
@@ -20,6 +20,7 @@ internal partial class CutCompletionDialog : GeometryWindow
         InitializeComponent();
         DataContext = viewModel;
         Title = viewModel.CompletionTitle;
+        PersonalStatusText.Visibility = showPersonalReview ? Visibility.Visible : Visibility.Collapsed;
         ProtocolTextBox.Text = protocolText;
         CustomGeometryStore = windowSettingsStore;
     }
@@ -29,7 +30,7 @@ internal partial class CutCompletionDialog : GeometryWindow
         if (_reviewAsync is null || sender is not System.Windows.Controls.Button button ||
             button.DataContext is not CutCompletionCheckPoint { CheckPointIndex: int index }) return;
         button.IsEnabled = false;
-        try { await _reviewAsync(_viewModel, index); }
+        try { await _reviewAsync(_viewModel, index, this); }
         catch (Exception exception) { CopyStatusText.Text = "Kontrolle nicht möglich: " + exception.Message; }
         finally { button.IsEnabled = true; }
     }

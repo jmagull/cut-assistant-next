@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.ComponentModel;
 using System.IO;
 using System.Text;
 using CutAssistantNext.Core.Editing;
@@ -7,7 +8,7 @@ using CutAssistantNext.Cutlists.Editing;
 
 namespace CutAssistantNext.App.ViewModels;
 
-public sealed class CutCompletionViewModel
+public sealed class CutCompletionViewModel : INotifyPropertyChanged
 {
     public CutCompletionViewModel(string outputFilePath, CutPlan cutPlan)
         : this(CreatePlannedResult(outputFilePath, cutPlan)) { }
@@ -20,10 +21,12 @@ public sealed class CutCompletionViewModel
             .Select(s => new KeepSegment(s.Start, s.Duration)));
     }
 
-    public CutCompletionViewModel(CutResult result, string completionTitle = "Schneiden abgeschlossen")
+    public CutCompletionViewModel(CutResult result, string completionTitle = "Schneiden abgeschlossen",
+        CutOutputIdentity? reviewIdentity = null)
     {
         ArgumentNullException.ThrowIfNull(result);
         Result = result;
+        ReviewIdentity = reviewIdentity;
         CompletionTitle = completionTitle;
         OutputFilePath = result.OutputFilePath;
         FileName = Path.GetFileName(OutputFilePath);
@@ -54,6 +57,20 @@ public sealed class CutCompletionViewModel
     }
 
     public CutResult Result { get; }
+    internal CutOutputIdentity? ReviewIdentity { get; }
+    internal bool IsBatchCorrection { get; init; }
+    public bool IsPersonallyApproved { get; private set; }
+    public string PersonalReviewStatus => IsPersonallyApproved
+        ? "Persönlich geprüft und freigegeben" : "Schnitt fertig – persönliche Prüfung ausstehend";
+    public event PropertyChangedEventHandler? PropertyChanged;
+
+    internal void MarkPersonallyApproved()
+    {
+        if (IsPersonallyApproved) return;
+        IsPersonallyApproved = true;
+        PropertyChanged?.Invoke(this, new(nameof(IsPersonallyApproved)));
+        PropertyChanged?.Invoke(this, new(nameof(PersonalReviewStatus)));
+    }
     public string CompletionTitle { get; }
     public bool AreTransitionsMeasured => Result.TimingKind == CutReviewTimingKind.Measured;
     public string ReviewNotice => Result.Notice ?? string.Empty;

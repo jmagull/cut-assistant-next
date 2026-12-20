@@ -1,0 +1,124 @@
+# CAN 2.0 – Build 77 – B4/B5/B6: Kontrollplayer und persönliche Freigabe
+
+Stand: 20.12.2026 · Entwicklungsprüffassung, persönliche Abnahme offen.
+
+Ausgangsbasis: persönlich abgenommener B3/B9-Funktionsstand
+`506c0d9c21eb04e20e6de23e99a86aea55f28db0`, gesicherter Abnahmecommit
+`145f37ccb9092477b07a996c399232dee46c9e59`.
+[B3/B9-Nachweise](PRUEFHINWEISE-BUILD77-B3-B9.md) ·
+[Cluster-B-Konzept](KONZEPT-BUILD77-CLUSTER-B.md).
+
+## Bedienung und Implementierung
+
+- **Schließen**, Esc und Fensterschließkreuz beenden die aktuelle Prüfung
+  neutral. Auch Programmende, Öffnen, Abspielen, Anfahren von Prüfstellen
+  oder ein Fehler sind keine persönliche Freigabe.
+- **Schließen und freigeben** ist eine ausdrückliche Einzelaktion. Keine
+  zweite Ja/Nein-Frage; kein Default-Enter, keine Tab-/Tastatur-Freigabe.
+  Der Player muss erfolgreich geöffnet und fehlerfrei sein. Auch seine
+  asynchrone Freigabe/Entsorgung muss erfolgreich abgeschlossen sein.
+- Einzelschnitt: Beim Schließen wird nur das zu dieser Prüfung gehörige
+  Abschlussfenster mit geschlossen. „Schnittprüfung erneut öffnen“ bleibt
+  im Hauptfenster verfügbar und zeigt den persönlichen Status des konkreten
+  Ergebnisses. Neutrales Schließen setzt eine bestehende Freigabe nicht zurück.
+- Batch: Zur sichtbaren Batch-Übersicht zurückkehren, wenn der Player beim
+  Schließen aktiv war; bei einem zwischenzeitlichen Fensterwechsel keinen
+  Fokus erzwingen. Die konkrete Auftragsreferenz wird beim Öffnen gespeichert;
+  eine andere aktuelle Zeilenauswahl ändert den Freigabeadressaten nicht.
+  „Als geprüft freigeben“ bleibt als ausdrückliche Aktion für persönlich
+  extern geprüfte Filme erhalten. Bewertung und Upload bleiben separat.
+- Korrektur: Erfolgreiches Öffnen des Kontrollplayers ist nur Voraussetzung
+  für die spätere ausdrückliche Aktion, keine persönliche Freigabe. Die
+  vorhandene Aktion „Geprüfte Korrektur übernehmen“ behält die
+  Korrekturidentität und das bisherige Ergebnis; der Hinweis auf die
+  Erhaltung der bisherigen Datei steht vor der Aktion. Die zweite gleiche
+  Ja/Nein-Abfrage entfällt. Fehler, veraltete Korrekturen und fehlende
+  Dateien sperren die Freigabe.
+
+### Identität und Verantwortlichkeiten
+
+Beim technischen Erfolg wird die vorhandene Ausgabeidentität übernommen oder
+die SHA-256-Identität der tatsächlichen Ausgabe erfasst. Ohne gesicherte
+Identität bleibt ein technisch erfolgreiches Ergebnis unfreigegeben. Der
+Kontrollplayer prüft diese Identität bei der Ausgabeöffnung und hält einen
+reinen Lesezugriff ohne Schreib-/Löschfreigabe während der Wiedergabe.
+Bei ausdrücklicher Freigabe wird die konkrete Datei nach dem Schließen des
+Players erneut vollständig per SHA-256 und Metadaten überprüft. Die Datei
+bleibt bis zur Statusänderung lesend gesperrt. Vor und nach der
+asynchronen Prüfung wird der konkrete Auftrags-/Korrekturstand erneut geprüft.
+Mehrfachklicks und eine neutrale Schließanforderung während der noch
+ausstehenden Freigabe dürfen keine weitere oder implizite Freigabe erzeugen.
+
+Alle Änderungen betreffen Ergebnis-/Prüfkontext, Status, UI und
+Freigabeentscheidung. Schnittmotoren, Audioverarbeitung, Schnittgrenzen,
+Originalschutz und die B1/B2/B3/B9-Logik bleiben unverändert. Kein
+automatischer Upload, keine automatische Bewertung; B7/B8 und LLC bleiben
+zurückgestellt.
+
+## Persönliche Abnahme (offen)
+
+Mit der separaten Portable-Prüffassung **2.0.0.77** und eigenen
+Testaufnahmen bzw. Testkopien arbeiten. Alle Prüfpunkte sind zunächst offen.
+Keine echten Originaldateien verändern; gezielte Dateiveränderungen nur
+mit entbehrlichen Testausgaben durchführen.
+
+| Nr. | Prüfschritt | Erwartung | Status |
+|---|---|---|---|
+| 1 | Einzelschnitt erfolgreich erstellen, Kontrollplayer aus Abschlussfenster öffnen. | Zwei Schaltflächen, eindeutige Statusanzeige „Schnitt fertig – persönliche Prüfung ausstehend“; Öffnen/Abspielen ändert nichts. | Offen |
+| 2 | „Schließen“, Esc und Fensterschließkreuz jeweils testen. | Nur Player und zugehöriges Abschlussfenster schließen; Hauptfenster bleibt; keine persönliche Freigabe. | Offen |
+| 3 | Erneute Schnittprüfung öffnen, Film persönlich prüfen, „Schließen und freigeben“. | Keine zusätzliche Ja/Nein-Abfrage, persönlicher Status „Persönlich geprüft und freigegeben“. | Offen |
+| 4 | Erneut öffnen und neutral schließen. | Bereits bestätigter Status bleibt; neue Ausgabe beginnt mit ausstehender persönlicher Prüfung. | Offen |
+| 5 | Im Player Enter/Esc, Doppelklick und Wechsel zu anderem Fenster prüfen. | Keine Tastatur-Freigabe; höchstens eine ausdrückliche Freigabe, kein ungeplanter Fokuswechsel. | Offen |
+| 6 | Zwei Batch-Filme schneiden, ersten öffnen, im Batch-Fenster zweiten auswählen, ersten Player neutral schließen. | Rückkehr zur Batch-Übersicht, beide weiterhin persönlich ungeprüft; kein falscher Bezug. | Offen |
+| 7 | Ersten Batch-Film persönlich im Player prüfen, anderen Auftrag auswählen, „Schließen und freigeben“. | Nur erster Film freigegeben; Haupt-/Batch-Fenster bleiben. Keine Bewertungs-/Upload-Automatik. | Offen |
+| 8 | Zweiten Film extern persönlich prüfen und „Als geprüft freigeben“ klicken. | Genau der ausdrücklich gewählte Film freigegeben, keine zweite Ja/Nein-Frage. | Offen |
+| 9 | Testausgabe nach Schnitt, vor Öffnen/externem Freigabeklick umbenennen bzw. verändern. | Keine Freigabe fehlender oder veränderter Ausgabe. Keine Auswirkung auf andere Aufträge. | Offen |
+| 10 | Geeigneten Player-Fehler mit Testausgabe hervorrufen. | Keine persönliche Freigabe aus fehlerhaftem Player; nachvollziehbarer Fehlerhinweis. | Offen |
+| 11 | Test-Batch-Auftrag überarbeiten und in neue Datei schneiden; Korrekturprüfung neutral schließen. | Bisheriger Film bleibt erhalten, kein automatisches Übernehmen. | Offen |
+| 12 | Korrektur persönlich prüfen und „Schließen und freigeben“ bzw. „Geprüfte Korrektur übernehmen“ wählen. | Ausschließlich konkrete gültige Korrektur übernehmen; Hinweis auf erhaltenen bisherigen Film; keine redundante Bestätigung, beide Dateien vorhanden. | Offen |
+| 13 | Mit zwei Bildschirmen Player/Abschluss-/Batch-Fenster positionieren und erneut öffnen. | Persistente Geometrie, Fokus nur zur passenden sichtbaren Übersicht, kein Schließen fremder Ergebnisfenster. | Offen |
+| 14 | B1/B2 laden/speichern, B3/B9-Speicherstandard/Schutz und Cluster-A-Tonfehlerdialog kontrollieren. | Bisheriges Verhalten unverändert; Schutzabfragen, Tonentscheidungen, Originalschutz bleiben. | Offen |
+
+Die persönliche Sicht-/Funktionsabnahme ist nicht durch automatisierte Tests
+ersetzbar. Insbesondere die nicht ausdrücklich bestätigten Detailprüfungen aus
+Cluster A und B1/B2/B3/B9 bleiben korrekt offen.
+
+## Automatisierte technische Prüfung
+
+- Release-Build .NET SDK 10.0.303, Version 2.0.0.77: 0 Fehler, 6 bekannte
+  NU1900-Warnungen (NuGet-Sicherheitsdatenbank in der Ausführungsumgebung nicht erreichbar).
+- Gezielte B4/B5/B6-, Kontrollplayer-, Batch- und Layoutprüfungen: 177/177 bestanden.
+- Erweiterte App-Regression: 752/753 bestanden, 1 bekannte Fehler, 0 übersprungen.
+- Vollständige Regression: 2647/2656 bestanden, 7 bekannte Fehler, 2 übersprungen.
+- Gegenüber B3/B9: 21 zusätzliche bestandene Tests; identische Fehler- und Skip-Namen, keine neu festgestellten Fehler im abschließenden Lauf.
+
+Der erste gezielte Testlauf wurde durch einen falschen Dispatcher-Kontext
+des neuen simulierten Batch-Klicks im Testaufbau abgebrochen. Der Test
+wurde auf den echten WPF-Dispatcher-Ereignisablauf umgestellt, nicht
+entfernt oder übersprungen. Der abschließende Lauf ist maßgeblich;
+das erste Protokoll bleibt als Nachweis erhalten.
+
+Die bekannten Fehler betreffen vier NTFS-ACL-Prüfungen sowie drei Prüfungen
+zur Prozess-/Streambehandlung in dieser eingeschränkten Ausführungsumgebung:
+- CutAssistantNext.App.Tests.Services.CutlistAutomaticSaveTests.RejectsUnwritableFolderAndRestoresOnlyItsChangedAccessPermissions
+- CutAssistantNext.App.Tests.Services.Cutting.MovieOutputTargetResolverTests.RejectsUnwritableFolderWithSettingsHintAndNoProbeLeftBehind
+- CutAssistantNext.App.Tests.Settings.Build62SettingsTests.WorkspaceRejectsActualMissingWritePermissionAndLeavesNoProbe
+- CutAssistantNext.App.Tests.Settings.WorkingDirectoryInfoTests.MissingReadPermissionIsReportedAndAclIsRestored
+- CutAssistantNext.Media.Tests.Tools.CutToolRunnerTests.CancellationTerminatesChildProcessBeforeReturning
+- CutAssistantNext.Media.Tests.Tools.ToolProbeRunnerTests.ConcurrentReadersAvoidDeadlockOnLargeHelpOutput
+- CutAssistantNext.Media.Tests.Tools.ToolProbeRunnerTests.ReadsBothOutputStreamsAndPreservesFailureExitCode
+
+Unverändert übersprungene native MP4Box-Integrationstests:
+- CutAssistantNext.Media.Tests.Cutting.Mp4BoxRunnerConcatIntegrationTests.ConcatenatesThreeSegmentsWithAllStreamsInOriginalOrder
+- CutAssistantNext.Media.Tests.Cutting.Mp4BoxRunnerConcatIntegrationTests.TailSplitReportsMissingOutputOrKeepsOneValidFrame
+
+Ein vollständiger grüner Lauf in uneingeschränkter Umgebung bleibt erforderlich.
+
+### Portable-Prüfsatz
+
+- 17 Programmdateien bytegleich zum getesteten Release-Build.
+- 106 Werkzeugdateien bytegleich zum vorherigen gesicherten B3/B9-Prüfsatz.
+- ZIP, Dateimanifest, TRX-Berichte, Buildprotokoll, Git-Bundle und SHA-256-Nachweis
+  werden separat im B4/B5/B6-Prüfsatz abgelegt.
+
+Die persönliche B4/B5/B6-Abnahme ist offen; keine Veröffentlichung oder Übernahme in main.

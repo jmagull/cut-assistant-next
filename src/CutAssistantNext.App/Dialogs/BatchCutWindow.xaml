@@ -96,6 +96,7 @@
                     </StackPanel>
                 </Button>
                 <Button x:Name="ApproveButton" Content="Als geprüft freigeben" Click="ApproveButton_Click"
+                        IsDefault="False" IsTabStop="False" Focusable="False"
                         Padding="10,5" Margin="8,0,8,4" />
             </StackPanel>
             <Button x:Name="ReviseCutlistButton" Content="Cutlist überarbeiten" Click="ReviseCutlist_Click"
@@ -106,7 +107,10 @@
                     Padding="10,5" Margin="0,0,8,4" Visibility="Collapsed" />
             <Button x:Name="ReviewSingleCorrectionButton" Content="Korrektur prüfen" Click="ReviewSingleCorrection_Click"
                     Padding="10,5" Margin="0,0,8,4" Visibility="Collapsed" />
+            <TextBlock x:Name="CorrectionApprovalNotice" Text="Der bisherige Film bleibt als Datei erhalten."
+                       VerticalAlignment="Center" Margin="0,0,8,4" TextWrapping="Wrap" Visibility="Collapsed" />
             <Button x:Name="ApproveSingleCorrectionButton" Content="Geprüfte Korrektur übernehmen" Click="ApproveSingleCorrection_Click"
+                    IsDefault="False" IsTabStop="False" Focusable="False"
                     Padding="10,5" Margin="0,0,8,4" Visibility="Collapsed" />
             <Button x:Name="RateCutlistButton" Content="Über Cutlist-Bewertung entscheiden" Click="RateCutlist_Click"
                     Padding="10,5" Margin="0,0,8,4" Visibility="Collapsed" />

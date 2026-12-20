@@ -63,7 +63,9 @@ public partial class MainWindow
             if (result is not null)
             {
                 var completion = new CutCompletionViewModel(result, "Zusammenfügen abgeschlossen");
-                new CutCompletionDialog(completion, viewModel.ProtocolText, reviewAsync: _cutReviewController.ReviewAsync) { Owner = this }.ShowDialog();
+                new CutCompletionDialog(completion, viewModel.ProtocolText,
+                    reviewAsync: (model, index, _) => _cutReviewController.ReviewAsync(model, index),
+                    showPersonalReview: false) { Owner = this }.ShowDialog();
             }
         }
         catch (Exception error)

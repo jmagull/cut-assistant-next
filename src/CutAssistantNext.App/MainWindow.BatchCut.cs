@@ -232,8 +232,9 @@ public partial class MainWindow
     }
 
     private async Task RecordSingleBatchCorrectionAsync(BatchCutJob previous, CutRequest request, CutPlan plan,
-        CutResult result, MediaAnalysisResult analysis, CutEngineKind engine, string protocol)
+        CutCompletionViewModel completion, MediaAnalysisResult analysis, CutEngineKind engine, string protocol)
     {
+        var result = completion.Result;
         var original = previous.EditorSnapshot!;
         var fromServer = _cutlistWork.CanUseServerSnapshot(plan);
         var canClaimOwn = _cutlistWork.CanClaimOwn(plan);
@@ -279,7 +280,8 @@ public partial class MainWindow
                     stored.Published, CutlistImportReview.NeedsTailProbe(CutlistKeepSegmentBuilder.Build(plan),
                         CutlistImportReview.GetVideoEnd(analysis, plan.MediaDuration))),
             };
-            _batchCutWindow?.RecordSingleAttempt(previous.Id, note, new(job, result, stored.Identity));
+            _batchCutWindow?.RecordSingleAttempt(previous.Id, note,
+                new(job, result, stored.Identity, completion.ReviewIdentity, completion));
         }
         catch (Exception error) when (error is not OutOfMemoryException)
         {

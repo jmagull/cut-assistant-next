@@ -5,6 +5,7 @@ using CutAssistantNext.Media.Playback;
 using CutAssistantNext.Media.Analysis;
 using CutAssistantNext.Core.Cutting;
 using CutAssistantNext.Core.Logging;
+using CutAssistantNext.App.Services;
 
 namespace CutAssistantNext.App.ViewModels;
 
@@ -23,6 +24,7 @@ internal sealed class CutReviewViewModel : INotifyPropertyChanged, IAsyncDisposa
     private CutCompletionViewModel? _completion;
     private int _index;
     private string? _loadedPath;
+    private FileStream? _reviewLease;
     private IReadOnlyList<PlayerAudioTrack> _audioTracks = [];
     private PlayerAudioTrack? _selectedAudioTrack;
     public IReadOnlyList<PlayerAudioTrack> AudioTracks => _audioTracks;
@@ -51,6 +53,11 @@ internal sealed class CutReviewViewModel : INotifyPropertyChanged, IAsyncDisposa
     internal CancellationToken LifetimeToken => _token;
     internal bool IsClosing => _token.IsCancellationRequested;
     public bool IsIdle => !_busy && !IsClosing;
+    internal bool IsReadyForApproval(CutCompletionViewModel completion) =>
+        IsIdle && ReferenceEquals(_completion, completion) &&
+        string.Equals(_loadedPath, completion.OutputFilePath, StringComparison.OrdinalIgnoreCase) &&
+        _player.State is MediaPlayerState.Playing or MediaPlayerState.Paused or MediaPlayerState.Ended &&
+        _player.Duration > TimeSpan.Zero && string.IsNullOrWhiteSpace(_player.ErrorMessage);
     public bool CanPrevious => IsIdle && _completion is not null && _index > 0;
     public bool CanNext => IsIdle && _completion is not null && _index < _completion.CheckPoints.Count - 1;
     public string FileName => _completion?.FileName ?? "Geschnittener Film";
@@ -103,7 +110,7 @@ internal sealed class CutReviewViewModel : INotifyPropertyChanged, IAsyncDisposa
             Playback.CancelSeek();
             var completionChanged = !ReferenceEquals(_completion, completion);
             var needsReload = completionChanged || NeedsReload(completion);
-            if (!needsReload && completion.Result.Timeline.Identity is { } identity)
+            if (!needsReload && (completion.ReviewIdentity ?? completion.Result.Timeline.Identity) is { } identity)
                 await CutOutputIdentityVerifier.ValidateAsync(completion.OutputFilePath, identity, false, token);
             var audioId = completionChanged ? null : _selectedAudioTrack?.Id;
             _completion = completion;
@@ -208,9 +215,13 @@ internal sealed class CutReviewViewModel : INotifyPropertyChanged, IAsyncDisposa
         _loadedPath = null;
         _audioTracks = [];
         _selectedAudioTrack = null;
+        _reviewLease?.Dispose();
+        _reviewLease = null;
         if (!_fileExists(completion.OutputFilePath))
             throw new FileNotFoundException("Die geschnittene Datei wurde nicht gefunden.", completion.OutputFilePath);
-        if (completion.Result.Timeline.Identity is { } identity)
+        if (completion.ReviewIdentity is { } reviewIdentity)
+            _reviewLease = await CutReviewOutput.OpenVerifiedAsync(completion.Result, reviewIdentity, token: token);
+        else if (completion.Result.Timeline.Identity is { } identity)
             await CutOutputIdentityVerifier.ValidateAsync(completion.OutputFilePath, identity, true, token);
         await LoadReadyAsync(completion.OutputFilePath, token);
         if (audioId is { } id && _selectedAudioTrack?.Id != id && _player is IAudioTrackSelection selection)
@@ -356,6 +367,8 @@ internal sealed class CutReviewViewModel : INotifyPropertyChanged, IAsyncDisposa
         }
         finally
         {
+            _reviewLease?.Dispose();
+            _reviewLease = null;
             _gate.Release();
             _lifetime.Dispose();
         }

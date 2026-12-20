@@ -12,7 +12,10 @@ internal sealed class CutReviewController(Window owner, IAppLogger logger,
     private CutReviewWindow? _window;
     private bool _closed;
 
-    internal async Task ReviewAsync(CutCompletionViewModel completion, int index)
+    internal Task ReviewAsync(CutCompletionViewModel completion, int index) =>
+        ReviewAsync(new CutReviewContext(completion, owner), index);
+
+    internal async Task ReviewAsync(CutReviewContext context, int index)
     {
         if (_closed) return;
         // A closing HWND must finish disposal before a replacement can be created.
@@ -27,9 +30,12 @@ internal sealed class CutReviewController(Window owner, IAppLogger logger,
             {
                 if (!ReferenceEquals(_window, window)) return;
                 _window = null;
-                if (!_closed && window.ReturnActivationToOwner && owner.IsVisible && owner.IsEnabled &&
-                    !owner.IsActive && owner.WindowState != WindowState.Minimized)
-                    owner.Activate();
+                var associated = window.Context?.CompletionWindow;
+                if (associated is { IsVisible: true }) associated.Close();
+                var target = window.Context?.ReturnWindow ?? owner;
+                if (!_closed && window.ReturnActivationToOwner && target.IsVisible && target.IsEnabled &&
+                    !target.IsActive && target.WindowState != WindowState.Minimized)
+                    target.Activate();
             };
             _window = window;
             try { window.Show(); }
@@ -42,7 +48,7 @@ internal sealed class CutReviewController(Window owner, IAppLogger logger,
         var current = _window;
         if (current.WindowState == WindowState.Minimized) current.WindowState = WindowState.Normal;
         if (current.ShowActivated) current.Activate();
-        await current.ReviewAsync(completion, index);
+        await current.ReviewAsync(context, index);
     }
 
     internal async Task CloseAsync()

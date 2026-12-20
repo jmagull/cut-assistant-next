@@ -2,6 +2,7 @@ using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
+using CutAssistantNext.App.Services;
 using CutAssistantNext.App.ViewModels;
 using CutAssistantNext.Media.Playback;
 using CutAssistantNext.Core.Logging;
@@ -15,6 +16,12 @@ internal partial class CutReviewWindow : GeometryWindow
     private Task? _closeTask;
     private bool _allowClose;
     private bool _sliderDragging;
+    private CutReviewContext? _context;
+    private bool _reviewReady;
+    private bool _reviewFailed;
+    private bool _cancelApproval;
+    private int _pendingOperations;
+    private int _reviewVersion;
 
     internal CutReviewWindow(IMediaPlayerService player, IAppLogger? logger = null,
         PlaybackViewModel? centralPlayback = null)
@@ -24,30 +31,82 @@ internal partial class CutReviewWindow : GeometryWindow
         DataContext = _viewModel;
         VideoHost.VideoWindowHandleCreated += VideoHost_HandleCreated;
         Closing += Window_Closing;
+        _viewModel.PropertyChanged += ReviewStateChanged;
+        _viewModel.Playback.PropertyChanged += ReviewStateChanged;
         if (VideoHost.IsVideoWindowReady) VideoHost_HandleCreated(null, EventArgs.Empty);
     }
 
     internal bool ReturnActivationToOwner { get; private set; }
     internal bool IsClosing => _viewModel.IsClosing;
-    internal Task ReviewAsync(CutCompletionViewModel completion, int index) => RunAsync(async () =>
+    internal CutReviewContext? Context => _context;
+    internal async Task ReviewAsync(CutReviewContext context, int index)
     {
-        var handle = await _handle.Task.WaitAsync(_viewModel.LifetimeToken);
-        await _viewModel.ReviewAsync(completion, index, handle);
-    });
+        if (IsClosing) return;
+        var version = ++_reviewVersion;
+        _context = context;
+        _reviewReady = false;
+        _reviewFailed = false;
+        context.SetReady(false);
+        UpdateApproval();
+        var success = await RunAsync(async () =>
+        {
+            var handle = await _handle.Task.WaitAsync(_viewModel.LifetimeToken);
+            await _viewModel.ReviewAsync(context.Completion, index, handle);
+        });
+        if (version != _reviewVersion || IsClosing) return;
+        _reviewReady = success && !_reviewFailed && _viewModel.IsReadyForApproval(context.Completion);
+        context.SetReady(_reviewReady);
+        UpdateApproval();
+    }
+
+    private bool CanApprove => !IsClosing && _pendingOperations == 0 && _reviewReady && !_reviewFailed &&
+        _context is { CanApprove: true } context && _viewModel.IsReadyForApproval(context.Completion);
+
+    private void UpdateApproval()
+    {
+        ApproveButton.IsEnabled = CanApprove;
+        ApproveButton.Visibility = _context is { OffersApproval: true } ? Visibility.Visible : Visibility.Collapsed;
+        PersonalReviewText.Text = _context is { OffersApproval: true } context
+            ? context.Completion.PersonalReviewStatus +
+              (context.Completion.ReviewIdentity is null ? "\nAusgabeidentität fehlt – Freigabe nicht möglich." : string.Empty) +
+              (context.ApprovalNotice is { } notice ? "\n" + notice : string.Empty)
+            : string.Empty;
+    }
+
+    private void ReviewStateChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (_context is not null && (_viewModel.Playback.State == MediaPlayerState.Error ||
+            !string.IsNullOrWhiteSpace(_viewModel.Playback.ErrorMessage)))
+        {
+            _reviewFailed = true;
+            _context.SetReady(false);
+        }
+        UpdateApproval();
+    }
 
     private void VideoHost_HandleCreated(object? sender, EventArgs e) =>
         _handle.TrySetResult(VideoHost.VideoWindowHandle);
 
-    private async Task RunAsync(Func<Task> action)
+    private async Task<bool> RunAsync(Func<Task> action)
     {
-        if (IsClosing) return;
+        if (IsClosing) return false;
+        var version = _reviewVersion;
+        _pendingOperations++;
+        UpdateApproval();
         ErrorText.Text = string.Empty;
-        try { await action(); }
+        try { await action(); return !IsClosing; }
         catch (OperationCanceledException) when (IsClosing) { }
         catch (Exception exception)
         {
-            if (!IsClosing) ErrorText.Text = $"Kontrolle nicht möglich: {exception.Message}";
+            if (!IsClosing && version == _reviewVersion)
+            {
+                _reviewFailed = true;
+                _context?.SetReady(false);
+                ErrorText.Text = $"Kontrolle nicht möglich: {exception.Message}";
+            }
         }
+        finally { _pendingOperations--; UpdateApproval(); }
+        return false;
     }
 
     private async void ReviewAudio_SelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
@@ -63,6 +122,12 @@ internal partial class CutReviewWindow : GeometryWindow
     private async void PlayButton_Click(object sender, RoutedEventArgs e) =>
         await RunAsync(_viewModel.TogglePlaybackAsync);
     private void CloseButton_Click(object sender, RoutedEventArgs e) => Close();
+
+    private async void ApproveButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (!CanApprove || _context is not { } context || _closeTask is not null) return;
+        await (_closeTask = CloseCoreAsync(wasActive: IsActive, approval: context));
+    }
 
     private async void PositionSlider_MouseDown(object sender, MouseButtonEventArgs e)
     {
@@ -132,32 +197,55 @@ internal partial class CutReviewWindow : GeometryWindow
     {
         if (_allowClose) return;
         e.Cancel = true;
+        _cancelApproval = true;
         await (_closeTask ??= CloseCoreAsync(wasActive: IsActive));
     }
 
-    internal Task CloseSafelyAsync() => _closeTask ??= CloseCoreAsync(wasActive: false);
-
-    private async Task CloseCoreAsync(bool wasActive)
+    internal Task CloseSafelyAsync()
     {
+        _cancelApproval = true;
+        return _closeTask ??= CloseCoreAsync(wasActive: false);
+    }
+
+    private async Task CloseCoreAsync(bool wasActive, CutReviewContext? approval = null)
+    {
+        string? approvalError = null;
         try
         {
             var disposal = _viewModel.DisposeAsync();
             // Close may have been called from Closing; let that event return first.
             await Task.Yield();
             await disposal;
+            // No personal approval derives from Closed. Only the explicit button
+            // supplies this immutable context, and only a successful player
+            // disposal followed by current output validation can commit it.
+            if (approval is not null && !_cancelApproval && !_reviewFailed)
+            {
+                if (!await approval.ApproveAsync(() => !_cancelApproval && !_reviewFailed &&
+                    ReferenceEquals(_context, approval)) && !_cancelApproval)
+                    approvalError = "Der geprüfte Schnittstand ist nicht mehr freigabefähig.";
+            }
+            else if (approval is not null && !_cancelApproval)
+                approvalError = "Der Kontrollplayer meldete einen Fehler. Keine persönliche Freigabe.";
         }
         catch (Exception exception)
         {
             System.Diagnostics.Debug.WriteLine($"Kontrollplayer konnte nicht freigegeben werden: {exception.Message}");
+            _context?.SetReady(false);
+            if (approval is not null && !_cancelApproval)
+                approvalError = $"Persönliche Freigabe nicht möglich: {exception.Message}";
         }
         finally
         {
             VideoHost.VideoWindowHandleCreated -= VideoHost_HandleCreated;
+            _viewModel.PropertyChanged -= ReviewStateChanged;
+            _viewModel.Playback.PropertyChanged -= ReviewStateChanged;
             Closing -= Window_Closing;
             // Check again after disposal: the user may have activated another window in the meantime.
             ReturnActivationToOwner = wasActive && IsActive;
             _allowClose = true;
             Close();
+            if (approvalError is not null) approval?.ReportError(approvalError);
         }
     }
 }
