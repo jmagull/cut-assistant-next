@@ -1,4 +1,4 @@
-# Cut Assistant Next 2.0.0.77 – Cluster B1/B2 zur persönlichen Abnahme
+# Cut Assistant Next 2.0.0.77 – Cluster B1/B2, persönliche Kurzabnahme
 
 Stand: 19.12.2026. Gesicherte Funktionsbasis Cluster A:
 `7e438d2d55c210cc2a8ed3ce3dbb9a61e64c4621`. Das abgestimmte Bedienkonzept
@@ -34,25 +34,34 @@ tatsächlichen Schreiblogik, den Schnittmotoren, den Tonfehlerentscheidungen
 oder den Batch-Entscheidungen. B3–B9 bleiben zurückgestellt. Keine neue
 Einstellung.
 
-## Persönliche Abnahme (offen)
+## Persönliche Kurzabnahme (20.12.2026)
 
 Die Portable-Prüffassung separat aus ihrem eigenen Ordner starten:
 `artifacts/prueffassung-2.0.0-build77-cluster-b1-b2/Portable/CutAssistantNext.App.exe`.
 Die Version bleibt **2.0.0.77**. Bitte nur mit Test-/Arbeitskopien eigener
 Cutlists prüfen, fremde Vorlagen nicht überschreiben.
 
-| Nr. | Prüfschritt | Erwartung |
-|---|---|---|
-| 1 | Eine eindeutig passende lokale Cutlist laden. | Schnittgrenzen übernommen; „Cutlist geladen.“ ohne OK; nach ca. 4 s ausgeblendet. |
-| 2 | Eine passende Server-Cutlist laden. | Gleiches Verhalten wie lokal. Noch erforderliche Herkunfts-/Bewertungs-/Schutzentscheidungen bleiben unverändert. |
-| 3 | Eine eindeutig zugeordnete 25-/50-fps-Vorlage laden und die Umrechnung ausdrücklich bestätigen. | „Cutlist umgerechnet und geladen.“; Hinweis zur Kontrolle der Schnittübergänge bleibt lesbar. Ablehnen darf keine Erfolgsmeldung erzeugen. |
-| 4 | Eine Cutlist ohne verlässlich angegebene Bildrate laden, wenn vorhanden. | Der fachliche Bildratenhinweis bleibt nach dem Ausblenden der Erfolgsmeldung sichtbar. |
-| 5 | Eine neue eigene Cutlist speichern und anschließend „Speichern unter“ mit einem eigenen Testnamen verwenden. | Die tatsächlich geschriebenen Dateien existieren und sind erneut ladbar; der Speicherdialog schließt jeweils ohne OK; Status zeigt den korrekten Dateinamen einschließlich Umlauten. |
-| 6 | Eine bestehende eigene Cutlist speichern – einmal Nein, einmal bewusst Ja beim Überschreiben. | Nein: kein Schreiben und kein Erfolg; Ja: sichere Speicherung und korrektes Statusfeedback. |
-| 7 | Eine fremde/umgerechnete Vorlage bzw. Cutlist anderer Qualität schützen; ungesicherte Schnittarbeit beim Laden nicht verwerfen. | Schutz-/Warnungsdialoge bleiben; keine Anzeige eines tatsächlich nicht erfolgten Erfolgs. |
-| 8 | Einen Lade- oder Speicherfehler mit einer Testdatei bzw. einem nicht nutzbaren Testziel auslösen. | Fehler weiterhin angezeigt; keine neue Erfolgsmeldung; gespeicherte Originaldatei bzw. aktueller Schnittstand geschützt. |
-| 9 | Bei kleiner Fenstergröße im Hauptinhalt nach unten scrollen, laden/speichern und kurz darauf einen weiteren Vorgang auslösen. | Status oben weiterhin sichtbar, Texte gut lesbar, neuer Erfolg nicht durch alten Timer verkürzt; keine Überdeckung von Analyse-/Fehleranzeige, kein Fokuswechsel oder Signalton. |
-| 10 | Film wechseln und einen vorhandenen fachlichen Hinweis beobachten. | Vorherige Cutlist-Meldung und Hinweis verschwinden; neue Analyse/Datei hat ihren eigenen unveränderten Status. |
+| Nr. | Prüfschritt | Erwartung | Persönlicher Nachweis |
+|---|---|---|---|
+| 1 | Eine eindeutig passende lokale Cutlist laden. | Schnittgrenzen übernommen; „Cutlist geladen.“ ohne OK; nach ca. 4 s ausgeblendet. | **Bestanden:** Laden ohne OK-Dialog, Status akzeptiert. |
+| 2 | Eine passende Server-Cutlist laden. | Gleiches Verhalten wie lokal. Noch erforderliche Herkunfts-/Bewertungs-/Schutzentscheidungen bleiben unverändert. | **Bestanden:** Laden ohne OK-Dialog, Status akzeptiert. |
+| 3 | Eine eindeutig zugeordnete 25-/50-fps-Vorlage laden und die Umrechnung ausdrücklich bestätigen. | „Cutlist umgerechnet und geladen.“; Hinweis zur Kontrolle der Schnittübergänge bleibt lesbar. Ablehnen darf keine Erfolgsmeldung erzeugen. | **Bestanden:** 25 → 50 fps einschließlich Warnhinweis. Ablehnen der Umrechnung nicht gesondert erneut geprüft. |
+| 4 | Eine Cutlist ohne verlässlich angegebene Bildrate laden, wenn vorhanden. | Der fachliche Bildratenhinweis bleibt nach dem Ausblenden der Erfolgsmeldung sichtbar. | Nicht persönlich erneut geprüft/gemeldet. |
+| 5 | Eine neue eigene Cutlist speichern und anschließend „Speichern unter“ mit einem eigenen Testnamen verwenden. | Die tatsächlich geschriebenen Dateien existieren und sind erneut ladbar; der Speicherdialog schließt jeweils ohne OK; Status zeigt den korrekten Dateinamen einschließlich Umlauten. | **Speicher-Status akzeptiert.** „Speichern unter“, erneutes Laden und Dateinamenvarianten nicht gesondert bestätigt. |
+| 6 | Eine bestehende eigene Cutlist speichern – einmal Nein, einmal bewusst Ja beim Überschreiben. | Nein: kein Schreiben und kein Erfolg; Ja: sichere Speicherung und korrektes Statusfeedback. | **Bestanden:** Überschreibschutz bei Nein und Ja. |
+| 7 | Eine fremde/umgerechnete Vorlage bzw. Cutlist anderer Qualität schützen; ungesicherte Schnittarbeit beim Laden nicht verwerfen. | Schutz-/Warnungsdialoge bleiben; keine Anzeige eines tatsächlich nicht erfolgten Erfolgs. | **Bestanden:** Schutz ungesicherter Schnittarbeit. Schutz bereits lokal vorhandener fremder Cutlists ausdrücklich nicht erneut persönlich geprüft; weitere Vorlagenvarianten nicht gesondert bestätigt. |
+| 8 | Einen Lade- oder Speicherfehler mit einer Testdatei bzw. einem nicht nutzbaren Testziel auslösen. | Fehler weiterhin angezeigt; keine neue Erfolgsmeldung; gespeicherte Originaldatei bzw. aktueller Schnittstand geschützt. | Nicht persönlich erneut geprüft/gemeldet. |
+| 9 | Bei kleiner Fenstergröße im Hauptinhalt nach unten scrollen, laden/speichern und kurz darauf einen weiteren Vorgang auslösen. | Status oben weiterhin sichtbar, Texte gut lesbar, neuer Erfolg nicht durch alten Timer verkürzt; keine Überdeckung von Analyse-/Fehleranzeige, kein Fokuswechsel oder Signalton. | **Dezente Statusmeldungen akzeptiert.** Besondere Fenstergrößen, Timer- und Parallelfälle nicht gesondert persönlich bestätigt. |
+| 10 | Film wechseln und einen vorhandenen fachlichen Hinweis beobachten. | Vorherige Cutlist-Meldung und Hinweis verschwinden; neue Analyse/Datei hat ihren eigenen unveränderten Status. | Nicht persönlich erneut geprüft/gemeldet. |
+
+Die persönliche Kurzabnahme von B1/B2 am **20.12.2026** war erfolgreich.
+Sie bezieht sich auf den geprüften Programmstand
+`a3a336e258b04feed9a467ad9ab485663a6fa493`. Eine lediglich vom Server
+geladene Cutlist liegt nicht automatisch als lokale Datei vor; deshalb
+war dies kein erneuter persönlicher Nachweis des Schutzes bereits lokal
+vorhandener fremder Cutlists. Nicht durchgeführte oder nicht gesondert
+bestätigte Prüfungen werden nicht als persönlich bestanden gewertet.
+Der bereits gesicherte Paketsatz vom 19.12.2026 bleibt unverändert.
 
 Die persönlichen Funktionsrestpunkte von Cluster A sind weiterhin in
 [PRUEFHINWEISE-BUILD77-CLUSTER-A.md](PRUEFHINWEISE-BUILD77-CLUSTER-A.md)
@@ -77,7 +86,7 @@ die Paketprüfungen werden im Abschlussnachweis dieses Prüfpakets erfasst.
 | Vergleich mit gesichertem Cluster A | Exakt dieselben sieben fehlgeschlagenen Tests; sieben zusätzliche bestandene Tests, keine neue Fehlergruppe |
 | Portable-Programmdateien / mitgelieferte Werkzeuge | 17 Programmdateien bytegleich mit dem getesteten Release-Build, 106 Werkzeugdateien bytegleich mit Cluster A |
 
-Die neuen automatisierten UI-Tests prüfen die gemeinsame nicht fokussierbare Anzeige, genaue Texte (einschließlich Umlauten), Timer-Neustart, fachliche Hinweise, überholte Rückmeldungen/Filmwechsel und die tatsächlichen lokalen und Server-Importpfade ohne OK-Dialog. Bestehende Schutz- und Speichertests wurden ausgeführt. Die persönlichen Klickpfade Speichern/Speichern unter, Bildratenumrechnung und Sichtprüfung sind weiterhin ausdrücklich offen.
+Die neuen automatisierten UI-Tests prüfen die gemeinsame nicht fokussierbare Anzeige, genaue Texte (einschließlich Umlauten), Timer-Neustart, fachliche Hinweise, überholte Rückmeldungen/Filmwechsel und die tatsächlichen lokalen und Server-Importpfade ohne OK-Dialog. Bestehende Schutz- und Speichertests wurden ausgeführt. Der persönliche Nachweis vom 20.12.2026 ist oben separat dokumentiert.
 
 Die bekannten NTFS- und Windows-Kindprozess-Fehler werden nicht als bestanden gewertet; der vollständige Testlauf bleibt technisch nicht vollständig grün. Abgleich der fehlgeschlagenen Testnamen mit Cluster A:
 
