@@ -11,6 +11,7 @@ offenen technischen und persönlichen Detailprüfungen. Keine Veröffentlichung.
 | --- | --- |
 | B4/B5/B6 – Kontrollplayer und persönliche Freigabe | Am 20.12.2026 ausdrücklich zur Umsetzung freigegeben: Kontrollplayer, gemeinsames Schließen der zugehörigen Ergebnisfenster und vereinfachte ausdrückliche persönliche Freigabe. [Prüfhinweise B4/B5/B6](PRUEFHINWEISE-BUILD77-B4-B5-B6.md); persönliche Abnahme offen. |
 | B7/B8 – Freiwillige Bewertung und Sammelfreigabe | Weiterhin offen und zurückgestellt; siehe [Cluster-B-Konzept](KONZEPT-BUILD77-CLUSTER-B.md). |
+| FFmpeg-Funktionsprüfung – AAC-Grenzfall | Offen, eigenständige spätere Arbeit nach Abstimmung: kurze synthetische MP4-Referenz mit AAC-Priming und verkürztem Endpaket prüfen. Die bestehende Sicherheitsprüfung unverändert lassen; keine pauschale Mindestversion und keine globale Sperre aus dem Einzelfall ableiten. [Technischer Befund vom 21.12.2026](PRUEFBERICHT-BUILD77-FFMPEG-AAC-20261221.md). |
 | **LosslessCut (LLC) Import/Export** | **Offen – eigenständiges Arbeitspaket nach Abschluss von Cluster B.** Zunächst den Import von LosslessCut-Schnittlisten untersuchen (Format, Zeit-/Schnittgrenzen und sichere Aufnahmezuordnung). Export und Formatkompatibilität anschließend auf Grundlage der Untersuchung gemeinsam abstimmen. Noch keine Umsetzung. |
 
 ## Vorgemerkte Arbeiten nach Build 76

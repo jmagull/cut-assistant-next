@@ -1,0 +1,21 @@
+# Changelog
+
+## 2.0.0.77 – in Entwicklung (unveröffentlicht)
+
+### Werkzeugkompatibilität – Praxistest vom 21.12.2026
+
+**Hinweis zu FFmpeg und otr-can Light:**
+
+Bei bestimmten Aufnahmen kann die verlustfreie Abwahl einer fehlerhaften Tonspur aufgrund versionsabhängiger Unterschiede in der FFmpeg-MP4-Verarbeitung scheitern.
+
+Mit dem FFmpeg-Git-Build vom 21.12.2026 (`2d91dece3c`) konnte ein zuvor fehlgeschlagener Schnitt erfolgreich durchgeführt werden.
+
+Bei entsprechenden Problemen empfiehlt sich daher ein Test mit einer aktuellen FFmpeg-Version. FFmpeg und ffprobe sollten aus demselben Build stammen.
+
+Die vorhandenen Sicherheitsprüfungen bleiben uneingeschränkt erhalten.
+
+Keine funktionale Änderung der Schnittlogik. Der bisherige Prüffall „Das Reich der Sonne“ wurde mit einem neueren, zusammengehörigen FFmpeg/ffprobe-Paar erfolgreich geschnitten. Der technische Kreuzvergleich zeigt Unterschiede in der ffprobe-Ausgabe für die letzte AAC-Paketdauer trotz gleicher effektiver Wiedergabedauer. Keine allgemeine Mindestversion aus diesem Einzelfall ableiten. Die konkret verantwortliche FFmpeg-Quellcodeänderung ist offen.
+
+[Prüfbericht](docs/PRUEFBERICHT-BUILD77-FFMPEG-AAC-20261221.md) · [Release-Notes-Entwurf](docs/RELEASE-NOTES-BUILD77-ENTWURF.md)
+
+Weitere Änderungen und die vollständige Abnahme von Build 77 werden vor der Veröffentlichung ergänzt. Die bisherigen veröffentlichten Versionshinweise bleiben in [Release Notes 2.0](docs/RELEASE-NOTES-2.0.md) erhalten.

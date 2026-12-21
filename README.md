@@ -25,6 +25,18 @@ Cut Assistant Next ist eine Windows-Anwendung für Videoschnitt, Cutlists, visue
 
 Windows 11 x64, **.NET 10 Desktop Runtime x64** und **Microsoft Visual C++ v14 Redistributable x64** bereitstellen. libmpv 0.41.0 und otr-can 0.1.7 sind im Paket enthalten. FFmpeg und ffprobe, FFMS2 und GPAC/MP4Box werden separat eingerichtet.
 
+**Hinweis zu FFmpeg und otr-can Light:**
+
+Bei bestimmten Aufnahmen kann die verlustfreie Abwahl einer fehlerhaften Tonspur aufgrund versionsabhängiger Unterschiede in der FFmpeg-MP4-Verarbeitung scheitern.
+
+Mit dem FFmpeg-Git-Build vom 21.12.2026 (`2d91dece3c`) konnte ein zuvor fehlgeschlagener Schnitt erfolgreich durchgeführt werden.
+
+Bei entsprechenden Problemen empfiehlt sich daher ein Test mit einer aktuellen FFmpeg-Version. FFmpeg und ffprobe sollten aus demselben Build stammen.
+
+Die vorhandenen Sicherheitsprüfungen bleiben uneingeschränkt erhalten.
+
+Der Vergleich betrifft den unveröffentlichten Build 77; daraus ergibt sich keine allgemeine neue FFmpeg-Mindestversion. [Werkzeugkonfiguration](docs/BUILD63-WERKZEUGE.md) · [Technischer Prüfnachweis](docs/PRUEFBERICHT-BUILD77-FFMPEG-AAC-20261221.md) · [Release-Notes-Entwurf](docs/RELEASE-NOTES-BUILD77-ENTWURF.md)
+
 - **Setup** öffnet nach Bestätigung den Installationsassistenten. Der Standardordner ist `C:\Program Files\Cut Assistant Next`. Im Startmenü steht **Cut Assistant Next → Cut Assistant Next**. Bei einem vorhandenen regulären CAN fragt das Setup vor dem Upgrade nach. Alte getrennte Prüfinstallationen sind über ihren eigenen Deinstallationseintrag verwaltbar.
 - **Portable** vollständig in einen eigenen Ordner entpacken und dort `CutAssistantNext.App.exe` öffnen. Beide Fassungen verwenden die gespeicherten CAN-Einstellungen des aktuellen Windows-Benutzers.
 

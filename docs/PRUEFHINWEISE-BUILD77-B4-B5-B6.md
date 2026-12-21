@@ -122,3 +122,7 @@ Ein vollständiger grüner Lauf in uneingeschränkter Umgebung bleibt erforderli
   werden separat im B4/B5/B6-Prüfsatz abgelegt.
 
 Die persönliche B4/B5/B6-Abnahme ist offen; keine Veröffentlichung oder Übernahme in main.
+
+### Separater Praxisfall vom 21.12.2026
+
+„Das Reich der Sonne“ wurde nach ausdrücklicher Abwahl der fehlerhaften AC3-Spur mit dem neueren FFmpeg/ffprobe-Paar erfolgreich framegenau geschnitten und technisch übernommen. Das ist ein Werkzeugkompatibilitätsnachweis, keine persönliche Filmfreigabe und keine Abnahme eines B4/B5/B6-Prüfpunkts. [Technischer Prüfnachweis](PRUEFBERICHT-BUILD77-FFMPEG-AAC-20261221.md). Die automatisierten Regressionsergebnisse und offenen persönlichen Prüfpunkte bleiben unverändert.
