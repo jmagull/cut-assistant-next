@@ -128,7 +128,20 @@
                 <Button x:Name="CancelQueueButton" Content="Batch abbrechen" Click="CancelQueueButton_Click" Padding="12,6" Margin="8,0,0,0" />
                 <Button x:Name="CloseButton" Content="Schließen" Click="CloseButton_Click" Padding="12,6" Margin="8,0,0,0" />
             </StackPanel>
-            <TextBlock x:Name="QueueStatus" VerticalAlignment="Center" TextWrapping="Wrap" Foreground="#4B5563" />
+            <TextBlock x:Name="QueueStatus" VerticalAlignment="Center" TextWrapping="Wrap">
+                <TextBlock.Style>
+                    <Style TargetType="TextBlock">
+                        <Setter Property="Foreground" Value="#4B5563" />
+                        <Setter Property="FontWeight" Value="Normal" />
+                        <Style.Triggers>
+                            <Trigger Property="Tag" Value="Error">
+                                <Setter Property="Foreground" Value="#B91C1C" />
+                                <Setter Property="FontWeight" Value="Bold" />
+                            </Trigger>
+                        </Style.Triggers>
+                    </Style>
+                </TextBlock.Style>
+            </TextBlock>
         </DockPanel>
     </Grid>
 </windows:GeometryWindow>

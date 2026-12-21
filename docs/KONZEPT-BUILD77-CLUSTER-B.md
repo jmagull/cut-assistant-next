@@ -15,6 +15,8 @@ B3 und der zugehörige Einstellungspunkt B9 wurden separat umgesetzt und am
 [Prüfhinweise Build 77 B3/B9](PRUEFHINWEISE-BUILD77-B3-B9.md).
 Der Entwicklungsabschnitt B4/B5/B6 wurde am 20.12.2026 ausdrücklich zur Umsetzung
 freigegeben; [Prüfhinweise B4/B5/B6](PRUEFHINWEISE-BUILD77-B4-B5-B6.md).
+B4/B5/B6: persönliche Zwischenabnahme am 21.12.2026: 9/14 bestanden,
+Punkte 10–14 offen; separate optische Nachprüfung zu Punkt 9.
 B7/B8 bleiben zurückgestellt.
 Der vollständige grüne Regressionstest ist weiterhin offen.
 LosslessCut (LLC) Import/Export ist als eigenständiges offenes Folgepaket nach
@@ -200,6 +202,16 @@ Vorschlag:
    oder Konto, unklarem Antwortstatus und wiederholtem Senden beibehalten.
    Ist der Bewertungsstand unsicher, nur die Bewertungsaktion sperren oder
    den Fehler dort melden – nicht die lokale Schnittarbeit oder Freigabe.
+5. **Ergänzung vom 21.12.2026:** Erst nach nachweislich erfolgreichem Absenden
+   der ausdrücklich gewählten Bewertung den Bewertungsdialog automatisch
+   schließen und eine dezente, nicht blockierende Erfolgsmeldung analog
+   B1/B2 (z. B. „Cutlist-Bewertung gesendet.“, etwa vier Sekunden) anzeigen,
+   sofern kein weiterer Bewertungsvorgang ansteht. Kein zusätzlicher Klick
+   auf „Weiter“ beziehungsweise „Schließen“. Bei einem weiteren tatsächlich
+   anstehenden Bewertungsvorgang nicht vorzeitig schließen; keine weitere
+   Bewertung automatisch senden. Fehler, Timeout und unklarer Versandstatus
+   lassen die bisherige sichere Fehlerbehandlung wirksam; keine falsche
+   Erfolgsmeldung oder automatischer erneuter Upload. B7 bleibt zurückgestellt.
 
 Ein separat angebotener Upload muss weiterhin bewusst ausgelöst und bestätigt
 werden. Ein optional ungenutzter Upload sollte nicht als fehlende persönliche
@@ -348,7 +360,7 @@ von Cluster A. Jede Stufe einzeln bauen, testen und persönlich abnehmen.
 | B1/B2 | Lokaler und Server-Import, alternativer Qualitätsstand und 25/50-fps-Umrechnung; Erfolg ohne modales OK; tatsächlicher Abschluss vor Meldung; Lade-/Schreibfehler, Abbruch, veralteter Kontext, unvollständiger Schnitt; Save-As, Überschreibschutz und fremde/umgerechnete Vorlage; ungesicherte Arbeitsstände. |
 | B3/B9 | Matrix lokaler Treffer/Published/Modified/Required × drei Voreinstellungen; nicht passende Größe/Name/Bereiche, unsichere Veröffentlichung, Abbruch der Speicherung, Quelle/Plan während Dialog geändert, aktuelle Sitzung verloren, fehlende/alte/ungültige Einstellung und einmaliges Abweichen; kein ungefragter Upload. |
 | B4–B6 | Beide Playerbuttons, X, Esc, normales Programmende, Wiederöffnen, externe persönliche Prüfung, veraltete Auswahl, Doppelklick, ungültige Ausgabe und Playerfehler; zwei gleichzeitige Abschlusskontexte, Korrektur und alter Film erhalten; asynchrones Schließen/Freigeben; korrekte Fensteraktivierung und Geometrie auf zwei Monitoren, bei DPI-Wechsel und kleiner Auflösung. |
-| B7 | Wechsel Film/Cutlist und Batch-Abschluss ohne Bewertung; optional bewerten/abbrechen/senden; falscher Server, eigene Cutlist, doppelter Request, Timeout/unbekannter Versandstatus, Fehler bei Statusabfrage; kein HTTP-POST ohne Zustimmung; keine Pflicht zu Upload/Bewertung nach Freigabe. |
+| B7 | Wechsel Film/Cutlist und Batch-Abschluss ohne Bewertung; optional bewerten/abbrechen/senden; nach bestätigtem Erfolg bei letztem Vorgang automatisch schließen, dezente Statusmeldung ohne weiteren Klick (Einzel und Batch); bei weiteren anstehenden Bewertungen Editor nicht vorzeitig schließen, keine automatische Bewertung; Fehler/Timeout/unklarer Versandstatus ohne Erfolgsmeldung und ohne falsches Schließen; falscher Server, eigene Cutlist, doppelter Request, Fehler bei Statusabfrage; kein HTTP-POST ohne Zustimmung; keine Pflicht zu Upload/Bewertung nach Freigabe. |
 | B8 | Keine automatische Auswahl oder Freigabe nach technischem Erfolg, Fensteröffnung/-schließung oder neuem Auftrag; Einzel-/Mehrfachauswahl (Strg/Umschalt, Tastatur), Abwahl und gemischte Auswahl ohne Statusänderung; Zähler bei 0/1/mehreren freigabefähigen Ausgaben, deaktivierter Button bei 0, dynamische Neuberechnung bei Statuswechsel; nur ausdrücklicher Klick ohne Ja/Nein-Abfrage gibt die festgehaltenen ausgewählten gültigen Ergebnisse frei; nicht ausgewählte/bereits freigegebene/fehlerhafte/abgebrochene/in Überarbeitung befindliche oder auf Tonentscheidung wartende Aufträge ausschließen; Ausgabe fehlt, ist verändert, ersetzt oder nicht erreichbar, Auftrag/Ergebnis während Prüfung gewechselt; keine Auswahlübernahme auf Ersatzauftrag, parallele Auswahländerung ohne Erweiterung der Freigabemenge; idempotente Freigabe bei Mehrfachklick, zutreffender Zähler und Zeilenmeldung bei Teilfehler; Einzelaktionen eindeutig, unmittelbare Player-Freigabe weiterhin möglich, normales Schließen ohne Freigabe; kein automatischer Upload/Bewertungsversand. |
 | Cluster A und Sicherheitsregression | Unveränderter Bon-Appetit-Fall 50 fps inkl. Spur-Abwahl und MP4Box-Alternative, Furiosa-Mehrspurvergleich, Abbruch, Batch-Neueinreihen, Fehlerwarnungen, Original-/Ausgabe- und Cutlist-Identität, Uploadherkunft, Schnittplan und technische Checks. Offene persönliche Abnahmepunkte aus Cluster A nicht als bestanden verbuchen. |
 

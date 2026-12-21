@@ -128,7 +128,7 @@ public partial class BatchCutWindow : GeometryWindow
         if (_closingFromOwner || IsRunning) return _run;
         if (!_canStart())
         {
-            QueueStatus.Text = "Bitte beende zuerst den anderen Schnitt in CAN.";
+            ShowQueueError("Bitte beende zuerst den anderen Schnitt in CAN.");
             return Task.CompletedTask;
         }
         var pending = _rows.Where(row => row.State == BatchCutStatus.NotStarted).ToArray();
@@ -322,7 +322,7 @@ public partial class BatchCutWindow : GeometryWindow
         var previous = row.RevisionParent!;
         if (previous.Result is not { } result || !File.Exists(result.OutputFilePath))
         {
-            QueueStatus.Text = "Die bisherige Ausgabe ist nicht erreichbar.";
+            ShowQueueError("Die bisherige Ausgabe ist nicht erreichbar.\n" + previous.Job.Request.OutputFilePath);
             return false;
         }
         previous.RevisionNotes.Add("Beendeter Korrekturauftrag:" + Environment.NewLine +
@@ -360,7 +360,7 @@ public partial class BatchCutWindow : GeometryWindow
     private void CopyButton_Click(object sender, RoutedEventArgs e)
     {
         try { Clipboard.SetText(ProtocolBox.Text); }
-        catch (ExternalException) { QueueStatus.Text = "Die Zwischenablage ist belegt. Bitte erneut kopieren."; }
+        catch (ExternalException) { ShowQueueError("Die Zwischenablage ist belegt. Bitte erneut kopieren."); }
     }
 
     private async void ReviewButton_Click(object sender, RoutedEventArgs e)
@@ -375,14 +375,14 @@ public partial class BatchCutWindow : GeometryWindow
             if (!_closingFromOwner && _rows.Contains(row) && ReferenceEquals(row.Result, result))
                 await _review(CreateRowReviewContext(row, result), 0);
         }
-        catch (Exception error) { reviewError = "Schnittprüfung: " + error.Message; }
+        catch (Exception error) { reviewError = FormatOutputError("Schnittprüfung nicht möglich", result.OutputFilePath, error); }
         finally
         {
             _reviewInProgress = false;
             if (!_closingFromOwner)
             {
                 Refresh();
-                if (reviewError is not null) QueueStatus.Text = reviewError;
+                if (reviewError is not null) ShowQueueError(reviewError);
             }
         }
     }
@@ -405,7 +405,8 @@ public partial class BatchCutWindow : GeometryWindow
         var completion = new CutCompletionViewModel(result, reviewIdentity: row.ReviewIdentity);
         if (row.IsApproved) completion.MarkPersonallyApproved();
         return new(completion, this, canApprove: () => CanApproveRow(row, result),
-            commit: () => CommitRowApproval(row, result), reportError: ReportApprovalError);
+            commit: () => CommitRowApproval(row, result),
+            reportError: message => ReportApprovalError(result.OutputFilePath, message));
     }
 
     internal async Task<bool> ApproveReviewedAsync(BatchCutRow row)
@@ -429,10 +430,51 @@ public partial class BatchCutWindow : GeometryWindow
     {
         if (_selected is not { } row) return;
         try { await ApproveReviewedAsync(row); }
-        catch (Exception error) { ReportApprovalError("Persönliche Freigabe nicht möglich: " + error.Message); }
+        catch (Exception error)
+        {
+            if (!_closingFromOwner)
+                ShowQueueError(FormatOutputError("Persönliche Freigabe nicht möglich", row.Job.Request.OutputFilePath, error));
+        }
     }
 
-    private void ReportApprovalError(string message) { if (!_closingFromOwner) QueueStatus.Text = message; }
+    private void ShowQueueError(string message)
+    {
+        QueueStatus.Tag = "Error";
+        QueueStatus.Text = message;
+    }
+
+    private static string FormatOutputError(string action, string path, Exception error)
+    {
+        System.Diagnostics.Debug.WriteLine(error);
+        var reason = error switch
+        {
+            FileNotFoundException or DirectoryNotFoundException => "Die Ausgabedatei fehlt, ist leer oder nicht erreichbar.",
+            UnauthorizedAccessException => "Auf die Ausgabedatei kann nicht zugegriffen werden.",
+            IOException when IsChangedOutputMessage(error.Message) => "Die Ausgabedatei wurde verändert.",
+            _ => "Die Ausgabedatei konnte nicht sicher geprüft werden."
+        };
+        return $"{action}: {reason}\n{path}";
+    }
+
+    // The existing identity verifiers signal these specific cases with IOException.
+    // Translate only at the UI boundary; never use message text to decide approval.
+    private static bool IsChangedOutputMessage(string message) =>
+        message.StartsWith("Die Ausgabedatei wurde nach dem Schnitt verändert.", StringComparison.Ordinal) ||
+        message.StartsWith("Die Ausgabedatei wurde während der Prüfung verändert.", StringComparison.Ordinal) ||
+        message.StartsWith("Die Videodatei hat sich seit der Erfassung geändert.", StringComparison.Ordinal);
+
+    private void ReportApprovalError(string path, string message)
+    {
+        if (_closingFromOwner) return;
+        System.Diagnostics.Debug.WriteLine(message);
+        const string prefix = "Persönliche Freigabe nicht möglich: ";
+        var detail = message.StartsWith(prefix, StringComparison.Ordinal) ? message[prefix.Length..] : message;
+        var reason = IsChangedOutputMessage(detail) ? "Die Ausgabedatei wurde verändert."
+            : detail == "Der geprüfte Schnittstand ist nicht mehr freigabefähig." ? detail
+            : detail == "Der Kontrollplayer meldete einen Fehler. Keine persönliche Freigabe." ? detail
+            : "Die Ausgabe konnte nicht sicher geprüft oder freigegeben werden.";
+        ShowQueueError(prefix + reason + "\n" + path);
+    }
 
     private bool WasUploaded(string fingerprint) => _uploadedInThisWindow.Contains(fingerprint) || _wasUploaded(fingerprint);
 
@@ -633,7 +675,8 @@ public partial class BatchCutWindow : GeometryWindow
                 if (!HasSingleCorrection(row) || !ReferenceEquals(row.SingleCorrection, correction)) return;
                 row.ReviewedCorrection = ready ? correction : null;
                 Refresh();
-            }, reportError: ReportApprovalError, additionalVerification: () => VerifyCorrection(row, correction),
+            }, reportError: message => ReportApprovalError(correction.Result.OutputFilePath, message),
+            additionalVerification: () => VerifyCorrection(row, correction),
             approvalNotice: "Der bisherige Film bleibt als Datei erhalten.");
 
     internal CutReviewContext? FindCorrectionReviewContext(CutCompletionViewModel completion, Window returnWindow,
@@ -665,17 +708,16 @@ public partial class BatchCutWindow : GeometryWindow
 
     private async void ReviewSingleCorrection_Click(object sender, RoutedEventArgs e)
     {
-        try { if (_selected is { } row) await ReviewSingleCorrectionAsync(row); }
-        catch (Exception error) { QueueStatus.Text = "Korrekturprüfung: " + error.Message; }
+        if (_selected is not { SingleCorrection: { } correction } row) return;
+        try { await ReviewSingleCorrectionAsync(row); }
+        catch (Exception error) { ShowQueueError(FormatOutputError("Korrekturprüfung nicht möglich", correction.Result.OutputFilePath, error)); }
     }
 
     private async void ApproveSingleCorrection_Click(object sender, RoutedEventArgs e)
     {
-        try
-        {
-            if (_selected is { } row) await ApproveSingleCorrectionAsync(row);
-        }
-        catch (Exception error) { QueueStatus.Text = "Korrekturfreigabe: " + error.Message; }
+        if (_selected is not { SingleCorrection: { } correction } row) return;
+        try { await ApproveSingleCorrectionAsync(row); }
+        catch (Exception error) { ShowQueueError(FormatOutputError("Korrekturfreigabe nicht möglich", correction.Result.OutputFilePath, error)); }
     }
 
     private async void ReviseCutlist_Click(object sender, RoutedEventArgs e)
@@ -845,7 +887,7 @@ public partial class BatchCutWindow : GeometryWindow
                 sourceFilePath: old.SourceFilePath, workingDirectory: work, allowEac3Reencode: old.AllowEac3Reencode);
             TryRequeue(row, row.Job with { Request = request, AacRepairConsent = null });
         }
-        catch (Exception error) { QueueStatus.Text = error.Message; }
+        catch (Exception error) { ShowQueueError(error.Message); }
     }
 
     private bool TryRequeue(BatchCutRow row, BatchCutJob job, bool confirmedAudioChoice = false)
@@ -854,7 +896,7 @@ public partial class BatchCutWindow : GeometryWindow
         if (_rows.Any(other => other != row && other.State is (BatchCutStatus.NotStarted or BatchCutStatus.Running) &&
             StringComparer.OrdinalIgnoreCase.Equals(other.Job.Request.OutputFilePath, job.Request.OutputFilePath)))
         {
-            QueueStatus.Text = "Ein anderer Auftrag verwendet bereits dieses Ausgabeziel.";
+            ShowQueueError("Ein anderer Auftrag verwendet bereits dieses Ausgabeziel.");
             return false;
         }
         var previousProtocol = row.DescribeProtocol(includeRevisionParent: false);
@@ -909,6 +951,7 @@ public partial class BatchCutWindow : GeometryWindow
         SetAction(ApproveSingleCorrectionButton, HasSingleCorrection(_selected), !_reviewInProgress && !_approvalInProgress &&
             _selected?.ReviewedCorrection?.ReviewIdentity is not null);
         CorrectionApprovalNotice.Visibility = HasSingleCorrection(_selected) ? Visibility.Visible : Visibility.Collapsed;
+        QueueStatus.Tag = !IsRunning && _runError is not null ? "Error" : null;
         QueueStatus.Text = _cancellation is { IsCancellationRequested: true } ? "Batch wird abgebrochen …"
             : IsRunning ? "Batch läuft …"
             : _runError is not null ? _runError

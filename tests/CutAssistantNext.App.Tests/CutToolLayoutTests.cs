@@ -30,6 +30,82 @@ namespace CutAssistantNext.App.Tests;
 public sealed class CutToolLayoutTests
 {
     [Theory]
+    [InlineData("missing-review")]
+    [InlineData("missing-approval")]
+    [InlineData("changed-approval")]
+    public void BatchOutputErrorIsGermanBoldRedAndKeepsTheConcretePath(string scenario)
+        => OnUiThread(_ =>
+    {
+        var root = Directory.CreateTempSubdirectory("can-batch-output-error-").FullName;
+        var source = Path.Combine(root, "source.mp4");
+        File.WriteAllText(source, "source");
+        var reviewCalls = 0;
+        var window = new BatchCutWindow(() => true, (_, _) =>
+        {
+            reviewCalls++;
+            return Task.CompletedTask;
+        });
+        try
+        {
+            BatchCutJob Make(string name) => new(CutEngineKind.Mp4Box,
+                new CutRequest(source, Path.Combine(root, name + ".mp4"), [new(TimeSpan.Zero, TimeSpan.FromSeconds(2))], 25));
+            var first = Make("first");
+            var second = Make("second");
+            foreach (var job in new[] { first, second })
+                window.Enqueue(job, _ => new BatchTestEngine((request, _, _) =>
+                {
+                    File.WriteAllText(request.OutputFilePath, "original");
+                    return Task.CompletedTask;
+                }));
+            RunOnDispatcher(window.StartWaitingAsync);
+            var list = Get<ListBox>(window, "ReviewJobs");
+            var original = Assert.IsType<BatchCutRow>(list.Items[0]);
+            var other = Assert.IsType<BatchCutRow>(list.Items[1]);
+            var status = Get<TextBlock>(window, "QueueStatus");
+            list.SelectedItem = original;
+            var path = first.Request.OutputFilePath;
+            if (scenario.StartsWith("missing", StringComparison.Ordinal))
+                File.Move(path, path + ".saved");
+            else
+            {
+                var stamp = File.GetLastWriteTimeUtc(path);
+                File.WriteAllText(path, "modified");
+                File.SetLastWriteTimeUtc(path, stamp);
+            }
+
+            var button = Get<Button>(window, scenario == "missing-review" ? "ReviewButton" : "ApproveButton");
+            RunOnDispatcher(async () =>
+            {
+                await Dispatcher.Yield();
+                button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+                while (!Equals(status.Tag, "Error")) await Task.Delay(10, timeout.Token);
+            });
+            Assert.Contains(scenario.StartsWith("missing", StringComparison.Ordinal)
+                ? "Die Ausgabedatei fehlt" : "Die Ausgabedatei wurde verändert.", status.Text);
+            Assert.Contains(path, status.Text);
+            Assert.DoesNotContain("Could not find", status.Text);
+            Assert.Equal(FontWeights.Bold, status.FontWeight);
+            Assert.Equal(Color.FromRgb(0xB9, 0x1C, 0x1C), Assert.IsType<SolidColorBrush>(status.Foreground).Color);
+            Assert.False(original.IsApproved);
+            Assert.False(other.IsApproved);
+            Assert.Equal(0, reviewCalls);
+            Assert.Equal("original", File.ReadAllText(second.Request.OutputFilePath));
+
+            // Normal queue status has its original appearance again on refresh.
+            list.SelectedItem = other;
+            Assert.Equal(FontWeights.Normal, status.FontWeight);
+            Assert.Equal(Color.FromRgb(0x4B, 0x55, 0x63), Assert.IsType<SolidColorBrush>(status.Foreground).Color);
+            Assert.Contains("Prüfen: 2", status.Text);
+        }
+        finally
+        {
+            RunOnDispatcher(window.CloseFromOwnerAsync);
+            Directory.Delete(root, recursive: true);
+        }
+    });
+
+    [Theory]
     [InlineData(false)]
     [InlineData(true)]
     public void BatchReviewApprovalIsBoundToTheOpenedRowNotTheLaterSelection(bool changeOutput)
@@ -71,7 +147,17 @@ public sealed class CutToolLayoutTests
                 var stamp = File.GetLastWriteTimeUtc(first.Request.OutputFilePath);
                 File.WriteAllText(first.Request.OutputFilePath, "modified");
                 File.SetLastWriteTimeUtc(first.Request.OutputFilePath, stamp);
-                RunOnDispatcher(async () => await Assert.ThrowsAsync<IOException>(() => opened.Task.Result.ApproveAsync(() => true)));
+                RunOnDispatcher(async () =>
+                {
+                    var error = await Assert.ThrowsAsync<IOException>(() => opened.Task.Result.ApproveAsync(() => true));
+                    opened.Task.Result.ReportError("Persönliche Freigabe nicht möglich: " + error.Message);
+                });
+                var status = Get<TextBlock>(window, "QueueStatus");
+                Assert.Contains("Die Ausgabedatei wurde verändert.", status.Text);
+                Assert.Contains(first.Request.OutputFilePath, status.Text);
+                Assert.DoesNotContain(second.Request.OutputFilePath, status.Text);
+                Assert.Equal(FontWeights.Bold, status.FontWeight);
+                Assert.Equal(Color.FromRgb(0xB9, 0x1C, 0x1C), Assert.IsType<SolidColorBrush>(status.Foreground).Color);
                 Assert.False(original.IsApproved);
             }
             else
