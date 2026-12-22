@@ -128,6 +128,8 @@ Sammelfreigabe) auf der gesicherten Funktionsbasis vorbereiten. Siehe
 [Umsetzungsplanung B7/B8](KONZEPT-BUILD77-B7-B8-UMSETZUNGSPLAN.md).
 Noch keine funktionale Umsetzung dieser Pakete.
 
+**Späterer Folgeauftrag:** B7 wurde anschließend ausdrücklich freigegeben. Die neue Funktion und ihr eigener technischer/persönlicher Prüfstand werden getrennt dokumentiert ([B7-Prüfhinweise](PRUEFHINWEISE-BUILD77-B7.md)). Dieser konsolidierte Abnahmestand bleibt ein historischer Nachweis; B8 ist weiterhin offen.
+
 Für diesen rein dokumentarischen Abschluss wurde kein erneuter Programmbuild,
 kein neuer Testsatz und keine neue Portable-Fassung erzeugt. Die bereits
 getestete Prüffassung bleibt unverändert. Der separate Dokumentationscommit,

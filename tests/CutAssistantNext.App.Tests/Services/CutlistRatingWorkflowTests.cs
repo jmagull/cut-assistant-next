@@ -27,13 +27,13 @@ public sealed class CutlistRatingWorkflowTests : IDisposable
         });
         Assert.Equal(1, downloadCount); Assert.NotNull(imported.ServerSource);
         Assert.Null(workflow.Current);
-        Assert.True(await workflow.CanLeaveAsync(_ => throw new Exception("No download prompt"), _ => throw new Exception("No send")));
         var plan = new CutPlanViewModel();
         plan.LoadCutPlan(CutlistCutPlanBuilder.Build(imported.Document, TimeSpan.FromSeconds(100)));
         workflow.Use(imported.ServerSource, "Aufnahme.mp4", "Ich", imported.Document.Info.Author);
         Assert.Equal("Aufnahme.mp4", workflow.Current!.MediaPath);
         Assert.Equal(12345, workflow.Current.Source.CutlistId);
         Assert.Same(imported.ServerSource, workflow.Current.Source);
+        Assert.True(await workflow.IsAvailableAsync(workflow.Current));
     }
 
     [Theory]
@@ -41,12 +41,11 @@ public sealed class CutlistRatingWorkflowTests : IDisposable
     [InlineData("Community", "  COMMUNITY  ", "Community")]
     [InlineData("Anderer Name", "Ich", "Ich")]
     [InlineData("", "Ich", "")]
-    public async Task OwnAuthorsAndUnknownAuthorsAreExcluded(string serverAuthor, string ownAuthor, string documentAuthor)
+    public void OwnAuthorsAndUnknownAuthorsAreExcluded(string serverAuthor, string ownAuthor, string documentAuthor)
     {
         var workflow = new CutlistRatingWorkflow(Store);
         workflow.Use(CutlistRatingTests.Source(author: serverAuthor), "Film.mp4", ownAuthor, documentAuthor);
         Assert.Null(workflow.Current);
-        Assert.True(await workflow.CanLeaveAsync(_ => throw new Exception("No prompt"), _ => throw new Exception("No rate")));
     }
 
     [Fact]
@@ -64,48 +63,38 @@ public sealed class CutlistRatingWorkflowTests : IDisposable
         Assert.Null(workflow.Current);
     }
 
-    [Theory]
-    [InlineData("Skip", true, false)]
-    [InlineData("Cancel", false, false)]
-    [InlineData("Rate", true, true)]
-    public async Task DepartureUsesExplicitDecisionWithoutDiscardingContext(string decision, bool canLeave, bool shouldRate)
+    [Fact]
+    public async Task EligibilityCheckDoesNotReserveAnAttemptOrDiscardContext()
     {
         var workflow = Used();
         var original = workflow.Current;
-        var rateCount = 0;
-        var questionCount = 0;
-        var result = await workflow.CanLeaveAsync(context =>
-        {
-            questionCount++; Assert.Same(original, context);
-            return Task.FromResult(Enum.Parse<CutlistRatingDecision>(decision));
-        }, context =>
-        {
-            rateCount++; Assert.Same(original, context); return Task.FromResult(true);
-        });
-        Assert.Equal(canLeave, result); Assert.Equal(1, questionCount);
-        Assert.Equal(shouldRate ? 1 : 0, rateCount);
-        Assert.Same(original, workflow.Current); // The caller commits replacement only after all confirmations.
+        Assert.True(await workflow.IsPendingAsync(original!));
+        Assert.True(await workflow.IsAvailableAsync(original!));
+        Assert.Null(Store.Get(original!.Source.Key));
+        Assert.Same(original, workflow.Current);
     }
 
     [Fact]
-    public async Task CancelingOrFailingRatingKeepsCurrentFilmAndOrigin()
+    public async Task UnreadableOptionalStatusDoesNotDestroyFilmOrOrigin()
     {
         var workflow = Used();
         var original = workflow.Current;
-        Assert.False(await workflow.CanLeaveAsync(_ => Task.FromResult(CutlistRatingDecision.Rate), _ => Task.FromResult(false)));
+        Directory.CreateDirectory(_directory);
+        await File.WriteAllTextAsync(Path.Combine(_directory, "ratings.json"), "{broken");
+        Assert.False(await workflow.IsAvailableAsync(original!));
         Assert.Same(original, workflow.Current);
         Assert.Equal("Original.mp4", workflow.Current!.MediaPath);
     }
 
     [Fact]
-    public async Task SameServerAccountAndIdDoesNotPromptButOtherIdDoes()
+    public async Task SameServerAccountAndIdSharesAttemptButOtherIdIsAvailable()
     {
         var workflow = Used();
-        Assert.True(await workflow.CanLeaveAsync(_ => throw new Exception("No prompt"), _ => throw new Exception("No rate"), CutlistRatingTests.Source()));
-        var calls = 0;
-        Assert.True(await workflow.CanLeaveAsync(_ => { calls++; return Task.FromResult(CutlistRatingDecision.Skip); },
-            _ => throw new Exception("No rate"), CutlistRatingTests.Source("999")));
-        Assert.Equal(1, calls);
+        Assert.True(Store.TryBegin(workflow.Current!.Source.Key));
+        workflow.Use(CutlistRatingTests.Source(), "Second.mp4", "Ich", "Community");
+        Assert.False(await workflow.IsAvailableAsync(workflow.Current!));
+        workflow.Use(CutlistRatingTests.Source("999"), "Second.mp4", "Ich", "Community");
+        Assert.True(await workflow.IsAvailableAsync(workflow.Current!));
     }
 
     [Theory]
@@ -119,7 +108,7 @@ public sealed class CutlistRatingWorkflowTests : IDisposable
         Assert.True(Store.TryBegin(source.Key));
         Store.Complete(source.Key, Enum.Parse<CutlistRatingState>(state));
         var restarted = Used();
-        Assert.True(await restarted.CanLeaveAsync(_ => throw new Exception("No question"), _ => throw new Exception("No send")));
+        Assert.False(await restarted.IsAvailableAsync(restarted.Current!));
     }
 
     [Fact]
@@ -127,12 +116,9 @@ public sealed class CutlistRatingWorkflowTests : IDisposable
     {
         var workflow = Used();
         var newAccount = CutlistRatingTests.Source(url: CutlistRatingTests.Url.Replace(CutlistRatingTests.Fred, new string('b', 64)));
-        Assert.True(await workflow.CanLeaveAsync(_ => Task.FromResult(CutlistRatingDecision.Rate), context =>
-        {
-            Assert.Equal(CutlistRatingTests.Fred, context.Source.Fred);
-            Assert.NotEqual(context.Source.Key, newAccount.Key);
-            return Task.FromResult(true);
-        }, newAccount));
+        Assert.True(await workflow.IsAvailableAsync(workflow.Current!));
+        Assert.Equal(CutlistRatingTests.Fred, workflow.Current!.Source.Fred);
+        Assert.NotEqual(workflow.Current.Source.Key, newAccount.Key);
     }
 
     [Fact]

@@ -8,6 +8,7 @@ namespace CutAssistantNext.App.Controls;
 internal partial class CutlistFeedbackBanner : UserControl
 {
     internal static readonly TimeSpan SuccessDuration = TimeSpan.FromSeconds(4);
+    internal const string RatingSentMessage = "Cutlist-Bewertung gesendet.";
     private readonly DispatcherTimer _successTimer;
     private long _operation;
     private long _lastClearedOperation;
@@ -50,6 +51,8 @@ internal partial class CutlistFeedbackBanner : UserControl
 
     internal void ShowSaved(long operation, string filePath) =>
         ShowSuccess(operation, $"Cutlist gespeichert: {Path.GetFileName(filePath)}");
+
+    internal void ShowRatingSent(long operation) => ShowSuccess(operation, RatingSentMessage);
 
     internal void Clear()
     {

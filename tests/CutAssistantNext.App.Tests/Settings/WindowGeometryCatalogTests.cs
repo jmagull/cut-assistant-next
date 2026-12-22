@@ -17,7 +17,6 @@ public sealed class WindowGeometryCatalogTests
             typeof(BatchCutlistStorageDialog),
             typeof(BatchExitDialog),
             typeof(CutlistEndFragmentDialog),
-            typeof(CutlistRatingQuestionDialog),
             typeof(FrameLoupeSettingsDialog),
         ];
 

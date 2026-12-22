@@ -1,5 +1,7 @@
 # Build 77 – Vorbereitung B7/B8
 
+**Nachtrag nach ausdrücklicher Freigabe am 22.12.2026:** B7 wurde zur Umsetzung freigegeben, einschließlich des Wegfalls von „Ohne Upload fortfahren“ und der Einstufung nicht ausgelöster Uploads als freiwillige Aktionen. Der folgende Arbeitsplan beschreibt die damalige Bestandsaufnahme; [B7-Prüfhinweise](PRUEFHINWEISE-BUILD77-B7.md) dokumentieren den neuen Ablauf. B8 bleibt ohne Umsetzungsfreigabe.
+
 22.12.2026 · Vorbereitung/Arbeitsplan, **keine Implementierung**.
 
 Basis `c5deb5b1dacdfb6527551c6be416430e1cf3daf6` mit

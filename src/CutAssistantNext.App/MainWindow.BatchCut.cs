@@ -33,7 +33,8 @@ public partial class MainWindow
             !_shutdownStarted && !_cutOutputOpening && !_audioTrackCopyInProgress && !_joinInProgress,
             _cutReviewController.ReviewAsync, SendBatchCutlistAsync, _cutlistUploadHistory.WasUploaded,
             RateBatchCutlistAsync, CaptureBatchEngines, revise: OpenBatchRevisionAsync,
-            endRevision: ConfirmEndBatchRevision, completeRevision: CompleteBatchEditorRevision) { Owner = this };
+            endRevision: ConfirmEndBatchRevision, completeRevision: CompleteBatchEditorRevision,
+            ratingAvailable: context => _cutlistRatings.IsAvailableAsync(context)) { Owner = this };
         window.RunningStatusChanged += MainBatchBanner.UpdateStatus;
         window.CompletionChanged += MainBatchBanner.UpdateCompletion;
         MainBatchBanner.OpenBatchRequested += ShowBatchCutWindow;
@@ -125,7 +126,7 @@ public partial class MainWindow
 
         var rating = _cutlistRatings.Current ?? (_batchEditorUsesOriginalCutlist ? revision?.CutlistRating : null);
         if (rating is not null && (!StringComparer.OrdinalIgnoreCase.Equals(rating.MediaPath, source) ||
-            !await _cutlistRatings.IsPendingAsync(rating)))
+            !await _cutlistRatings.IsAvailableAsync(rating)))
             rating = null;
         await Task.Run(() => preparation.SourceIdentity.VerifyMetadata(source));
         if (!CanQueueCurrentCut()) return false;
@@ -147,7 +148,6 @@ public partial class MainWindow
             preparation.Exists ? BatchCutDecision.OutputExists(request.OutputFilePath) : decision,
             revisionOf: revision?.Id);
         ClearBatchEditorRevision();
-        if (rating is not null && ReferenceEquals(_cutlistRatings.Current, rating)) _cutlistRatings.Clear();
         if (ReferenceEquals(_cutNamingState, namingBeforeQueue)) _cutNamingState = namingDraft;
         return true;
 
@@ -222,7 +222,6 @@ public partial class MainWindow
     private void CompleteBatchEditorRevision(Guid id, UsedCutlistRatingContext? rating)
     {
         if (_batchEditorJob?.Id != id) return;
-        if (rating is not null && ReferenceEquals(_cutlistRatings.Current, rating)) _cutlistRatings.Clear();
         ClearBatchEditorRevision();
     }
 
@@ -275,7 +274,7 @@ public partial class MainWindow
                 return (Identity: identity, Path: path, Published: published, Upload: upload);
             });
             if (rating is not null && (!StringComparer.OrdinalIgnoreCase.Equals(rating.MediaPath, source) ||
-                !await _cutlistRatings.IsPendingAsync(rating)))
+                !await _cutlistRatings.IsAvailableAsync(rating)))
                 rating = null;
             if (_isClosed || !ReferenceEquals(previous, _batchEditorJob)) return;
             var originalRequest = new CutRequest(source, result.OutputFilePath, request.KeepSegments,
@@ -299,8 +298,13 @@ public partial class MainWindow
         }
     }
 
-    private Task<bool> RateBatchCutlistAsync(UsedCutlistRatingContext context) =>
-        _cutlistRatings.CompleteAsync(context, ShowRatingQuestionAsync, ShowRatingEditorAsync);
+    private async Task<bool> RateBatchCutlistAsync(UsedCutlistRatingContext context)
+    {
+        if (!await _cutlistRatings.IsPendingAsync(context)) return false;
+        var sent = await (RatingEditor ?? (item => ShowRatingEditorAsync(item, (Window?)_batchCutWindow ?? this)))(context);
+        await RefreshRatingActionAsync();
+        return sent;
+    }
 
     private async Task<CutlistUploadResult> SendBatchCutlistAsync(BatchCutlistUpload upload)
     {

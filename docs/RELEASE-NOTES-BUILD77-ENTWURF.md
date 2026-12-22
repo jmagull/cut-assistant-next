@@ -21,3 +21,7 @@ Unter **Einstellungen → FFmpeg-Werkzeuge** beide EXE-Dateien aus demselben vol
 ## Bildzeitfehler bei otr-can und otr-can Light
 
 Bei eindeutig erkannten nicht eindeutigen Bildzeiten kann CAN nach sicherem Abbruch eine ausdrücklich wählbare MP4Box-Alternative anbieten. Sie nutzt dieselben Behaltebereiche keyframebasiert. MP4Box repariert vorhandene Bildzeitfehler nicht; Schnittgrenzen können abweichen. Bitte Bild, Ton, Synchronität und alle Schnittübergänge persönlich kontrollieren. In Batch-CAN wird erst nach Auswahl der betroffene Auftrag für den nächsten Start eingereiht. Die zusammengefasste persönliche Praxisabnahme der neuen Funktion war erfolgreich; technisch nachgewiesene Sonderfälle wurden nicht gesondert persönlich provoziert. [Prüfhinweise](PRUEFHINWEISE-BUILD77-BILDZEIT-FALLBACK.md) · [KISS-Abnahmestand](ABNAHMESTAND-BUILD77-KISS-20261222.md).
+
+## Freiwillige Cutlist-Bewertung und Upload (B7)
+
+Bewerte eine tatsächlich verwendete fremde Server-Cutlist über **Cutlist bewerten …**, wenn Du möchtest. Nach dem ausdrücklichen Absenden und sicher bestätigtem Erfolg schließt der Editor automatisch. Beim Filmwechsel, Cutlist-Wechsel oder Beenden gibt es keine Bewertungsabfrage. Freigegebene Batch-Filme bleiben während der Sitzung erreichbar. Bewertung und Upload sind freiwillig; ein ausgewählter Film wird dadurch nicht persönlich freigegeben. Keine automatische Serverübertragung. [Prüfhinweise](PRUEFHINWEISE-BUILD77-B7.md); persönliche B7-Abnahme noch offen.

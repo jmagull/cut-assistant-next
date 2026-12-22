@@ -14,52 +14,56 @@ public partial class MainWindow
     internal Func<bool>? CutlistReplacementPrompt { get; set; }
     internal Func<bool>? MediaReplacementPrompt { get; set; }
 
-    // The UI decisions can be supplied by controlled WPF tests; production always uses the dialogs.
-    internal Func<UsedCutlistRatingContext, Task<CutlistRatingDecision>>? RatingQuestion { get; set; }
+    // Controlled WPF tests can substitute the editor without contacting the server.
     internal Func<UsedCutlistRatingContext, Task<bool>>? RatingEditor { get; set; }
 
-    private async Task<bool> ConfirmRatingDepartureAsync(CutlistRatingSource? next = null)
+    private async Task RefreshRatingActionAsync()
     {
-        if (_ratingTransitionInProgress) return false;
-        if (_cutlistRatings.Current is { } current && _batchCutWindow?.OwnsRating(current.Source.Key) == true)
-            return true;
+        var current = _cutlistRatings.Current;
+        RateCurrentCutlistButton.Visibility = Visibility.Collapsed;
+        if (current is not null && await _cutlistRatings.IsAvailableAsync(current) &&
+            ReferenceEquals(current, _cutlistRatings.Current) && !_isClosed && !_shutdownStarted)
+            RateCurrentCutlistButton.Visibility = Visibility.Visible;
+    }
+
+    private async void RateCurrentCutlist_Click(object sender, RoutedEventArgs e) => await RateCurrentCutlistAsync();
+
+    internal async Task<bool> RateCurrentCutlistAsync()
+    {
+        if (_ratingTransitionInProgress || _mediaLoadInProgress || _cutlistSearchInProgress ||
+            _isClosed || _shutdownStarted || _cutlistRatings.Current is not { } current) return false;
         _ratingTransitionInProgress = true;
-        var enabled = IsEnabled;
-        IsEnabled = false;
+        var operation = CutlistFeedback.BeginOperation();
         try
         {
-            return await _cutlistRatings.CanLeaveAsync(
-                RatingQuestion ?? ShowRatingQuestionAsync, RatingEditor ?? ShowRatingEditorAsync, next);
+            if (!await _cutlistRatings.IsPendingAsync(current) || !ReferenceEquals(current, _cutlistRatings.Current))
+                return false;
+            var sent = await (RatingEditor ?? (context => ShowRatingEditorAsync(context, this)))(current);
+            if (sent) CutlistFeedback.ShowRatingSent(operation);
+            return sent;
         }
         catch
         {
-            return MessageBox.Show(this,
-                "Der Bewertungsstatus konnte nicht sicher gelesen werden. Ohne Bewertung fortfahren? Bei Nein bleibt die Schnittarbeit erhalten.",
-                "Cutlist-Bewertung", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) == MessageBoxResult.Yes;
+            MessageBox.Show(this, "Der Bewertungsstatus konnte nicht sicher geprüft werden. Keine automatische Wiederholung.",
+                "Cutlist-Bewertung", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return false;
         }
         finally
         {
             _ratingTransitionInProgress = false;
-            if (!_isClosed) IsEnabled = enabled;
+            if (!_isClosed) await RefreshRatingActionAsync();
         }
     }
 
-    private Task<CutlistRatingDecision> ShowRatingQuestionAsync(UsedCutlistRatingContext context)
-    {
-        var dialog = new CutlistRatingQuestionDialog(context) { Owner = this };
-        dialog.ShowDialog();
-        return Task.FromResult(dialog.Decision);
-    }
-
-    private Task<bool> ShowRatingEditorAsync(UsedCutlistRatingContext context)
+    private Task<bool> ShowRatingEditorAsync(UsedCutlistRatingContext context, Window owner)
     {
         // Do not forward the credential to a redirect target or replay a POST after a redirect.
         using var handler = new HttpClientHandler { AllowAutoRedirect = false };
         using var http = new HttpClient(handler) { Timeout = TimeSpan.FromSeconds(15) };
         var client = new CutlistServerClient(http);
         var service = new CutlistRatingService(new CutlistRatingSettingsStore(), client.RateAsync);
-        var dialog = new CutlistRatingDialog(context, service) { Owner = this };
+        var dialog = new CutlistRatingDialog(context, service) { Owner = owner };
         dialog.ShowDialog();
-        return Task.FromResult(dialog.Submitted);
+        return Task.FromResult(dialog.CompletedSuccessfully);
     }
 }

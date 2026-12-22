@@ -2,6 +2,10 @@
 
 ## 2.0.0.77 – in Entwicklung (unveröffentlicht)
 
+### Cluster B7 – Freiwillige Cutlist-Bewertung (22.12.2026)
+
+Bewertbare fremde Server-Cutlists können freiwillig direkt über **Cutlist bewerten …** bewertet werden. Keine automatische Bewertungsabfrage beim Wechsel oder Beenden. Nach bestätigtem Versand schließt der vorhandene Editor automatisch; eine kurze Statusmeldung bestätigt den Erfolg. Abbruch sendet nichts. In Batch-CAN bleiben freigegebene Filme erreichbar; Bewertungen und Uploads sind optionale Aktionen, keine Pflichtschritte oder Beendigungshindernisse. Der Klick „Ohne Upload fortfahren“ entfällt. Persönliche Freigabe, Herkunfts-/Duplikatschutz und laufende Serveraktionen bleiben geschützt. B8 (Sammelfreigabe) ist zurückgestellt. [Prüfhinweise](docs/PRUEFHINWEISE-BUILD77-B7.md).
+
 ### Bildzeitfehler – P1 (22.12.2026)
 
 Bei eindeutig klassifizierten, doppelten oder rückwärts laufenden FFMS2-Bildzeiten bricht otr-can/otr-can Light vor dem Motorstart weiterhin sicher ab. Wenn eine zeitbasierte Schnittgrundlage nachgewiesen und MP4Box verfügbar ist, bietet CAN ausdrücklich einen keyframebasierten Schnitt mit denselben Behaltebereichen an (Einzelschnitt und Batch-CAN). MP4Box repariert die Bildzeitfehler nicht; Schnittgrenzen können abweichen. Persönliche Prüfung ist erforderlich. Keine automatische Motorwahl, Zeitstempelkorrektur oder Neukodierung. [Prüfhinweise und technischer Nachweis](docs/PRUEFHINWEISE-BUILD77-BILDZEIT-FALLBACK.md).

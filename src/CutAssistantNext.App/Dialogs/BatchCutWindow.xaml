@@ -112,12 +112,11 @@
             <Button x:Name="ApproveSingleCorrectionButton" Content="Geprüfte Korrektur übernehmen" Click="ApproveSingleCorrection_Click"
                     IsDefault="False" IsTabStop="False" Focusable="False"
                     Padding="10,5" Margin="0,0,8,4" Visibility="Collapsed" />
-            <Button x:Name="RateCutlistButton" Content="Über Cutlist-Bewertung entscheiden" Click="RateCutlist_Click"
+            <Button x:Name="RateCutlistButton" Content="Cutlist bewerten …" Click="RateCutlist_Click"
                     Padding="10,5" Margin="0,0,8,4" Visibility="Collapsed" />
             <Button x:Name="UploadCutlistButton" Content="Cutlist auf Server hochladen" Click="UploadCutlist_Click"
                     Padding="10,5" Margin="0,0,8,4" Visibility="Collapsed" />
-            <Button x:Name="ContinueWithoutUploadButton" Content="Ohne Upload fortfahren" Click="ContinueWithoutUpload_Click"
-                    Padding="10,5" Margin="0,0,8,4" Visibility="Collapsed" />
+            <controls:CutlistFeedbackBanner x:Name="RatingFeedback" Margin="0,0,8,4" />
             <TextBlock x:Name="UploadFeedback" Padding="0,5,0,0" TextWrapping="Wrap" MaxWidth="560"
                        Foreground="#1F2937" Visibility="Collapsed" />
         </WrapPanel>

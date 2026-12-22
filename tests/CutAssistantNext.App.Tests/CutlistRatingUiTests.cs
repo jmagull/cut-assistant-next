@@ -51,6 +51,8 @@ public sealed class CutlistRatingUiTests
         await fixture.Dialog.SendSelectedAsync();
         Assert.Equal(grade, fixture.Grade); Assert.Equal(1, fixture.Calls);
         Assert.True(fixture.Dialog.Submitted);
+        Assert.True(fixture.Dialog.CompletedSuccessfully);
+        Assert.True(fixture.Closed);
         Assert.Equal("Bewertung an den Server übermittelt.", fixture.Status.Text);
         await fixture.Dialog.SendSelectedAsync();
         Assert.Equal(1, fixture.Calls);
@@ -79,32 +81,56 @@ public sealed class CutlistRatingUiTests
         Assert.False(fixture.Send.IsEnabled);
     });
 
-    [Theory]
-    [InlineData("Rate")]
-    [InlineData("Skip")]
-    [InlineData("Cancel")]
-    public Task QuestionOffersThreeDistinctDecisions(string choice) => Sta(() =>
+    [Fact]
+    public Task ClosingEditorWithoutSendingNeverTransmits() => Sta(() =>
     {
-        var context = new UsedCutlistRatingContext(CutlistRatingTests.Source(), "Original.mp4");
-        var dialog = new CutlistRatingQuestionDialog(context);
-        Assert.Equal(CutlistRatingDecision.Cancel, dialog.Decision);
-        if (choice == "Cancel") { dialog.Close(); return Task.CompletedTask; }
-        // Show the real modal window; dispatch an ordinary button click on its WPF dispatcher.
-        dialog.Loaded += (_, _) => dialog.Dispatcher.BeginInvoke(() =>
-            ((Button)dialog.FindName(choice == "Rate" ? "RateButton" : "SkipButton")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent)));
-        Assert.True(dialog.ShowDialog());
-        Assert.Equal(Enum.Parse<CutlistRatingDecision>(choice), dialog.Decision);
+        using var fixture = new RatingFixture();
+        fixture.Dialog.Loaded += (_, _) => fixture.Dialog.Dispatcher.BeginInvoke(() =>
+        {
+            fixture.Choices.SelectedIndex = 5;
+            fixture.Dialog.Close();
+        });
+        fixture.Dialog.ShowDialog();
+        Assert.True(fixture.Closed);
+        Assert.False(fixture.Dialog.Submitted);
+        Assert.Equal(0, fixture.Calls);
+        return Task.CompletedTask;
+    });
+
+    [Fact]
+    public Task ConfirmedSendWithPersistenceWarningDoesNotAutomaticallyClose() => Sta(async () =>
+    {
+        using var fixture = new RatingFixture((_, _, _) => Task.FromResult(new CutlistRatingResult(
+            CutlistRatingState.Accepted, "Abschlussstatus konnte nicht gespeichert werden.", false)));
+        fixture.Choices.SelectedIndex = 4;
+        await fixture.Dialog.SendSelectedAsync();
+        Assert.True(fixture.Dialog.Submitted);
+        Assert.False(fixture.Dialog.CompletedSuccessfully);
+        Assert.False(fixture.Closed);
+        Assert.Contains("nicht gespeichert", fixture.Status.Text);
+        Assert.False(fixture.Send.IsEnabled);
+    });
+
+    [Fact]
+    public Task SuccessClosesActualModalEditorWithoutAnotherClick() => Sta(() =>
+    {
+        using var fixture = new RatingFixture();
+        fixture.Dialog.Loaded += (_, _) => fixture.Dialog.Dispatcher.BeginInvoke(async () =>
+        {
+            fixture.Choices.SelectedIndex = 4;
+            await fixture.Dialog.SendSelectedAsync();
+        });
+        fixture.Dialog.ShowDialog();
+        Assert.True(fixture.Closed);
+        Assert.True(fixture.Dialog.CompletedSuccessfully);
+        Assert.Equal(1, fixture.Calls);
         return Task.CompletedTask;
     });
 
     [Theory]
-    [InlineData("film", false)]
-    [InlineData("cutlist", false)]
-    [InlineData("close", false)]
-    [InlineData("film", true)]
-    [InlineData("cutlist", true)]
-    [InlineData("close", true)]
-    public Task CancelAtEveryActualEntryPreservesWorkAndResources(string entry, bool failedRating) => Sta(async () =>
+    [InlineData(false)]
+    [InlineData(true)]
+    public Task ExplicitRatingUsesCurrentContextAndPreservesWork(bool sent) => Sta(async () =>
     {
         await using var fixture = new WindowFixture();
         var revision = fixture.AttachRevision();
@@ -112,33 +138,17 @@ public sealed class CutlistRatingUiTests
         var pending = fixture.Plan.PendingStart;
         var workflow = fixture.Workflow;
         var original = workflow.Current;
-        var questions = 0; var replacements = 0;
-        fixture.Window.RatingQuestion = context =>
+        var editorCalls = 0;
+        fixture.Window.RatingEditor = context =>
         {
             Assert.Same(original, context);
-            questions++;
-            return Task.FromResult(failedRating ? CutlistRatingDecision.Rate : CutlistRatingDecision.Cancel);
+            editorCalls++;
+            return Task.FromResult(sent);
         };
-        fixture.Window.RatingEditor = _ => failedRating ? Task.FromResult(false) : throw new Exception("No send");
-        fixture.Window.CutlistReplacementPrompt = () => { replacements++; return true; };
-        fixture.Window.MediaReplacementPrompt = () => { replacements++; return true; };
-        if (entry == "film")
-            await fixture.Window.OpenMediaFileAsync(fixture.NextMovie);
-        else if (entry == "cutlist")
-        {
-            var document = CutlistFileReader.ReadBytes(LocalCutlistDiscoveryTests.Bytes());
-            await (Task)typeof(MainWindow).GetMethod("LoadCutlistDocument", Private)!.Invoke(
-                fixture.Window, [document, TimeSpan.FromSeconds(100), null, CutlistRatingTests.Source("777"), false, true])!;
-        }
-        else
-        {
-            var close = new CancelEventArgs();
-            typeof(MainWindow).GetMethod("MainWindow_Closing", Private)!.Invoke(fixture.Window, [fixture.Window, close]);
-            Assert.True(close.Cancel);
-            await Until(() => questions > 0 && !fixture.Field<bool>("_ratingTransitionInProgress"));
-        }
-        Assert.Equal(1, questions);
-        Assert.Equal(1, replacements);
+        fixture.Window.CutlistReplacementPrompt = () => throw new Exception("No replacement");
+        fixture.Window.MediaReplacementPrompt = () => throw new Exception("No replacement");
+        Assert.Equal(sent, await fixture.Window.RateCurrentCutlistAsync());
+        Assert.Equal(1, editorCalls);
         Assert.Equal(before, fixture.Plan.RemoveSegments.Select(x => (x.Start, x.End)).ToArray());
         Assert.Equal(pending, fixture.Plan.PendingStart);
         Assert.Same(original, workflow.Current);
@@ -146,7 +156,7 @@ public sealed class CutlistRatingUiTests
         Assert.False(fixture.Field<CancellationTokenSource>("_mediaInputCancellation").IsCancellationRequested);
         Assert.True(fixture.Window.IsEnabled);
         Assert.Same(revision, fixture.Field<BatchCutJob>("_batchEditorJob"));
-        Assert.Equal(string.Empty, fixture.Feedback.SuccessMessage);
+        Assert.Equal(sent ? "Cutlist-Bewertung gesendet." : string.Empty, fixture.Feedback.SuccessMessage);
     });
 
     [Theory]
@@ -155,7 +165,7 @@ public sealed class CutlistRatingUiTests
     public Task ExistingDiscardRefusalDoesNotAskForRatingOrLoseEdits(string entry) => Sta(async () =>
     {
         await using var fixture = new WindowFixture();
-        fixture.Window.RatingQuestion = _ => throw new Exception("Existing refusal must win");
+        fixture.Window.RatingEditor = _ => throw new Exception("Existing refusal must win");
         fixture.Window.MediaReplacementPrompt = () => false;
         fixture.Window.CutlistReplacementPrompt = () => false;
         if (entry == "film") await fixture.Window.OpenMediaFileAsync(fixture.NextMovie);
@@ -184,7 +194,7 @@ public sealed class CutlistRatingUiTests
         await media.ApplyProbedMediaAsync(movie, analysis, CancellationToken.None);
         var originalStatus = media.StatusMessage;
         fixture.Window.CutlistReplacementPrompt = () => true;
-        fixture.Window.RatingQuestion = _ => Task.FromResult(CutlistRatingDecision.Skip);
+        fixture.Window.RatingEditor = _ => throw new Exception("No automatic editor");
 
         if (fromServer)
             await (Task)typeof(MainWindow).GetMethod("LoadCutlistDocument", Private)!.Invoke(fixture.Window,
@@ -203,45 +213,46 @@ public sealed class CutlistRatingUiTests
         Assert.False(media.HasError);
         Assert.Null(fixture.Plan.PendingStart);
         Assert.True(fixture.Window.IsEnabled);
+        var rateButton = (Button)fixture.Window.FindName("RateCurrentCutlistButton");
+        if (fromServer) await Until(() => rateButton.Visibility == Visibility.Visible);
+        else Assert.Equal(Visibility.Collapsed, rateButton.Visibility);
     });
 
     [Fact]
-    public Task PendingDecisionBlocksConcurrentCloseAndFilmInput() => Sta(async () =>
+    public Task ExplicitRatingBlocksConcurrentCloseFilmInputAndDoubleAction() => Sta(async () =>
     {
         await using var fixture = new WindowFixture();
-        var decision = new TaskCompletionSource<CutlistRatingDecision>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var decision = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
         var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var questions = 0;
         fixture.Window.MediaReplacementPrompt = () => true;
-        fixture.Window.RatingQuestion = _ => { questions++; entered.SetResult(); return decision.Task; };
-        var opening = fixture.Window.OpenMediaFileAsync(fixture.NextMovie);
+        fixture.Window.RatingEditor = _ => { questions++; entered.SetResult(); return decision.Task; };
+        var opening = fixture.Window.RateCurrentCutlistAsync();
         await entered.Task;
+        Assert.False(await fixture.Window.RateCurrentCutlistAsync());
         await fixture.Window.OpenMediaFileAsync(fixture.NextMovie);
         var close = new CancelEventArgs();
         typeof(MainWindow).GetMethod("MainWindow_Closing", Private)!.Invoke(fixture.Window, [fixture.Window, close]);
         Assert.True(close.Cancel); Assert.False(fixture.Field<bool>("_shutdownStarted"));
-        decision.SetResult(CutlistRatingDecision.Cancel);
+        decision.SetResult(false);
         await opening;
         Assert.Equal(1, questions); Assert.True(fixture.Window.IsEnabled);
         Assert.NotNull(fixture.Workflow.Current);
     });
 
-    [Theory]
-    [InlineData("Skip")]
-    [InlineData("Rate")]
-    public Task AcceptedDepartureCanCompleteActualApplicationShutdown(string decision) => Sta(async () =>
+    [Fact]
+    public Task UnratedCutlistDoesNotPreventActualApplicationShutdown() => Sta(async () =>
     {
         await using var fixture = new WindowFixture();
         fixture.AttachRevision();
         var closed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         fixture.Window.Closed += (_, _) => closed.TrySetResult();
-        fixture.Window.RatingQuestion = _ => Task.FromResult(Enum.Parse<CutlistRatingDecision>(decision));
         fixture.Window.MediaReplacementPrompt = () => true;
         var editorCalls = 0;
         fixture.Window.RatingEditor = _ => { editorCalls++; return Task.FromResult(true); };
         fixture.Window.Close();
         await closed.Task.WaitAsync(TimeSpan.FromSeconds(10));
-        Assert.Equal(decision == "Rate" ? 1 : 0, editorCalls);
+        Assert.Equal(0, editorCalls);
         Assert.True(fixture.Field<bool>("_shutdownStarted"));
         Assert.True(fixture.Field<bool>("_isClosed"));
         Assert.True(fixture.Field<bool>("_allowClose"));
@@ -286,6 +297,7 @@ public sealed class CutlistRatingUiTests
         internal int Calls { get; private set; }
         internal int Grade { get; private set; }
         internal CancellationToken Token { get; private set; }
+        internal bool Closed { get; private set; }
         internal ListBox Choices => (ListBox)Dialog.FindName("RatingChoices");
         internal Button Send => (Button)Dialog.FindName("SendButton");
         internal TextBlock Status => (TextBlock)Dialog.FindName("StatusText");
@@ -297,8 +309,9 @@ public sealed class CutlistRatingUiTests
                 return send?.Invoke(s, r, t) ?? Task.FromResult(new CutlistRatingResult(CutlistRatingState.Accepted, "Bewertung an den Server übermittelt."));
             });
             Dialog = new(new(CutlistRatingTests.Source(), "Aufnahme.mp4"), service);
+            Dialog.Closed += (_, _) => Closed = true;
         }
-        public void Dispose() { Dialog.Close(); if (Directory.Exists(_root)) Directory.Delete(_root, true); }
+        public void Dispose() { if (!Closed) Dialog.Close(); if (Directory.Exists(_root)) Directory.Delete(_root, true); }
     }
 
     private sealed class WindowFixture : IAsyncDisposable

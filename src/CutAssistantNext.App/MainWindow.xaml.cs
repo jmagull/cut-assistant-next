@@ -217,7 +217,6 @@ public partial class MainWindow : GeometryWindow
                 "CAN schließen und die ungesicherte Schnittarbeit verwerfen? Bitte bei Bedarf zuerst die Cutlist speichern.",
                 "Ungesicherte Schnittarbeit", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) == MessageBoxResult.Yes))
             return;
-        if (!await ConfirmRatingDepartureAsync()) return;
         if (!ConfirmBatchDeparture()) return;
 
         _shutdownStarted = true;
@@ -1858,7 +1857,7 @@ public partial class MainWindow : GeometryWindow
                 : (false, (string?)null, false);
             if (context is not null && !IsCurrentCutlistContext(context)) return;
             if (!ConfirmCutlistReplacement()) return;
-            if (!await ConfirmRatingDepartureAsync(serverSource) || _isClosed || _shutdownStarted ||
+            if (_ratingTransitionInProgress || _isClosed || _shutdownStarted ||
                 context is not null && !IsCurrentCutlistContext(context)) return;
             var namingState = _cutNamingState;
 
@@ -1888,6 +1887,7 @@ public partial class MainWindow : GeometryWindow
             _cutlistWork.Import(review.Plan, fromServer, own && !frameRateConverted, foreignOrigin, importedLocalPath,
                 protectLocalSource, document);
             _cutlistRatings.Use(serverSource, _viewModel.FilePath, defaultAuthor, document.Info.Author);
+            _ = RefreshRatingActionAsync();
             _cutNamingState = namingState;
             _lastSavedCutlistFilePath = uploadCandidatePath;
 
@@ -2426,11 +2426,12 @@ public partial class MainWindow : GeometryWindow
     private async Task<bool> LoadMediaFileCoreAsync(string mediaPath, MediaAnalysisResult? probed = null,
         CutEditingMode? revisionMode = null)
     {
-        if (!await ConfirmRatingDepartureAsync() || _isClosed || _shutdownStarted) return false;
+        if (_ratingTransitionInProgress || _isClosed || _shutdownStarted) return false;
         var editingSettings = await Task.Run(() => new AppearanceSettingsStore().Load(), _mediaInputCancellation.Token);
         if (_isClosed || _mediaInputCancellation.IsCancellationRequested) return false;
         if (revisionMode is null) EndBatchRevision();
         _cutlistRatings.Clear();
+        _ = RefreshRatingActionAsync();
         ++_cutlistMediaGeneration;
         CutlistFeedback.Clear();
         ClearRepeatableCutReview();

@@ -205,7 +205,7 @@ public sealed class CutlistRatingTests : IDisposable
         Assert.Equal(CutlistRatingState.Unknown, (await service.SubmitAsync(Source(), 4)).State);
         var workflow = new CutlistRatingWorkflow(new CutlistRatingSettingsStore(FilePath));
         workflow.Use(Source(), "Film.mp4", "Ich", "Community");
-        Assert.True(await workflow.CanLeaveAsync(_ => throw new Exception("No prompt"), _ => throw new Exception("No resend")));
+        Assert.False(await workflow.IsAvailableAsync(workflow.Current!));
     }
 
     [Fact]
@@ -236,6 +236,7 @@ public sealed class CutlistRatingTests : IDisposable
         var service = new CutlistRatingService(new FailingCompletionStore(store), Accepted);
         var result = await service.SubmitAsync(Source(), 4);
         Assert.True(result.Accepted); Assert.Contains("nicht gespeichert", result.Message);
+        Assert.False(result.CompletionPersisted);
         Assert.Equal(CutlistRatingState.Attempted, new CutlistRatingSettingsStore(FilePath).Get(Source().Key));
         Assert.False((await new CutlistRatingService(new CutlistRatingSettingsStore(FilePath), Accepted).SubmitAsync(Source(), 4)).Accepted);
     }

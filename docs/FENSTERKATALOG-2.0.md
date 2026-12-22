@@ -41,7 +41,6 @@ Die Dateien liegen in `%LOCALAPPDATA%\Cut Assistant Next\Settings`. Für die neu
 | --- | --- | --- |
 | Batch-CAN · offene Aufträge | `BatchExitDialog` | Kurze Bestätigung vor dem Beenden bei offenen Aufträgen. |
 | Kurzer Behaltebereich am Videoende | `CutlistEndFragmentDialog` | Sicherheitsabfrage für einen konkreten Schnittbefund. |
-| Verwendete Cutlist bewerten | `CutlistRatingQuestionDialog` | Kurze Entscheidung vor dem eigentlichen Bewertungsfenster. |
 | Frame-Lupe einstellen | `FrameLoupeSettingsDialog` | Kompaktes Einstellungsformular für die Startweite der halbierten Suche. |
 
 [Architektur](ARCHITECTURE.md) · [Benutzerhandbuch](NUTZERANLEITUNG.md) · [Windows-11-Abnahme](WINDOWS-11-ABNAHME-2.0.md)

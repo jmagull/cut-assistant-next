@@ -11,6 +11,8 @@
                    Text="Wenn Sie Cut Assistant Next jetzt beenden, geht die aktuelle Batch-Warteschlange verloren. Noch nicht gestartete Aufträge werden nicht automatisch wiederhergestellt." />
         <TextBlock Margin="0,8,0,0" TextWrapping="Wrap"
                    Text="Ein laufender Schnitt wird kontrolliert abgebrochen. Ihre gespeicherten Cutlists und vollständig fertiggestellten Filme bleiben erhalten." />
+        <TextBlock Margin="0,8,0,0" TextWrapping="Wrap"
+                   Text="Laufende Server-Vorgänge werden vor dem Beenden abgeschlossen. Bewertungen und Uploads sind freiwillig." />
         <TextBlock Margin="0,12,0,12" FontWeight="SemiBold" Text="Möchten Sie CAN wirklich beenden?" />
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
             <Button Content="Nein, CAN geöffnet lassen" IsCancel="True" IsDefault="True" Padding="12,7" Margin="0,0,8,0" />

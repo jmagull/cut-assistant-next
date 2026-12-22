@@ -98,6 +98,9 @@ public partial class MainWindow
             MoveCutTool(LoadServerCutlistButton, PowerCutlistsGrid, 0, 2);
             MoveCutTool(GenerateCutlistButton, PowerCutlistsGrid, 2, 0);
             MoveCutTool(UploadCutlistButton, PowerCutlistsGrid, 2, 2);
+            MoveCutTool(RateCurrentCutlistButton, PowerCutlistsGrid, 3);
+            Grid.SetColumnSpan(RateCurrentCutlistButton, 3);
+            RateCurrentCutlistButton.Margin = new Thickness(0, 8, 0, 0);
             MoveCutTool(NamingBatchButtons, PowerNamingGrid);
             NamingBatchButtons.Width = double.NaN;
             NamingBatchButtons.Margin = new Thickness(0);

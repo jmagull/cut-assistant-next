@@ -16,6 +16,7 @@ internal partial class CutlistRatingDialog : GeometryWindow
     private bool _sending;
     private bool _attempted;
     internal bool Submitted { get; private set; }
+    internal bool CompletedSuccessfully { get; private set; }
 
     internal CutlistRatingDialog(UsedCutlistRatingContext context, CutlistRatingService service)
     {
@@ -54,21 +55,16 @@ internal partial class CutlistRatingDialog : GeometryWindow
         {
             var result = await _service.SubmitAsync(_context.Source, choice.Value, _cancellation.Token);
             Submitted = result.Accepted;
+            CompletedSuccessfully = result.Accepted && result.CompletionPersisted;
             StatusText.Text = result.Message;
-            if (Submitted)
-            {
-                SendButton.Content = "Weiter";
-                SendButton.Click -= SendClick;
-                SendButton.Click += (_, _) => DialogResult = true;
-                SendButton.IsEnabled = true;
-            }
         }
         finally
         {
             _sending = false;
             CancelButton.IsEnabled = true;
-            CancelButton.Content = Submitted ? "Schließen" : "Zur Schnittarbeit";
+            CancelButton.Content = "Schließen";
         }
+        if (CompletedSuccessfully) Close();
     }
 
     private void DialogClosing(object? sender, CancelEventArgs e)

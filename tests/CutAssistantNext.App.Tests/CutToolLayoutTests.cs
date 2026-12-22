@@ -297,7 +297,7 @@ public sealed class CutToolLayoutTests
             Assert.False(completed.IsApproved); // Opening the player does not personally approve.
             Assert.Single(review.Items);
             RunOnDispatcher(async () => Assert.True(await window.ApproveReviewedAsync(completed)));
-            Assert.Empty(review.Items);
+            Assert.Same(completed, Assert.Single(review.Items.Cast<object>()));
             RunOnDispatcher(async () => Assert.False(await window.ApproveReviewedAsync(completed)));
             Assert.Equal("geprüfte Ausgabe", File.ReadAllText(second.Request.OutputFilePath));
         }
@@ -574,9 +574,9 @@ public sealed class CutToolLayoutTests
             RunOnDispatcher(async () => Assert.True(await window.ApproveReviewedAsync(foreign)));
             Assert.True(first.IsApproved);
             Assert.Equal(0, window.CompletionNotice!.Ready);
-            Assert.True(window.HasOpenJobs);
-            Assert.Equal(2, window.CompletionNotice!.FollowUps);
-            Assert.DoesNotContain(foreign, list.Items.Cast<BatchCutRow>());
+            Assert.False(window.HasOpenJobs);
+            Assert.DoesNotContain("Cutlist-Schritte offen", window.CompletionNotice!.Detail);
+            Assert.Contains(foreign, list.Items.Cast<BatchCutRow>());
             Assert.False(window.CanUploadReviewed(foreign));
             Assert.True(window.CanUploadReviewed(first));
 
@@ -594,9 +594,8 @@ public sealed class CutToolLayoutTests
             Assert.Contains("Server-ID 42", first.UploadMessage);
             Assert.False(window.CanUploadReviewed(first));
             Assert.False(window.CanUploadReviewed(other));
-            Assert.Empty(list.Items);
+            Assert.Equal(3, list.Items.Count);
             Assert.False(window.HasOpenJobs);
-            Assert.Equal(0, window.CompletionNotice!.FollowUps);
             Assert.Contains("Freigegeben: 3", Get<TextBlock>(window, "QueueStatus").Text);
             Assert.True(new CutAssistantNext.App.Services.CutlistUploadHistory(historyPath).WasUploaded(upload.Fingerprint));
             Assert.Equal(original, File.ReadAllBytes(cutlistPath));
@@ -620,7 +619,7 @@ public sealed class CutToolLayoutTests
     });
 
     [Fact]
-    public void BatchKeepsPendingRatingAndHidesExplicitlySkippedUpload()
+    public void BatchKeepsReleasedRowsAndTreatsRatingAndUploadAsOptional()
         => OnUiThread(_ =>
     {
         var root = Directory.CreateTempSubdirectory("can-batch-follow-up-").FullName;
@@ -647,24 +646,33 @@ public sealed class CutToolLayoutTests
             var list = Get<ListBox>(window, "ReviewJobs");
             var ratedRow = (BatchCutRow)list.Items[0];
             var skippedRow = (BatchCutRow)list.Items[1];
-            Assert.True(window.OwnsRating(rating.Source.Key));
+            Assert.True(window.CanRateReviewed(ratedRow));
+            RunOnDispatcher(async () => Assert.False(await window.RateReviewedAsync(ratedRow)));
+            Assert.False(ratedRow.IsApproved);
+            Assert.Equal(1, calls);
+            RunOnDispatcher(async () => Assert.True(await window.RateReviewedAsync(ratedRow)));
+            Assert.False(ratedRow.IsApproved); // A successful rating is not personal release either.
             RunOnDispatcher(async () => Assert.True(await window.ApproveReviewedAsync(ratedRow)));
             RunOnDispatcher(async () => Assert.True(await window.ApproveReviewedAsync(skippedRow)));
-            Assert.Equal(2, window.CompletionNotice!.FollowUps);
-            Assert.Equal(1, window.CompletionNotice.Ready);
+            Assert.Equal(1, window.CompletionNotice!.Ready);
+            Assert.True(window.HasOpenJobs); // The third film still needs personal review.
 
             list.SelectedItem = skippedRow;
-            Get<Button>(window, "ContinueWithoutUploadButton").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-            Assert.False(window.CanUploadReviewed(skippedRow));
-            Assert.DoesNotContain(skippedRow, list.Items.Cast<BatchCutRow>());
+            Assert.Null(window.FindName("ContinueWithoutUploadButton"));
+            Assert.True(window.CanUploadReviewed(skippedRow));
+            Assert.Contains(skippedRow, list.Items.Cast<BatchCutRow>());
 
+            Assert.Contains(ratedRow, list.Items.Cast<BatchCutRow>());
             RunOnDispatcher(async () => Assert.False(await window.RateReviewedAsync(ratedRow)));
             Assert.Contains(ratedRow, list.Items.Cast<BatchCutRow>());
-            RunOnDispatcher(async () => Assert.True(await window.RateReviewedAsync(ratedRow)));
-            Assert.DoesNotContain(ratedRow, list.Items.Cast<BatchCutRow>());
-            Assert.Single(list.Items);
-            Assert.Equal(0, window.CompletionNotice.FollowUps);
+            Assert.Equal(3, list.Items.Count);
+            Assert.False(window.CanRateReviewed(ratedRow));
             Assert.Contains("Freigegeben: 2", Get<TextBlock>(window, "QueueStatus").Text);
+            Assert.Equal("Cutlist-Bewertung gesendet.", Get<CutlistFeedbackBanner>(window, "RatingFeedback").SuccessMessage);
+            var pendingRow = (BatchCutRow)list.Items[2];
+            RunOnDispatcher(async () => Assert.True(await window.ApproveReviewedAsync(pendingRow)));
+            Assert.False(window.HasOpenJobs);
+            Assert.True(window.CanUploadReviewed(skippedRow));
         }
         finally
         {
@@ -678,7 +686,7 @@ public sealed class CutToolLayoutTests
     });
 
     [Fact]
-    public void BatchAutomaticallyCompletesForeignCutlistsWithOrWithoutRating()
+    public void BatchForeignCutlistsRemainReachableWithOrWithoutRating()
         => OnUiThread(_ =>
     {
         var root = Directory.CreateTempSubdirectory("can-batch-foreign-").FullName;
@@ -705,14 +713,15 @@ public sealed class CutToolLayoutTests
                 Assert.False(window.CanUploadReviewed(row));
             }
 
-            var withRating = Assert.IsType<BatchCutRow>(Assert.Single(list.Items));
-            Assert.Same(rows[^1], withRating);
-            RunOnDispatcher(async () => Assert.False(await window.RateReviewedAsync(withRating)));
-            Assert.Single(list.Items);
-            RunOnDispatcher(async () => Assert.True(await window.RateReviewedAsync(withRating)));
-            Assert.Empty(list.Items);
+            var withRating = rows[^1];
             Assert.False(window.HasOpenJobs);
-            Assert.Equal(0, window.CompletionNotice!.FollowUps);
+            Assert.Equal(0, ratingDecisions);
+            Assert.Equal(4, list.Items.Count);
+            RunOnDispatcher(async () => Assert.False(await window.RateReviewedAsync(withRating)));
+            Assert.Equal(4, list.Items.Count);
+            RunOnDispatcher(async () => Assert.True(await window.RateReviewedAsync(withRating)));
+            Assert.Equal(4, list.Items.Count);
+            Assert.False(window.HasOpenJobs);
         }
         finally
         {
@@ -730,6 +739,62 @@ public sealed class CutToolLayoutTests
                     File.WriteAllText(request.OutputFilePath, "result");
                     return Task.CompletedTask;
                 }));
+    });
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void OnlyRunningServerActionCountsAsOpenAfterPersonalApproval(bool ratingAction) => OnUiThread(_ =>
+    {
+        var root = Directory.CreateTempSubdirectory("can-b7-running-").FullName;
+        var source = Path.Combine(root, "movie.mp4");
+        File.WriteAllText(source, "source");
+        var rating = new UsedCutlistRatingContext(CutAssistantNext.App.Tests.Services.CutlistRatingTests.Source(), source);
+        var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var finish = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var calls = 0;
+        var window = new BatchCutWindow(() => true,
+            upload: async _ => { calls++; started.SetResult(); await finish.Task; return new("42", "OK"); },
+            rate: async _ => { calls++; started.SetResult(); await finish.Task; return true; });
+        try
+        {
+            var job = new BatchCutJob(CutEngineKind.Mp4Box,
+                new CutRequest(source, Path.Combine(root, "result.mp4"), [new(TimeSpan.Zero, TimeSpan.FromSeconds(1))], 25))
+            {
+                CutlistRating = ratingAction ? rating : null,
+                OwnCutlistUpload = ratingAction ? null : new("movie.cutlist", "movie.mp4", "owned", [1])
+            };
+            window.Enqueue(job, _ => new BatchTestEngine((request, _, _) =>
+            {
+                File.WriteAllText(request.OutputFilePath, "result");
+                return Task.CompletedTask;
+            }));
+            RunOnDispatcher(window.StartWaitingAsync);
+            var row = (BatchCutRow)Get<ListBox>(window, "ReviewJobs").Items[0];
+            RunOnDispatcher(async () => Assert.True(await window.ApproveReviewedAsync(row)));
+            Assert.False(window.HasOpenJobs);
+            Assert.Equal(0, calls);
+            RunOnDispatcher(async () =>
+            {
+                var operation = ratingAction ? window.RateReviewedAsync(row) : window.UploadReviewedAsync(row, () => true);
+                await started.Task;
+                Assert.True(window.HasOpenJobs);
+                Assert.False(await window.RateReviewedAsync(row));
+                Assert.False(await window.UploadReviewedAsync(row, () => true));
+                finish.SetResult();
+                Assert.True(await operation);
+            });
+            Assert.False(window.HasOpenJobs);
+            Assert.True(row.IsApproved);
+            Assert.Equal(1, calls);
+            Assert.Same(row, Assert.Single(Get<ListBox>(window, "ReviewJobs").Items.Cast<object>()));
+        }
+        finally
+        {
+            finish.TrySetResult();
+            RunOnDispatcher(window.CloseFromOwnerAsync);
+            Directory.Delete(root, recursive: true);
+        }
     });
 
     [Fact]
@@ -1097,7 +1162,7 @@ public sealed class CutToolLayoutTests
             RunOnDispatcher(async () => Assert.True(await window.UploadReviewedAsync(approved, () => true)));
             RunOnDispatcher(async () => Assert.False(await window.RateReviewedAsync(approved)));
             RunOnDispatcher(async () => Assert.False(await window.UploadReviewedAsync(approved, () => true)));
-            Assert.Empty(list.Items);
+            Assert.Same(approved, Assert.Single(list.Items.Cast<object>()));
             Assert.Equal(1, approvals);
             Assert.Equal(1, reviews);
             Assert.Equal(1, ratings);

@@ -28,6 +28,7 @@ public partial class BatchCutWindow : GeometryWindow
     private readonly HashSet<string> _uploadedInThisWindow = [];
     private readonly HashSet<string> _resolvedRatings = [];
     private readonly Func<UsedCutlistRatingContext, Task<bool>>? _rate;
+    private readonly Func<UsedCutlistRatingContext, Task<bool>>? _ratingAvailable;
     private readonly Func<Func<BatchCutJob, IProgress<CutProgressUpdate>, ICutEngine>>? _captureEngines;
     private readonly Func<BatchCutJob, Task<bool>>? _revise;
     private readonly Func<bool>? _endRevision;
@@ -62,7 +63,8 @@ public partial class BatchCutWindow : GeometryWindow
         Func<UsedCutlistRatingContext, Task<bool>>? rate = null,
         Func<Func<BatchCutJob, IProgress<CutProgressUpdate>, ICutEngine>>? captureEngines = null,
         WindowSettingsStore? geometryStore = null, Func<BatchCutJob, Task<bool>>? revise = null,
-        Func<bool>? endRevision = null, Action<Guid, UsedCutlistRatingContext?>? completeRevision = null)
+        Func<bool>? endRevision = null, Action<Guid, UsedCutlistRatingContext?>? completeRevision = null,
+        Func<UsedCutlistRatingContext, Task<bool>>? ratingAvailable = null)
     {
         _canStart = canStart;
         CustomGeometryStore = geometryStore;
@@ -70,6 +72,7 @@ public partial class BatchCutWindow : GeometryWindow
         _upload = upload;
         _wasUploaded = wasUploaded ?? (_ => false);
         _rate = rate;
+        _ratingAvailable = ratingAvailable;
         _captureEngines = captureEngines;
         _revise = revise;
         _endRevision = endRevision;
@@ -78,17 +81,17 @@ public partial class BatchCutWindow : GeometryWindow
         _boxes = [CutJobs, ReviewJobs, DecisionJobs, FailedJobs];
         for (var index = 0; index < _boxes.Length; index++)
             _boxes[index].ItemsSource = _columns[index];
-        Activated += (_, _) => TryShowNextAudioDecision();
+        Activated += async (_, _) =>
+        {
+            TryShowNextAudioDecision();
+            await RefreshRatingAvailabilityAsync();
+        };
         Refresh();
     }
 
     internal bool IsRunning => _cancellation is not null;
     internal bool HasOpenJobs => _uploadInProgress || _ratingInProgress || _openingRevision ||
-        _rows.Any(row => !row.IsApproved || UploadPending(row) || RatingPending(row));
-
-    internal bool OwnsRating(string key) =>
-        _resolvedRatings.Contains(key) || _rows.Any(row => row.Job.CutlistRating?.Source.Key == key ||
-            row.RevisionParent?.Job.CutlistRating?.Source.Key == key);
+        _rows.Any(row => !row.IsApproved);
 
     internal void Enqueue(BatchCutJob job, Func<IProgress<CutProgressUpdate>, ICutEngine>? createEngine = null,
         BatchCutDecision? initialDecision = null, Guid? revisionOf = null)
@@ -232,8 +235,7 @@ public partial class BatchCutWindow : GeometryWindow
         _rows.Count(row => row.State == BatchCutStatus.Failed),
         _rows.Count(row => row.State == BatchCutStatus.Cancelled),
         _rows.Count(row => row.State == BatchCutStatus.NotStarted),
-        _runError,
-        _rows.Count(row => row.IsApproved && (UploadPending(row) || RatingPending(row))));
+        _runError);
 
     private void SetCompletionNotice(BatchCompletionNotice? notice)
     {
@@ -478,11 +480,21 @@ public partial class BatchCutWindow : GeometryWindow
 
     private bool WasUploaded(string fingerprint) => _uploadedInThisWindow.Contains(fingerprint) || _wasUploaded(fingerprint);
 
-    private bool UploadPending(BatchCutRow row) => _upload is not null && !row.UploadSkipped &&
+    private bool UploadPending(BatchCutRow row) => _upload is not null &&
         row.Job.OwnCutlistUpload is { } upload && !WasUploaded(upload.Fingerprint);
 
     private bool RatingPending(BatchCutRow row) => _rate is not null && row.Job.CutlistRating is { } context &&
         !_resolvedRatings.Contains(context.Source.Key);
+
+    private async Task RefreshRatingAvailabilityAsync()
+    {
+        if (_ratingAvailable is null || _ratingInProgress || _closingFromOwner) return;
+        var candidates = _rows.Where(RatingPending).Select(row => row.Job.CutlistRating!)
+            .DistinctBy(context => context.Source.Key).ToArray();
+        foreach (var context in candidates)
+            if (!await _ratingAvailable(context)) _resolvedRatings.Add(context.Source.Key);
+        if (!_closingFromOwner) RefreshServerActions();
+    }
 
     internal bool CanUploadReviewed(BatchCutRow? row) =>
         !_closingFromOwner && !_uploadInProgress && !_ratingInProgress &&
@@ -529,25 +541,30 @@ public partial class BatchCutWindow : GeometryWindow
         await _activeUpload;
     }
 
-    private void ContinueWithoutUpload_Click(object sender, RoutedEventArgs e)
-    {
-        if (_selected is not { } row || !CanUploadReviewed(row)) return;
-        row.UploadSkipped = true;
-        row.UploadMessage = "Persönlich freigegeben. Ohne Cutlist-Upload abgeschlossen.";
-        Refresh();
-    }
-
     internal async Task<bool> RateReviewedAsync(BatchCutRow row)
     {
         if (!CanRateReviewed(row)) return false;
         var context = row.Job.CutlistRating!;
         _ratingInProgress = true;
-        Refresh();
+        var operation = RatingFeedback.BeginOperation();
+        RefreshServerActions();
         try
         {
-            if (!await _rate!(context)) return false;
+            if (_ratingAvailable is not null && !await _ratingAvailable(context))
+            {
+                _resolvedRatings.Add(context.Source.Key);
+                row.RatingMessage = "Bewertung nicht verfügbar: bereits versucht oder Bewertungsstatus nicht sicher lesbar.";
+                return false;
+            }
+            if (!await _rate!(context))
+            {
+                if (_ratingAvailable is not null && !await _ratingAvailable(context))
+                    _resolvedRatings.Add(context.Source.Key);
+                return false;
+            }
             _resolvedRatings.Add(context.Source.Key);
-            row.RatingMessage = "Bewertung abgeschlossen oder übersprungen.";
+            row.RatingMessage = CutlistFeedbackBanner.RatingSentMessage; // protocol only; transient banner confirms success
+            RatingFeedback.ShowRatingSent(operation);
             return true;
         }
         catch (Exception)
@@ -558,13 +575,18 @@ public partial class BatchCutWindow : GeometryWindow
         finally
         {
             _ratingInProgress = false;
-            if (!_closingFromOwner) Refresh();
+            if (!_closingFromOwner)
+            {
+                RefreshServerActions();
+                RefreshProtocol();
+            }
         }
     }
 
-    private bool CanRateReviewed(BatchCutRow? row) =>
+    internal bool CanRateReviewed(BatchCutRow? row) =>
         !_closingFromOwner && !_ratingInProgress && !_uploadInProgress &&
-        row is { IsApproved: true } && _rows.Contains(row) && RatingPending(row);
+        row is { State: BatchCutStatus.Succeeded, UnderRevision: false, Result: not null } &&
+        _rows.Contains(row) && RatingPending(row);
 
     private async void RateCutlist_Click(object sender, RoutedEventArgs e)
     {
@@ -918,8 +940,6 @@ public partial class BatchCutWindow : GeometryWindow
     private void Refresh()
     {
         if (StartQueueButton is null) return;
-        foreach (var completed in _columns[1].Where(row => row.IsApproved && !UploadPending(row) && !RatingPending(row)).ToArray())
-            _columns[1].Remove(completed);
         if (CompletionNotice is not null) SetCompletionNotice(CreateCompletionNotice());
         var waiting = _rows.Count(row => row.State == BatchCutStatus.NotStarted);
         StartQueueButton.IsEnabled = !IsRunning && waiting > 0;
@@ -932,13 +952,7 @@ public partial class BatchCutWindow : GeometryWindow
             _selected is { Result: not null, ReviewIdentity: not null, IsApproved: false, UnderRevision: false };
         ApproveButton.Visibility = _selected is { IsApproved: true } ? Visibility.Collapsed : Visibility.Visible;
         ReviewActions.Visibility = _selected?.Result is not null ? Visibility.Visible : Visibility.Collapsed;
-        var canUpload = CanUploadReviewed(_selected);
-        UploadCutlistButton.Visibility = canUpload ? Visibility.Visible : Visibility.Collapsed;
-        ContinueWithoutUploadButton.Visibility = canUpload ? Visibility.Visible : Visibility.Collapsed;
-        RateCutlistButton.Visibility = CanRateReviewed(_selected) ? Visibility.Visible : Visibility.Collapsed;
-        UploadFeedback.Text = _selected?.RatingMessage ?? _selected?.UploadMessage ?? (_selected?.Job.OwnCutlistUpload is { } attached &&
-            _selected.IsApproved && WasUploaded(attached.Fingerprint) ? "Cutlist bereits hochgeladen." : string.Empty);
-        UploadFeedback.Visibility = string.IsNullOrWhiteSpace(UploadFeedback.Text) ? Visibility.Collapsed : Visibility.Visible;
+        RefreshServerActions();
         RetryButton.IsEnabled = !IsRunning && _selected is { CanRetry: true };
         var canAuthorizeEac3 = _selected is { State: BatchCutStatus.DecisionRequired, Decision.CanAuthorizeEac3Reencode: true };
         ReencodeEac3Button.Visibility = canAuthorizeEac3 ? Visibility.Visible : Visibility.Collapsed;
@@ -970,7 +984,6 @@ public partial class BatchCutWindow : GeometryWindow
             : $"Wartend: {waiting} | Prüfen: {_rows.Count(row => row.State == BatchCutStatus.Succeeded && !row.IsApproved && !row.UnderRevision)}"
                 + $" | Überarbeitung: {_rows.Count(row => row.UnderRevision)}"
                 + $" | Freigegeben: {_rows.Count(row => row.IsApproved)}"
-                + $" | Cutlist-Schritte offen: {_rows.Count(row => row.IsApproved && (UploadPending(row) || RatingPending(row)))}"
                 + $" | Entscheidungen: {_rows.Count(row => row.State == BatchCutStatus.DecisionRequired)}"
                 + $" | Fehler: {_rows.Count(row => row.State == BatchCutStatus.Failed)}"
                 + $" | Abgebrochen: {_rows.Count(row => row.State == BatchCutStatus.Cancelled)}";
@@ -981,6 +994,16 @@ public partial class BatchCutWindow : GeometryWindow
             button.Visibility = visible ? Visibility.Visible : Visibility.Collapsed;
             button.IsEnabled = visible && enabled;
         }
+    }
+
+    private void RefreshServerActions()
+    {
+        UploadCutlistButton.Visibility = CanUploadReviewed(_selected) ? Visibility.Visible : Visibility.Collapsed;
+        RateCutlistButton.Visibility = CanRateReviewed(_selected) ? Visibility.Visible : Visibility.Collapsed;
+        UploadFeedback.Text = (_selected?.RatingMessage == CutlistFeedbackBanner.RatingSentMessage ? null : _selected?.RatingMessage)
+            ?? _selected?.UploadMessage ?? (_selected?.Job.OwnCutlistUpload is { } attached &&
+            _selected.IsApproved && WasUploaded(attached.Fingerprint) ? "Cutlist bereits hochgeladen." : string.Empty);
+        UploadFeedback.Visibility = string.IsNullOrWhiteSpace(UploadFeedback.Text) ? Visibility.Collapsed : Visibility.Visible;
     }
 
     private void RefreshProtocol()
@@ -1019,7 +1042,6 @@ internal sealed class BatchCutRow(BatchCutJob job, Func<IProgress<CutProgressUpd
     internal CutResult? Result => _outcome?.Result;
     internal CutOutputIdentity? ReviewIdentity => _outcome?.ReviewIdentity;
     internal bool IsApproved { get; private set; }
-    internal bool UploadSkipped { get; set; }
     internal string? RatingMessage { get; set; }
     internal string? UploadMessage { get; set; }
     internal BatchCutRow? RevisionParent { get; } = revisionParent;
