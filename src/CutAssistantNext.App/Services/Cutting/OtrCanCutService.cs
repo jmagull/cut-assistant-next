@@ -23,12 +23,14 @@ internal sealed class OtrCanCutService : ICutEngine
     private readonly ICutToolRunner _runner;
     private readonly Func<string, CancellationToken, Task<MediaAnalysisResult>> _analyze;
     private readonly Func<bool, CancellationToken, Task> _checkTools;
+    private readonly Func<string, CancellationToken, Task<IReadOnlyDictionary<int, long>>>? _frameTimePacketCounter;
 
     internal OtrCanCutService(OtrCanToolPaths tools, ICutToolRunner? runner = null,
         Func<string, CancellationToken, Task<MediaAnalysisResult>>? analyze = null,
         Func<bool, CancellationToken, Task>? checkTools = null,
         int? retainedAudioStreamIndex = null, IReadOnlyList<int>? verifiedAudioStreamIndices = null,
-        bool copyAudioPackets = false)
+        bool copyAudioPackets = false,
+        Func<string, CancellationToken, Task<IReadOnlyDictionary<int, long>>>? frameTimePacketCounter = null)
     {
         _tools = tools;
         _copyAudioPackets = copyAudioPackets;
@@ -39,6 +41,7 @@ internal sealed class OtrCanCutService : ICutEngine
         _runner = runner ?? new CutToolRunner();
         _analyze = analyze ?? new FfprobeRunner(tools.Ffprobe).RunAsync;
         _checkTools = checkTools ?? ((_, _) => Task.CompletedTask);
+        _frameTimePacketCounter = frameTimePacketCounter;
     }
 
     public Task RunAsync(CutRequest request, IProgress<CutProgressUpdate>? progress = null,
@@ -64,6 +67,8 @@ internal sealed class OtrCanCutService : ICutEngine
                 throw new FileNotFoundException("Bitte die OTR-CAN- und FFmpeg-Werkzeugpfade prüfen.", tool);
         }
         if (!File.Exists(request.OriginalFilePath)) throw new FileNotFoundException("Die Originaldatei fehlt.", request.OriginalFilePath);
+        using var originalLock = _frameTimePacketCounter is null ? null :
+            new FileStream(request.OriginalFilePath, FileMode.Open, FileAccess.Read, FileShare.Read);
         if (!Path.GetExtension(request.OutputFilePath).Equals(".mp4", StringComparison.OrdinalIgnoreCase))
             throw new ArgumentException("OTR-CAN erzeugt in CAN eine MP4-Ausgabe.");
         var parent = Path.GetDirectoryName(request.OutputFilePath)!;
@@ -124,6 +129,48 @@ internal sealed class OtrCanCutService : ICutEngine
             catch (InvalidDataException error)
             {
                 Report(CutProgressKind.Output, "Zeitstempelprüfung: " + error.Message);
+                if (error.InnerException is FfmsAmbiguousTimecodeException ambiguity && _frameTimePacketCounter is not null &&
+                    _retainedAudioStreamIndex is null && _verifiedAudioStreamIndices is null &&
+                    VideoPreparation.IsMp4(source) && request.FramesPerSecond is { } fps && source.Duration is { } sourceDuration)
+                {
+                    // This is a separate, non-mutating qualification. The strict validator has already rejected the motor.
+                    FrameTimeFallbackEvidence? evidence = null;
+                    try
+                    {
+                        var counts = await _frameTimePacketCounter(request.SourceFilePath, token).ConfigureAwait(false);
+                        if (counts.Count != 1 || !counts.TryGetValue(0, out var count))
+                            throw new InvalidDataException("Videopaketanzahl nicht eindeutig.");
+                        if (!StringComparer.OrdinalIgnoreCase.Equals(request.SourceFilePath, request.OriginalFilePath))
+                        {
+                            if (!ConfiguredCutEngineFactory.RequiresPreparation(CutEngineKind.OtrCanLight, original))
+                                throw new InvalidDataException("Nicht nachgewiesene Arbeitsquelle.");
+                            var originalCounts = await _frameTimePacketCounter(request.OriginalFilePath, token).ConfigureAwait(false);
+                            VideoPreparation.Validate(original, source, originalVideoPacketCounts: originalCounts,
+                                preparedVideoPacketCounts: counts);
+                        }
+                        using var times = File.OpenText(index + "_track00.tc.txt");
+                        using var keys = File.OpenText(index + "_track00.kf.txt");
+                        await FfmsKeyframeFallbackAssessment.AssessAsync(times, keys, count, fps, sourceDuration, request.KeepSegments, token).ConfigureAwait(false);
+                        var identity = await CutOutputIdentityVerifier.ReadAsync(request.OriginalFilePath, token).ConfigureAwait(false);
+                        var timecodeHash = (await CutOutputIdentityVerifier.ReadAsync(index + "_track00.tc.txt", token).ConfigureAwait(false)).Sha256;
+                        var keyframeHash = (await CutOutputIdentityVerifier.ReadAsync(index + "_track00.kf.txt", token).ConfigureAwait(false)).Sha256;
+                        evidence = new(request.WithSourceFilePath(request.OriginalFilePath), identity, expectedTarget,
+                            !VideoPreparation.IsMp4(original), _tools.Indexer, timecodeHash, keyframeHash);
+                        Report(CutProgressKind.Output, $"Zeitbasierte MP4Box-Alternative geprüft: Bild {ambiguity.Frame}, " +
+                            $"{ambiguity.PreviousMicroseconds} → {ambiguity.CurrentMicroseconds} µs; vollständiger Index und Behaltebereiche geprüft.");
+                    }
+                    catch (Exception assessmentError) when (assessmentError is IOException or InvalidDataException or InvalidOperationException or ArgumentException or UnauthorizedAccessException or System.ComponentModel.Win32Exception or TimeoutException)
+                    {
+                        Report(CutProgressKind.Output, "MP4Box-Alternative nicht nachgewiesen: " + assessmentError.Message);
+                    }
+                    if (evidence is not null)
+                    {
+                        workspace.Dispose();
+                        if (Directory.Exists(workspace.DirectoryPath))
+                            throw new IOException("Der bisherige Schnittarbeitsbereich konnte nicht bereinigt werden. Kein MP4Box-Neustart.", error);
+                        throw new OtrCanFrameTimeFailureException(_copyAudioPackets, error, evidence);
+                    }
+                }
                 throw new InvalidOperationException(
                     "OTR-CAN wurde nicht gestartet: Für diese Datei liegen keine verlässlich aufsteigenden Bildzeiten vor. " +
                     "Bitte verwende gegebenenfalls MP4Box und prüfe anschließend Bild, Ton und Schnittübergänge.", error);

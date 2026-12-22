@@ -3,6 +3,7 @@ using System.Windows;
 using System.Windows.Controls;
 using CutAssistantNext.App.Dialogs;
 using CutAssistantNext.App.Services.Cutting;
+using CutAssistantNext.Core.Cutting;
 using CutAssistantNext.Core.Media;
 
 namespace CutAssistantNext.App.Tests;
@@ -10,6 +11,56 @@ namespace CutAssistantNext.App.Tests;
 [Collection("WpfUi")]
 public sealed class AudioMp4BoxFallbackDialogTests
 {
+    [Theory]
+    [InlineData(true, true)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    [InlineData(false, false)]
+    public void FrameTimeDialogsShareLayoutAndOnlyExplicitMp4BoxIsAvailable(bool light, bool available)
+    {
+        Exception? failure = null;
+        var thread = new Thread(() =>
+        {
+            try
+            {
+                var request = new CutRequest(Path.Combine(Path.GetTempPath(), "source.mp4"),
+                    Path.Combine(Path.GetTempPath(), "target.mp4"), [new(TimeSpan.Zero, TimeSpan.FromSeconds(5))], 50);
+                var evidence = new FrameTimeFallbackEvidence(request, new(1, 1, "hash"), null, false, "index", "times", "keys");
+                var offer = new FrameTimeFallbackOffer(new(light, new InvalidDataException("Bildzeitfehler"), evidence),
+                    available, available ? null : "Tool fehlt.");
+                var single = new AudioMp4BoxFallbackDialog(offer, "Film.mp4");
+                var batch = new BatchAudioDecisionDialog("Film.mp4", new(offer.Diagnosis, [], CanUseMp4Box: available, FrameTimeOffer: offer),
+                    string.Join("\n", Enumerable.Repeat("Protokoll", 30)), _ => throw new InvalidOperationException("No automatic choice"));
+                Assert.Equal(offer.Title, single.Title);
+                Assert.Equal(single.Title, batch.Title);
+                foreach (var view in new[] { single.DecisionView, batch.DecisionView })
+                {
+                    var retry = Assert.IsType<Button>(view.FindName("RetryButton"));
+                    Assert.Equal(available ? Visibility.Visible : Visibility.Collapsed, retry.Visibility);
+                    Assert.False(retry.IsDefault);
+                    Assert.True(Assert.IsType<Button>(view.FindName("CancelButton")).IsDefault);
+                    foreach (var name in new[] { "TrackButton", "LightButton", "RepairButton", "Eac3ReencodeButton" })
+                        Assert.Equal(Visibility.Collapsed, Assert.IsType<Button>(view.FindName(name)).Visibility);
+                    var warning = Assert.IsType<TextBlock>(view.FindName("Mp4BoxHintText"));
+                    Assert.Equal(FrameTimeFallbackOffer.Warning, warning.Text);
+                    var details = Assert.IsType<Button>(view.FindName("DetailsButton"));
+                    var cancel = Assert.IsType<Button>(view.FindName("CancelButton"));
+                    Assert.Equal(HorizontalAlignment.Left, details.HorizontalAlignment);
+                    Assert.Equal(HorizontalAlignment.Right, cancel.HorizontalAlignment);
+                    details.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                    view.Measure(new Size(620, 420)); view.Arrange(new Rect(0, 0, 620, 420)); view.UpdateLayout();
+                    var bounds = warning.TransformToAncestor(view).TransformBounds(new Rect(warning.RenderSize));
+                    Assert.True(bounds.Height > 0 && bounds.Top >= 0 && bounds.Bottom <= view.ActualHeight + .1);
+                }
+                Assert.Equal(AudioRecoveryChoice.Cancel, single.SelectedChoice);
+                single.Close(); batch.Close();
+            }
+            catch (Exception error) { failure = error; }
+        });
+        thread.SetApartmentState(ApartmentState.STA); thread.Start(); Assert.True(thread.Join(TimeSpan.FromSeconds(15)));
+        if (failure is not null) ExceptionDispatchInfo.Capture(failure).Throw();
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]

@@ -408,6 +408,43 @@ public sealed class OtrCanCutServiceTests : IDisposable
         Assert.Empty(Directory.GetFiles(_root, ".can-otr-*"));
         Assert.DoesNotContain(updates, u => u.Message.Contains("OTR-CAN schneidet"));
     }
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public async Task CompleteAmbiguousIndexQualifiesOnlyBeforeMotorAndWithProof(bool light, bool invalidLater)
+    {
+        var file = Path.Combine(_root, "source.mp4");
+        File.WriteAllText(file, "original");
+        var request = new CutRequest(file, Path.Combine(_root, "final.mp4"),
+            [new(TimeSpan.FromSeconds(10), TimeSpan.FromSeconds(5))], 50);
+        var times = "# timecode format v2\n" + string.Join("\n", Enumerable.Range(0, 1500)
+            .Select(i => (i + (i == 0 ? 1 : i >= 250 && i < 256 ? 3 : 2)) * 20)) + "\n";
+        var runner = new FakeRunner
+        {
+            Timecodes = invalidLater ? times.Replace("20040\n", "invalid\n") : times,
+            Keyframes = "# keyframe format v1\nfps 0\n0\n255\n505\n755\n1005\n1255\n"
+        };
+        var engine = new OtrCanCutService(_tools, runner,
+            (_, _) => Task.FromResult(Analysis() with { Duration = TimeSpan.FromSeconds(30.04),
+                VideoStreams = [new(0, "h264", null, 1280, 720, null, null, 50, null)] }),
+            copyAudioPackets: light, frameTimePacketCounter: (_, _) =>
+                Task.FromResult<IReadOnlyDictionary<int, long>>(new Dictionary<int, long> { [0] = 1500 }));
+        if (invalidLater)
+            await Assert.ThrowsAsync<InvalidOperationException>(() => engine.RunAsync(request));
+        else
+        {
+            var failure = await Assert.ThrowsAsync<OtrCanFrameTimeFailureException>(() => engine.RunAsync(request));
+            Assert.Equal(light, failure.FromLight);
+            Assert.Equal(request.KeepSegments, failure.Evidence.OriginalRequest.KeepSegments);
+            await failure.Evidence.VerifyAsync(request, default);
+        }
+        Assert.Single(runner.Calls);
+        Assert.Empty(Directory.GetDirectories(_root));
+        Assert.False(File.Exists(request.OutputFilePath));
+        Assert.Equal("original", File.ReadAllText(file));
+    }
+
     private sealed class ImmediateProgress(List<CutProgressUpdate> updates) : IProgress<CutProgressUpdate>
     {
         public void Report(CutProgressUpdate value) => updates.Add(value);
@@ -417,6 +454,7 @@ public sealed class OtrCanCutServiceTests : IDisposable
     {
         public List<(string Path, string[] Args)> Calls { get; } = [];
         public string Timecodes { get; init; } = "# timecode format v2\n0.00\n40.00\n80.00\n";
+        public string Keyframes { get; init; } = "index";
         public bool FailIndex { get; init; }
         public bool IncompleteIndex { get; init; }
         public bool FailEngine { get; init; }
@@ -428,7 +466,7 @@ public sealed class OtrCanCutServiceTests : IDisposable
             Calls.Add((path, args));
             if (Calls.Count == 1)
             {
-                foreach (var suffix in new[] { "", "_track00.tc.txt", "_track00.kf.txt" }) File.WriteAllText(args[3] + suffix, suffix == "_track00.tc.txt" ? Timecodes : "index");
+                foreach (var suffix in new[] { "", "_track00.tc.txt", "_track00.kf.txt" }) File.WriteAllText(args[3] + suffix, suffix == "_track00.tc.txt" ? Timecodes : suffix == "_track00.kf.txt" ? Keyframes : "index");
                 if (IncompleteIndex) File.Delete(args[3] + "_track00.kf.txt");
                 if (FailIndex) throw new IOException("index failed");
             }

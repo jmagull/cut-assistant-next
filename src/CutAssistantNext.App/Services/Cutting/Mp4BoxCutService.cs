@@ -9,13 +9,18 @@ internal sealed class Mp4BoxCutService : ICutEngine
     private readonly Mp4BoxCutWorkflow _workflow;
     private readonly ICutOutputAnalyzer? _outputAnalyzer;
     private readonly Func<CancellationToken, Task>? _checkTools;
+    private readonly bool _verifyTargetSnapshot;
+    private readonly CutOutputIdentity? _targetSnapshot;
     private const string ImageNotice = "MP4Box kann Schnittgrenzen verschieben. Geprüfte Prüfpositionen stellen fehlende Bilder nicht wieder her.";
 
     public Mp4BoxCutService(
-        IMp4BoxRunner runner, ICutOutputAnalyzer? outputAnalyzer = null, Func<CancellationToken, Task>? checkTools = null)
+        IMp4BoxRunner runner, ICutOutputAnalyzer? outputAnalyzer = null, Func<CancellationToken, Task>? checkTools = null,
+        bool verifyTargetSnapshot = false, CutOutputIdentity? targetSnapshot = null)
     {
         _outputAnalyzer = outputAnalyzer;
         _checkTools = checkTools;
+        _verifyTargetSnapshot = verifyTargetSnapshot;
+        _targetSnapshot = targetSnapshot;
         ArgumentNullException.ThrowIfNull(
             runner);
 
@@ -47,7 +52,8 @@ internal sealed class Mp4BoxCutService : ICutEngine
         var ranges = CutPlanMp4BoxRangeBuilder.Build(request.KeepSegments, framesPerSecond).ToArray();
         if (tail is not null) ranges[^1] = tail;
         var result = await _workflow.RunWithAnalysisAsync(request.SourceFilePath, request.OutputFilePath, ranges,
-            progress, cancellationToken, request.OverwriteExistingOutput, _outputAnalyzer, request.WorkingDirectory).ConfigureAwait(false);
+            progress, cancellationToken, request.OverwriteExistingOutput, _outputAnalyzer, request.WorkingDirectory,
+            _verifyTargetSnapshot, _targetSnapshot).ConfigureAwait(false);
         return result.Timeline is { } timeline
             ? new(request.OutputFilePath, timeline,
                 timeline.HasOverlappingPresentationTimes ? CutReviewTimingKind.Located : CutReviewTimingKind.Measured,

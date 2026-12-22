@@ -736,14 +736,19 @@ public partial class BatchCutWindow : GeometryWindow
     internal bool RequeueMp4BoxFallback(BatchCutRow row, Func<bool> confirm)
     {
         if (IsRunning || !_rows.Contains(row) ||
-            row is not { State: BatchCutStatus.DecisionRequired, Decision.CanUseMp4Box: true } || !confirm()) return false;
+            row is not { State: BatchCutStatus.DecisionRequired, Decision: { CanUseMp4Box: true, FrameTimeOffer: null } } || !confirm()) return false;
         return RequeueAudioChoice(row, AudioRecoveryChoice.Mp4Box);
     }
 
     internal bool RequeueAudioChoice(BatchCutRow row, AudioRecoveryChoice choice)
     {
-        if (!IsAudioDecision(row)) return false;
+        if (!IsRecoveryDecision(row)) return false;
         var job = row.Job with { AacRepairConsent = null, TrackRecoveryConsent = null };
+        if (row.Decision!.FrameTimeOffer is { } frameTime)
+            return choice == AudioRecoveryChoice.Mp4Box && frameTime.Available &&
+                TryRequeue(row, job with { Engine = CutEngineKind.Mp4Box, FrameTimeConsent = frameTime,
+                    PrepareVideo = false, UseMp4BoxFallback = false, PreparationDecision = null },
+                    confirmedAudioChoice: true);
         var next = choice switch
         {
             AudioRecoveryChoice.Mp4Box when row.Decision!.CanUseMp4Box =>
@@ -761,14 +766,14 @@ public partial class BatchCutWindow : GeometryWindow
         return next is not null && TryRequeue(row, next, confirmedAudioChoice: true);
     }
 
-    private bool IsAudioDecision(BatchCutRow? row) => !_closingFromOwner &&
-        row is { State: BatchCutStatus.DecisionRequired, Decision.IsAudioDecision: true } && _rows.Contains(row);
+    private bool IsRecoveryDecision(BatchCutRow? row) => !_closingFromOwner &&
+        row is { State: BatchCutStatus.DecisionRequired, Decision.IsRecoveryDecision: true } && _rows.Contains(row);
 
     private void TryShowNextAudioDecision()
     {
         if (!IsVisible || !IsActive || _changingAudioDecision || _audioDecisionWindow is not null ||
             _openingRevision || _reviewInProgress) return;
-        var row = _columns[2].FirstOrDefault(candidate => IsAudioDecision(candidate) &&
+        var row = _columns[2].FirstOrDefault(candidate => IsRecoveryDecision(candidate) &&
             !_automaticallyShownAudioDecisions.Contains(candidate.Job.Id));
         if (row is not null) ShowAudioDecision(row, activate: false);
     }
@@ -780,7 +785,7 @@ public partial class BatchCutWindow : GeometryWindow
 
     private void ShowAudioDecision(BatchCutRow row, bool activate)
     {
-        if (_changingAudioDecision || !IsAudioDecision(row)) return;
+        if (_changingAudioDecision || !IsRecoveryDecision(row)) return;
         _changingAudioDecision = true;
         try
         {
@@ -819,7 +824,7 @@ public partial class BatchCutWindow : GeometryWindow
 
     private void CancelJob_Click(object sender, RoutedEventArgs e)
     {
-        if (_selected is not { State: BatchCutStatus.DecisionRequired, Decision.IsAudioDecision: true } row ||
+        if (_selected is not { State: BatchCutStatus.DecisionRequired, Decision.IsRecoveryDecision: true } row ||
             MessageBox.Show(this, "Diesen Auftrag abbrechen und das Protokoll behalten?", "Auftrag abbrechen",
                 MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) != MessageBoxResult.Yes) return;
         _columns[2].Remove(row);
@@ -885,7 +890,11 @@ public partial class BatchCutWindow : GeometryWindow
             var work = row.Job.UseOutputDirectoryForTemp ? Path.GetDirectoryName(target.FilePath) : old.WorkingDirectory;
             var request = new CutRequest(old.OriginalFilePath, target.FilePath, old.KeepSegments, old.FramesPerSecond,
                 sourceFilePath: old.SourceFilePath, workingDirectory: work, allowEac3Reencode: old.AllowEac3Reencode);
-            TryRequeue(row, row.Job with { Request = request, AacRepairConsent = null });
+            var job = row.Job with { Request = request, AacRepairConsent = null, TrackRecoveryConsent = null };
+            if (job.FrameTimeConsent is { } consent)
+                job = job with { Engine = consent.Failure.FromLight ? CutEngineKind.OtrCanLight : CutEngineKind.OtrCan,
+                    FrameTimeConsent = null, PrepareVideo = consent.Failure.Evidence.NeedsPreparation };
+            TryRequeue(row, job);
         }
         catch (Exception error) { ShowQueueError(error.Message); }
     }
@@ -938,12 +947,14 @@ public partial class BatchCutWindow : GeometryWindow
         RepairAacButton.Visibility = canRepairAac ? Visibility.Visible : Visibility.Collapsed;
         RepairAacButton.IsEnabled = canRepairAac && !IsRunning;
         RetargetButton.IsEnabled = !IsRunning && _selected is { Decision.CanChooseDifferentOutput: true };
-        SetAction(AudioDecisionButton, IsAudioDecision(_selected), true);
+        AudioDecisionButton.Content = _selected?.Decision?.FrameTimeOffer is not null
+            ? "Bildzeit-Entscheidung öffnen" : "Audio-Entscheidung öffnen";
+        SetAction(AudioDecisionButton, IsRecoveryDecision(_selected), true);
         Mp4BoxFallbackButton.Content = _selected?.Decision?.LightFailureDiagnosis is not null
             ? "Alle Tonspuren behalten – mit MP4Box einreihen" : "Mit MP4Box erneut einreihen";
-        SetAction(Mp4BoxFallbackButton, _selected is { State: BatchCutStatus.DecisionRequired, Decision.CanUseMp4Box: true }, !IsRunning);
+        SetAction(Mp4BoxFallbackButton, _selected is { State: BatchCutStatus.DecisionRequired, Decision: { CanUseMp4Box: true, FrameTimeOffer: null } }, !IsRunning);
         SetAction(RetainTracksButton, _selected is { State: BatchCutStatus.DecisionRequired, Decision.VerifiedTracks: not null }, !IsRunning);
-        SetAction(CancelJobButton, _selected is { State: BatchCutStatus.DecisionRequired, Decision.IsAudioDecision: true }, true);
+        SetAction(CancelJobButton, _selected is { State: BatchCutStatus.DecisionRequired, Decision.IsRecoveryDecision: true }, true);
         SetAction(ReviseCutlistButton, _selected is { Result: not null, IsApproved: false, UnderRevision: false, Job.EditorSnapshot: not null }, CanRevise(_selected));
         SetAction(EndRevisionButton, _selected is { UnderRevision: true }, !_openingRevision && !_reviewInProgress);
         SetAction(ReturnToPreviousButton, CanReturnToPrevious(_selected), true);

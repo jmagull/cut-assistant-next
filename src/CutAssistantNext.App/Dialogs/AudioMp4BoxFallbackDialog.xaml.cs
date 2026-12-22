@@ -4,6 +4,18 @@ namespace CutAssistantNext.App.Dialogs;
 
 public partial class AudioMp4BoxFallbackDialog : GeometryWindow
 {
+    internal AudioMp4BoxFallbackDialog(FrameTimeFallbackOffer offer, string? film = null)
+    {
+        InitializeComponent();
+        Title = offer.Title;
+        DecisionView.ConfigureFrameTime(offer, film, string.Empty, isBatch: false);
+        DecisionView.ChoiceRequested += choice =>
+        {
+            if (choice != AudioRecoveryChoice.Mp4Box || !offer.Available) return;
+            SelectedChoice = choice;
+            DialogResult = true;
+        };
+    }
     internal AudioMp4BoxFallbackDialog(OtrCanAudioFailureException failure, string? film = null)
         : this(new AudioRecoveryOffer(failure, new AacGapRepairOffer("Nicht verfügbar.")), film, legacy: true)
     {

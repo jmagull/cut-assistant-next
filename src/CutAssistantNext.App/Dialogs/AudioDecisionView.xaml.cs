@@ -47,6 +47,22 @@ internal partial class AudioDecisionView : UserControl
 
     internal void ShowFeedback(string message) => ShowText(Feedback, message);
 
+    internal void ConfigureFrameTime(FrameTimeFallbackOffer offer, string? film, string protocol, bool isBatch)
+    {
+        // Same layout as the audio decision, but no audio-repair actions or wording.
+        Configure(new AudioDecisionText(offer.Title, offer.Diagnosis, false,
+                Mp4BoxStatus: offer.Available ? null : "MP4Box ist für diesen Auftrag nicht verfügbar."),
+            film, protocol + Environment.NewLine + offer.Details, isBatch,
+            offer.Available ? [AudioRecoveryChoice.Mp4Box] : []);
+        var content = new StackPanel();
+        content.Children.Add(new TextBlock { Text = "Mit MP4Box schneiden", FontWeight = FontWeights.SemiBold });
+        content.Children.Add(new TextBlock { Text = "Keyframebasierter Schnitt", Margin = new Thickness(0, 3, 0, 0) });
+        RetryButton.Content = content;
+        System.Windows.Automation.AutomationProperties.SetName(RetryButton, "Mit MP4Box schneiden – Keyframebasierter Schnitt");
+        ShowText(Mp4BoxHintText, FrameTimeFallbackOffer.Warning);
+        if (isBatch && offer.Available) BatchHint.Text = "Der Auftrag wird beim nächsten Batch-Start mit MP4Box geschnitten.";
+    }
+
     private static Visibility VisibleWhen(bool visible) => visible ? Visibility.Visible : Visibility.Collapsed;
 
     private static void ShowText(TextBlock block, string? text)

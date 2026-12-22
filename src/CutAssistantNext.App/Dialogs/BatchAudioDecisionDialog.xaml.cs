@@ -11,6 +11,19 @@ internal partial class BatchAudioDecisionDialog : Window
         Func<AudioRecoveryChoice, bool> choose)
     {
         InitializeComponent();
+        if (decision.FrameTimeOffer is { } frameTime)
+        {
+            Title = frameTime.Title;
+            DecisionView.ConfigureFrameTime(frameTime, film, protocol, isBatch: true);
+            DecisionView.ChoiceRequested += choice =>
+            {
+                if (choice != AudioRecoveryChoice.Mp4Box || !frameTime.Available) return;
+                if (choose(choice)) { if (IsVisible) Close(); }
+                else DecisionView.ShowFeedback("Der Auftrag konnte noch nicht eingereiht werden. Die Entscheidung bleibt offen.");
+            };
+            DecisionView.CancelRequested += Close;
+            return;
+        }
         var fromLight = decision.LightFailureDiagnosis is not null;
         var text = decision.DialogText ?? new AudioDecisionText(
             fromLight ? AudioDecisionText.LightTitle : AudioDecisionText.NormalTitle,

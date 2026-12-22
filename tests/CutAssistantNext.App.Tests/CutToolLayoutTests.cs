@@ -982,6 +982,61 @@ public sealed class CutToolLayoutTests
     });
 
     [Fact]
+    public void FrameTimeChoiceRequeuesOnlyAffectedJobForNextStart()
+        => OnUiThread(_ =>
+    {
+        var root = Directory.CreateTempSubdirectory("can-batch-frame-time-").FullName;
+        var source = Path.Combine(root, "movie.mp4");
+        File.WriteAllText(source, "source");
+        var hold = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var running = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var attempts = new List<BatchCutJob>();
+        var window = new BatchCutWindow(() => true, captureEngines: () => (job, _) =>
+            new BatchTestEngine(async (request, _, _) =>
+            {
+                attempts.Add(job);
+                if (job.Engine == CutEngineKind.OtrCan) { running.SetResult(); await hold.Task; }
+                File.WriteAllText(request.OutputFilePath, "result");
+            }));
+        try
+        {
+            var affected = Make("frame-error") with { Engine = CutEngineKind.OtrCanLight };
+            var other = Make("other");
+            var evidence = new FrameTimeFallbackEvidence(affected.Request, new(1, 1, "hash"), null, false, "index", "times", "keys");
+            var offer = new FrameTimeFallbackOffer(new(true, new InvalidDataException("Bildzeitfehler"), evidence), true, null);
+            window.Enqueue(affected, initialDecision: new(offer.Diagnosis, [], CanUseMp4Box: true, FrameTimeOffer: offer));
+            window.Enqueue(other);
+            var row = Assert.IsType<BatchCutRow>(Assert.Single(Get<ListBox>(window, "DecisionJobs").Items.Cast<object>()));
+            RunOnDispatcher(async () =>
+            {
+                var active = window.StartWaitingAsync();
+                await running.Task;
+                Assert.False(window.RequeueAudioChoice(row, AudioRecoveryChoice.RetainVerifiedTracks));
+                Assert.True(window.RequeueAudioChoice(row, AudioRecoveryChoice.Mp4Box));
+                Assert.False(window.RequeueAudioChoice(row, AudioRecoveryChoice.Mp4Box));
+                Assert.Equal(other.Id, Assert.Single(attempts).Id);
+                hold.TrySetResult();
+                await active;
+                Assert.Single(attempts);
+            });
+            RunOnDispatcher(window.StartWaitingAsync);
+            Assert.Equal(2, attempts.Count);
+            Assert.Equal(affected.Id, attempts[1].Id);
+            Assert.Equal(CutEngineKind.Mp4Box, attempts[1].Engine);
+            Assert.Same(offer, attempts[1].FrameTimeConsent);
+            Assert.Same(affected.Request, attempts[1].Request);
+        }
+        finally
+        {
+            hold.TrySetResult();
+            RunOnDispatcher(window.CloseFromOwnerAsync);
+            Directory.Delete(root, recursive: true);
+        }
+        BatchCutJob Make(string name) => new(CutEngineKind.OtrCan,
+            new CutRequest(source, Path.Combine(root, name + ".mp4"), [new(TimeSpan.Zero, TimeSpan.FromSeconds(1))], 50));
+    });
+
+    [Fact]
     public void PersonallyReviewedSingleCorrectionFinishesOnlyOneBatchJobAndKeepsBothFiles()
         => OnUiThread(_ =>
     {

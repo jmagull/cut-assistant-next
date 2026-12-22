@@ -16,6 +16,8 @@ internal sealed record BatchCutJob(CutEngineKind Engine, CutRequest Request)
     internal string? AacRepairConsent { get; init; }
     internal string? TrackRecoveryConsent { get; init; }
     internal bool UseMp4BoxFallback { get; init; }
+    internal bool PrepareVideo { get; init; }
+    internal FrameTimeFallbackOffer? FrameTimeConsent { get; init; }
     internal BatchCutEditorSnapshot? EditorSnapshot { get; init; }
     internal Guid? PreviousJobId { get; init; }
     internal bool UseOutputDirectoryForTemp { get; init; }
@@ -43,8 +45,19 @@ internal sealed record BatchCutDecision(string Diagnosis, IReadOnlyList<string> 
     bool CanAuthorizeEac3Reencode = false, BatchAacRepair? AacRepair = null,
     bool CanUseMp4Box = false, string? VerifiedTracks = null, bool IsAudioDecision = false,
     IReadOnlyList<string>? UnavailableReasons = null, BatchAudioGap? AudioGap = null, bool CanUseOtrCanLight = false,
-    string? LightFailureDiagnosis = null, AudioDecisionText? DialogText = null)
+    string? LightFailureDiagnosis = null, AudioDecisionText? DialogText = null, FrameTimeFallbackOffer? FrameTimeOffer = null)
 {
+    internal bool IsRecoveryDecision => IsAudioDecision || FrameTimeOffer is not null;
+
+    internal static Task<bool> ChooseFrameTimeAsync(FrameTimeFallbackOffer offer, CancellationToken token)
+    {
+        token.ThrowIfCancellationRequested();
+        return Task.FromException<bool>(new BatchCutDecisionException(
+            new(offer.Diagnosis, offer.Available ? [FrameTimeFallbackOffer.Warning] : [],
+                CanUseMp4Box: offer.Available, UnavailableReasons: offer.Reason is { } reason ? [reason] : [],
+                FrameTimeOffer: offer), offer.Failure));
+    }
+
     internal static BatchCutDecision OutputExists(string path) =>
         new($"Der Zielname ist bereits belegt: {path}",
             ["Eine andere Ausgabedatei wählen.", "Die vorhandene Datei separat prüfen oder verschieben und den Auftrag erneut einreihen."],

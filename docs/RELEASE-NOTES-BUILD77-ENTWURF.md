@@ -17,3 +17,7 @@ Die vorhandenen Sicherheitsprüfungen bleiben uneingeschränkt erhalten.
 Unter **Einstellungen → FFmpeg-Werkzeuge** beide EXE-Dateien aus demselben vollständigen Werkzeugpaket auswählen und die vorhandene Funktionsprüfung ausführen. Die erneute Schnittprüfung durch den Anwender bleibt erforderlich. Ein einzelner erfolgreich geprüfter Git-Build ist keine allgemeine Mindestversionsanforderung.
 
 [Technischer Hintergrund und Prüfnachweis](PRUEFBERICHT-BUILD77-FFMPEG-AAC-20261221.md)
+
+## Bildzeitfehler bei otr-can und otr-can Light
+
+Bei eindeutig erkannten nicht eindeutigen Bildzeiten kann CAN nach sicherem Abbruch eine ausdrücklich wählbare MP4Box-Alternative anbieten. Sie nutzt dieselben Behaltebereiche keyframebasiert. MP4Box repariert vorhandene Bildzeitfehler nicht; Schnittgrenzen können abweichen. Bitte Bild, Ton, Synchronität und alle Schnittübergänge persönlich kontrollieren. In Batch-CAN wird erst nach Auswahl der betroffene Auftrag für den nächsten Start eingereiht. Die persönliche Abnahme dieser neuen Funktion steht noch aus. [Prüfhinweise](PRUEFHINWEISE-BUILD77-BILDZEIT-FALLBACK.md).

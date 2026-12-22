@@ -2,6 +2,16 @@ using System.Globalization;
 
 namespace CutAssistantNext.Media.Analysis;
 
+/// <summary>Structured cause of the existing strict rejection; the public error and rules stay unchanged.</summary>
+public sealed class FfmsAmbiguousTimecodeException(int frame, ulong previousMicroseconds, ulong currentMicroseconds)
+    : Exception("Nicht eindeutige FFMS2-Bildzeit.")
+{
+    public int Frame { get; } = frame;
+    public int Line => Frame + 1;
+    public ulong PreviousMicroseconds { get; } = previousMicroseconds;
+    public ulong CurrentMicroseconds { get; } = currentMicroseconds;
+}
+
 /// <summary>Checks FFMS2 v2 timecodes in the microsecond precision used by otr-can.</summary>
 public static class FfmsTimecodeValidator
 {
@@ -45,7 +55,8 @@ public static class FfmsTimecodeValidator
                 throw new InvalidDataException($"FFMS2-Bildzeit außerhalb des Wertebereichs in Zeile {count + 2}.");
             var current = (ulong)microseconds;
             if (count > 0 && current <= previous)
-                throw new InvalidDataException($"Doppelte oder rückwärts laufende FFMS2-Bildzeit bei Bild {count + 1} (Zeile {count + 2}).");
+                throw new InvalidDataException($"Doppelte oder rückwärts laufende FFMS2-Bildzeit bei Bild {count + 1} (Zeile {count + 2}).",
+                    new FfmsAmbiguousTimecodeException(count + 1, previous, current));
             if (requireOtrCanCfr)
             {
                 if (count == 0 && current != 0)

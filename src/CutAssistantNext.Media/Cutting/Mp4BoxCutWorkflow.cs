@@ -47,7 +47,8 @@ public sealed class Mp4BoxCutWorkflow
         CancellationToken cancellationToken = default,
         bool overwriteExistingOutput = false,
         ICutOutputAnalyzer? analyzer = null,
-        string? workingDirectory = null)
+        string? workingDirectory = null,
+        bool verifyTargetSnapshot = false, CutOutputIdentity? targetSnapshot = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(
             sourceFilePath);
@@ -95,6 +96,11 @@ public sealed class Mp4BoxCutWorkflow
             File.Exists(
                 fullOutputFilePath);
 
+        if (verifyTargetSnapshot && (Directory.Exists(fullOutputFilePath) || outputFileExists != (targetSnapshot is not null)))
+            throw new IOException("Das Ausgabeziel hat sich seit der Bildzeitentscheidung geändert.");
+        if (verifyTargetSnapshot && targetSnapshot is not null)
+            await Analysis.CutOutputIdentityVerifier.ValidateAsync(fullOutputFilePath, targetSnapshot, fullHash: true, cancellationToken).ConfigureAwait(false);
+
         if (outputFileExists &&
             !overwriteExistingOutput)
         {
@@ -102,7 +108,7 @@ public sealed class Mp4BoxCutWorkflow
                 $"Die Zieldatei existiert bereits: {fullOutputFilePath}");
         }
 
-        var expectedTarget = outputFileExists
+        var expectedTarget = verifyTargetSnapshot ? targetSnapshot : outputFileExists
             ? await Analysis.CutOutputIdentityVerifier.ReadAsync(fullOutputFilePath, cancellationToken).ConfigureAwait(false) : null;
 
         var outputDirectoryPath =

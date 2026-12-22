@@ -62,6 +62,16 @@ public partial class MainWindow
         var framesPerSecond = CutMediaAnalysisValidator.GetFramesPerSecond(analysis);
         var decision = GetBatchPreparationDecision(engineKind, analysis, plan);
         var revision = _batchEditorJob;
+        var prepareVideo = engineKind != CutEngineKind.Mp4Box &&
+            ConfiguredCutEngineFactory.RequiresPreparation(engineKind, analysis) &&
+            !VideoPreparation.ConvertsMp3(engineKind, analysis);
+        if (prepareVideo)
+        {
+            if (MessageBox.Show(dialog, VideoPreparation.ConfirmationText(engineKind, analysis),
+                "Verlustfreie Video-Vorbereitung", MessageBoxButton.YesNo, MessageBoxImage.Question,
+                MessageBoxResult.No) != MessageBoxResult.Yes || !CanQueueCurrentCut()) return false;
+            decision = null;
+        }
 
         var preparation = await Task.Run(() =>
         {
@@ -122,7 +132,7 @@ public partial class MainWindow
 
         var job = new BatchCutJob(engineKind, request)
         {
-            EditingMode = mode, PreparationDecision = decision, UseOutputDirectoryForTemp = preparation.TempAtOutput,
+            EditingMode = mode, PreparationDecision = decision, PrepareVideo = prepareVideo, UseOutputDirectoryForTemp = preparation.TempAtOutput,
             SavedCutlistPath = savedCutlist,
             DirectCutlistMode = selection.DirectMode,
             OwnCutlistUpload = ownUpload,
@@ -350,6 +360,12 @@ public partial class MainWindow
         var checks = new ToolFunctionChecks();
         return (job, progress) =>
         {
+            if (job.FrameTimeConsent is { Available: true } consent)
+            {
+                if (job.Engine != CutEngineKind.Mp4Box) throw new InvalidOperationException("Ungültiger Bildzeit-Fallback-Auftrag.");
+                return new ConfirmedFrameTimeEngine(new ConfiguredCutEngineFactory(factory, ffmpegSettings: ffmpeg)
+                    .CreateFrameTimeFallback(), consent.Failure.Evidence);
+            }
             if (job.UseMp4BoxFallback)
             {
                 progress.Report(new(CutProgressKind.Output, $"Bestätigter Motorwechsel zu MP4Box: {mp4Box.ExecutablePath}"));
@@ -378,7 +394,13 @@ public partial class MainWindow
                             ? Mp4BoxTailInstruction : offer.Mp4BoxReason + " " + Mp4BoxTailInstruction }
                         : offer, token),
                 ffmpegSettings: ffmpeg, captureBatchEvidence: true);
-            return configured.Create(job.Engine, otrCan, progress);
+            var normal = configured.Create(job.Engine, otrCan, progress);
+            if (job.PrepareVideo) normal = configured.PrepareConfirmedBatchVideo(normal, job.Engine);
+            return new FrameTimeDecisionEngine(normal, configured.CreateFrameTimeFallback(),
+                (offer, token) => BatchCutDecision.ChooseFrameTimeAsync(
+                    job.EditorSnapshot?.RequiresMp4BoxTailCheck == true
+                        ? offer with { Available = false, Reason = Mp4BoxTailInstruction }
+                        : offer, token));
         };
 
         string ResolveForBatch(BundledToolKind tool, string? path) =>

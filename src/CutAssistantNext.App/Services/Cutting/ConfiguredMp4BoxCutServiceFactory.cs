@@ -84,12 +84,37 @@ internal sealed class ConfiguredMp4BoxCutServiceFactory
     }
 
     internal async Task<Mp4BoxCutService> CreateCheckedAsync(IProgress<CutProgressUpdate>? progress,
-        CancellationToken token, IToolProbeRunner? probe = null, FfmpegSettings? toolSettings = null)
+        CancellationToken token, IToolProbeRunner? probe = null, FfmpegSettings? toolSettings = null,
+        bool verifyTargetSnapshot = false, CutOutputIdentity? targetSnapshot = null)
     {
         var path = await ResolveAvailableAsync(token, probe).ConfigureAwait(false);
         progress?.Report(new(CutProgressKind.Output, "MP4Box ist verfügbar; der bestätigte neue Schnitt wird gestartet."));
         return new Mp4BoxCutService(_runnerFactory(path, progress), new ConfiguredCutOutputAnalyzer(toolSettings),
-            checkTools: token => new ToolFunctionChecks().EnsureMp4BoxNoKnownFailureAsync(path, token, toolSettings));
+            checkTools: token => new ToolFunctionChecks().EnsureMp4BoxNoKnownFailureAsync(path, token, toolSettings),
+            verifyTargetSnapshot: verifyTargetSnapshot, targetSnapshot: targetSnapshot);
+    }
+
+    internal async Task<(bool Available, string? Reason)> CheckFrameTimeAvailabilityAsync(FfmpegSettings ffmpeg,
+        bool needsPreparation, CancellationToken token)
+    {
+        try
+        {
+            var path = await ResolveAvailableAsync(token).ConfigureAwait(false);
+            var checker = new FfmpegToolChecker();
+            var probe = await checker.CheckOneAsync(BundledToolKind.Ffprobe, ffmpeg.FfprobeExecutablePath, token).ConfigureAwait(false);
+            if (!probe.IsAvailable) return (false, probe.Message);
+            var checks = new ToolFunctionChecks();
+            await checks.EnsureMp4BoxNoKnownFailureAsync(path, token, ffmpeg).ConfigureAwait(false);
+            if (needsPreparation)
+            {
+                var pair = await checker.CheckAsync(ffmpeg, token).ConfigureAwait(false);
+                if (!FfmpegToolChecker.IsMatchingPair(pair)) return (false, "FFmpeg und ffprobe müssen aus demselben unterstützten Build stammen.");
+                await checks.EnsureNoKnownFailureAsync(ToolFunction.FfmpegStreamcopy, checks.FfmpegPaths(ffmpeg), token).ConfigureAwait(false);
+            }
+            return (true, null);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidOperationException or ArgumentException or System.ComponentModel.Win32Exception or TimeoutException)
+        { return (false, e.Message); }
     }
     internal async Task<(bool Available, string? Reason)> CheckAvailabilityAsync(CancellationToken token)
     {

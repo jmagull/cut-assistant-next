@@ -1447,12 +1447,15 @@ public partial class MainWindow : GeometryWindow
                     progressDialog.Show();
 
                     CutWorkspace? preparationWorkspace = null;
+                    var usedFrameTimeFallback = false;
                     try
                     {
                         var workingRoot = await Task.Run(() => new VideoFolderSettingsStore().Load()
                             .ResolveWorkingDirectory(outputTarget.FilePath));
                         cutRequest = cutRequest.WithWorkingDirectory(workingRoot);
                         var sourceForCut = cutRequest.OriginalFilePath;
+                        using var preparationSourceLock = requiresPreparation && engineKind != CutEngineKind.Mp4Box
+                            ? new FileStream(sourceForCut, FileMode.Open, FileAccess.Read, FileShare.Read) : null;
                         if (requiresPreparation)
                         {
                             preparationWorkspace = await Task.Run(() => CutWorkspace.Create(outputTarget.FilePath,
@@ -1498,9 +1501,37 @@ public partial class MainWindow : GeometryWindow
                             cutRequest = cutRequest.WithSourceFilePath(temporaryVideo);
                         }
 
-                        var cutResult = measuredTail is not null && cutEngine is Mp4BoxCutService mp4Box
-                            ? await mp4Box.RunWithTailRangeAsync(cutRequest, measuredTail, progress, cancellationTokenSource.Token)
-                            : await cutEngine.RunWithResultAsync(cutRequest, progress, cancellationTokenSource.Token);
+                        CutResult cutResult;
+                        try
+                        {
+                            cutResult = measuredTail is not null && cutEngine is Mp4BoxCutService mp4Box
+                                ? await mp4Box.RunWithTailRangeAsync(cutRequest, measuredTail, progress, cancellationTokenSource.Token)
+                                : await cutEngine.RunWithResultAsync(cutRequest, progress, cancellationTokenSource.Token);
+                        }
+                        catch (OtrCanFrameTimeFailureException failure)
+                        {
+                            if (preparationWorkspace is not null)
+                            {
+                                var oldWorkspace = preparationWorkspace.DirectoryPath;
+                                await Task.Run(preparationWorkspace.Dispose);
+                                preparationWorkspace = null;
+                                if (Directory.Exists(oldWorkspace))
+                                    throw new IOException("Die bisherige Arbeitskopie konnte nicht bereinigt werden. Kein MP4Box-Neustart.");
+                            }
+                            cutRequest = cutRequest.WithSourceFilePath(cutRequest.OriginalFilePath);
+                            cutResult = await cutEngineFactory.CreateFrameTimeFallback().DecideAsync(failure, cutRequest,
+                                (offer, token) => Dispatcher.InvokeAsync(() =>
+                                {
+                                    token.ThrowIfCancellationRequested();
+                                    var choices = new AudioMp4BoxFallbackDialog(offer, Path.GetFileName(outputTarget.FilePath)) { Owner = (Window?)progressDialog ?? this };
+                                    using var registration = token.Register(() => Dispatcher.BeginInvoke(new Action(() =>
+                                    {
+                                        if (choices.IsVisible) choices.Close();
+                                    })));
+                                    return choices.ShowDialog() == true && choices.SelectedChoice == AudioRecoveryChoice.Mp4Box;
+                                }, System.Windows.Threading.DispatcherPriority.Normal, token).Task, progress, cancellationTokenSource.Token);
+                            usedFrameTimeFallback = true;
+                        }
                         var reviewIdentity = await CutReviewOutput.CaptureAsync(cutResult, cutRequest.OutputFilePath);
                         completionViewModel = new CutCompletionViewModel(cutResult, reviewIdentity: reviewIdentity)
                         {
@@ -1510,7 +1541,7 @@ public partial class MainWindow : GeometryWindow
                         cutSucceeded = true;
                         SetRepeatableCutReview(completionViewModel);
                         _lastSuccessfulCutMediaPath = originalFilePath;
-                        _lastSuccessfulCutEngine = cutEngine switch
+                        _lastSuccessfulCutEngine = usedFrameTimeFallback ? CutEngineKind.Mp4Box : cutEngine switch
                         {
                             OtrCanMp4BoxFallbackCutService { UsedMp4Box: true } => CutEngineKind.Mp4Box,
                             OtrCanMp4BoxFallbackCutService { UsedOtrCanLight: true } => CutEngineKind.OtrCanLight,

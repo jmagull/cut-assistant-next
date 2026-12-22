@@ -1,6 +1,9 @@
 using CutAssistantNext.Core.Cutting;
 using CutAssistantNext.App.Settings;
 using CutAssistantNext.Media.Analysis;
+using CutAssistantNext.Media.Cutting;
+using CutAssistantNext.Media.Tools;
+using System.IO;
 
 namespace CutAssistantNext.App.Services.Cutting;
 
@@ -87,16 +90,76 @@ internal sealed class ConfiguredCutEngineFactory
 
     internal ICutEngine CreateConfirmedMp4BoxFallback() => new ConfirmedMp4BoxFallback(CreateMp4BoxFallbackAsync);
 
+    internal FrameTimeFallback CreateFrameTimeFallback()
+    {
+        var ffmpeg = _ffmpegSettings ?? new FfmpegSettingsStore().Load() ?? FfmpegSettings.CreateDefault();
+        return new FrameTimeFallback(async (evidence, token) =>
+        {
+            var available = await _mp4BoxFactory.CheckFrameTimeAvailabilityAsync(ffmpeg, evidence.NeedsPreparation, token).ConfigureAwait(false);
+            if (!available.Available) return available;
+            if (evidence.NeedsPreparation && !File.Exists(evidence.IndexerPath))
+                return (false, "FFMS2 für die erneute Prüfung der AVI-Arbeitskopie fehlt.");
+            var request = evidence.OriginalRequest;
+            var bytes = new FileInfo(request.OriginalFilePath).Length;
+            var estimate = CutStorageEstimate.Mp4Box(bytes);
+            if (evidence.NeedsPreparation) estimate = estimate with { WorkingBytes = checked(estimate.WorkingBytes + bytes * 2) };
+            var space = CutStoragePreflight.Check(request.WorkingDirectory ?? Path.GetDirectoryName(request.OutputFilePath)!,
+                request.OutputFilePath, estimate, null);
+            if (space.Working.AvailableBytes is null || space.Target.AvailableBytes is null)
+                return (false, "Der freie Speicherplatz für die MP4Box-Alternative konnte nicht vollständig geprüft werden.");
+            return space.LowSpace ? (false, "Nicht genügend freier Speicherplatz für die MP4Box-Alternative.") : available;
+        }, async (evidence, progress, token) =>
+        {
+            var engine = await _mp4BoxFactory.CreateCheckedAsync(progress, token, toolSettings: ffmpeg,
+                verifyTargetSnapshot: true, targetSnapshot: evidence.ExpectedTarget).ConfigureAwait(false);
+            return evidence.NeedsPreparation ? CreatePreparedEngine(engine, ffmpeg, evidence) : engine;
+        });
+    }
+
+    internal ICutEngine PrepareConfirmedBatchVideo(ICutEngine normal, CutEngineKind kind)
+    {
+        var ffmpeg = _ffmpegSettings ?? new FfmpegSettingsStore().Load() ?? FfmpegSettings.CreateDefault();
+        var resolver = new ToolPathResolver();
+        var probe = resolver.Resolve(BundledToolKind.Ffprobe, ffmpeg.FfprobeExecutablePath);
+        var encoder = resolver.Resolve(BundledToolKind.Ffmpeg, ffmpeg.FfmpegExecutablePath);
+        return new PreparedBatchVideoEngine(normal, kind, new FfprobeRunner(probe).RunAsync,
+            (input, output, analysis, progress, token) => VideoPreparation.PrepareAsync(input, output, analysis,
+                encoder, probe, progress ?? new Progress<CutProgressUpdate>(), token),
+            async token =>
+            {
+                var matching = await new FfmpegToolChecker().CheckAsync(ffmpeg, token).ConfigureAwait(false);
+                if (!FfmpegToolChecker.IsMatchingPair(matching)) throw new InvalidOperationException("FFmpeg/ffprobe-Paar nicht verfügbar.");
+                await new ToolFunctionChecks().EnsureNoKnownFailureAsync(ToolFunction.FfmpegStreamcopy, [encoder, probe], token).ConfigureAwait(false);
+            });
+    }
+
     private async Task<ICutEngine> CreateMp4BoxFallbackAsync(IProgress<CutProgressUpdate>? reporter, CancellationToken token)
     {
         var alternative = await _mp4BoxFactory.CreateCheckedAsync(reporter, token, toolSettings: _ffmpegSettings).ConfigureAwait(false);
         var ffmpeg = _ffmpegSettings ?? new FfmpegSettingsStore().Load() ?? FfmpegSettings.CreateDefault();
+        return CreatePreparedEngine(alternative, ffmpeg);
+    }
+
+    private static ICutEngine CreatePreparedEngine(ICutEngine alternative, FfmpegSettings ffmpeg, FrameTimeFallbackEvidence? frameTime = null)
+    {
         var resolver = new ToolPathResolver();
         var ffmpegPath = resolver.Resolve(BundledToolKind.Ffmpeg, ffmpeg.FfmpegExecutablePath);
         var ffprobePath = resolver.Resolve(BundledToolKind.Ffprobe, ffmpeg.FfprobeExecutablePath);
         return new Mp4BoxFallbackPreparation(alternative, new FfprobeRunner(ffprobePath).RunAsync,
-            (input, output, analysis, updates, cancellation) => VideoPreparation.PrepareAsync(
-                input, output, analysis, ffmpegPath, ffprobePath, updates ?? new Progress<CutProgressUpdate>(), cancellation));
+            async (input, output, analysis, updates, cancellation) =>
+            {
+                var reporter = updates ?? new Progress<CutProgressUpdate>();
+                await VideoPreparation.PrepareAsync(input, output, analysis, ffmpegPath, ffprobePath, reporter, cancellation).ConfigureAwait(false);
+                if (frameTime is null) return;
+                // A new remux must produce exactly the same complete time/keyframe lists.
+                var index = Path.Combine(Path.GetDirectoryName(output)!, "verify.ffindex");
+                await new CutToolRunner().RunAsync(frameTime.IndexerPath, ["-c", "-k", output, index], reporter, cancellation).ConfigureAwait(false);
+                if (!File.Exists(index) || new FileInfo(index).Length == 0 ||
+                    (await CutOutputIdentityVerifier.ReadAsync(index + "_track00.tc.txt", cancellation).ConfigureAwait(false)).Sha256 != frameTime.TimecodeHash ||
+                    (await CutOutputIdentityVerifier.ReadAsync(index + "_track00.kf.txt", cancellation).ConfigureAwait(false)).Sha256 != frameTime.KeyframeHash)
+                    throw new InvalidDataException("Die erneut vorbereitete MP4 hat andere Bild- oder Keyframe-Zeiten. Kein MP4Box-Schnitt gestartet.");
+                reporter.Report(new(CutProgressKind.Output, "Bild- und Keyframe-Zeitlisten der neu vorbereiteten MP4 stimmen exakt mit dem bestätigten Versuch überein."));
+            });
     }
 
     private sealed class ConfirmedMp4BoxFallback(
@@ -152,5 +215,6 @@ internal sealed class ConfiguredCutEngineFactory
             await new ToolFunctionChecks().EnsureNoKnownFailureAsync(ToolFunction.FfmpegStreamcopy,
                 [paths.Ffmpeg, paths.Ffprobe], token).ConfigureAwait(false);
         }, retainedAudioStreamIndex: legacyIndex, verifiedAudioStreamIndices: verifiedIndices,
-            copyAudioPackets: copyAudioPackets);
+            copyAudioPackets: copyAudioPackets,
+            frameTimePacketCounter: legacyIndex is null && verifiedIndices is null ? new FfprobePacketCounter(paths.Ffprobe).RunAsync : null);
 }

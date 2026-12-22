@@ -2,6 +2,10 @@
 
 ## 2.0.0.77 – in Entwicklung (unveröffentlicht)
 
+### Bildzeitfehler – P1 (22.12.2026)
+
+Bei eindeutig klassifizierten, doppelten oder rückwärts laufenden FFMS2-Bildzeiten bricht otr-can/otr-can Light vor dem Motorstart weiterhin sicher ab. Wenn eine zeitbasierte Schnittgrundlage nachgewiesen und MP4Box verfügbar ist, bietet CAN ausdrücklich einen keyframebasierten Schnitt mit denselben Behaltebereichen an (Einzelschnitt und Batch-CAN). MP4Box repariert die Bildzeitfehler nicht; Schnittgrenzen können abweichen. Persönliche Prüfung ist erforderlich. Keine automatische Motorwahl, Zeitstempelkorrektur oder Neukodierung. [Prüfhinweise und technischer Nachweis](docs/PRUEFHINWEISE-BUILD77-BILDZEIT-FALLBACK.md).
+
 ### Werkzeugkompatibilität – Praxistest vom 21.12.2026
 
 **Hinweis zu FFmpeg und otr-can Light:**
