@@ -18,8 +18,14 @@ freigegeben; [Prüfhinweise B4/B5/B6](PRUEFHINWEISE-BUILD77-B4-B5-B6.md).
 B4/B5/B6: persönliche Zwischenabnahme am 21.12.2026: 9/14 persönlich bestanden.
 Punkt 10 auf ausdrücklichen Anwenderentscheid anhand vorhandener automatisierter
 Tests technisch akzeptiert, persönliche Prüfung entfällt. Keine Diagnosefassung.
-Punkte 11–14 offen; separate optische Nachprüfung zu Punkt 9.
-B7/B8 bleiben zurückgestellt.
+Nachtrag 22.12.2026: Die [zusammengeführte KISS-Abnahme](ABNAHMESTAND-BUILD77-KISS-20261222.md)
+bewertet Nr. 9 (optische Nachprüfung), 13 und 14 als hinreichend technisch
+bzw. durch bisherige persönliche Praxis abgedeckt. Nr. 11/12: Schutzlogik
+technisch nachgewiesen; lediglich der reale Korrekturablauf im normalen
+Betrieb bleibt als ein persönlicher Integrationsfall offen.
+P1-Praxisabnahme im bestätigten Umfang erfolgreich.
+B7/B8 als nächster Abschnitt [vorbereitet](KONZEPT-BUILD77-B7-B8-UMSETZUNGSPLAN.md),
+noch keine Implementierungsfreigabe.
 Der vollständige grüne Regressionstest ist weiterhin offen.
 LosslessCut (LLC) Import/Export ist als eigenständiges offenes Folgepaket nach
 Cluster B in der [Entwicklungsmerkliste](CAN-2.0-MERKLISTE.md) vorgemerkt.
@@ -213,7 +219,9 @@ Vorschlag:
    anstehenden Bewertungsvorgang nicht vorzeitig schließen; keine weitere
    Bewertung automatisch senden. Fehler, Timeout und unklarer Versandstatus
    lassen die bisherige sichere Fehlerbehandlung wirksam; keine falsche
-   Erfolgsmeldung oder automatischer erneuter Upload. B7 bleibt zurückgestellt.
+   Erfolgsmeldung oder automatischer erneuter Upload. B7 war zu diesem
+   Zwischenstand zurückgestellt und ist am 22.12. als nächster Abschnitt
+   vorbereitet, noch nicht umgesetzt.
 
 Ein separat angebotener Upload muss weiterhin bewusst ausgelöst und bestätigt
 werden. Ein optional ungenutzter Upload sollte nicht als fehlende persönliche

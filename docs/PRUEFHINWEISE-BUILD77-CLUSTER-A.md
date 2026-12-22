@@ -11,7 +11,18 @@ Stand 19. Dezember 2026. Die Ausgangsbasis ist der veröffentlichte Tag `v2.0.0-
 - **Zeitraster.** Für 25 fps gilt das geprüfte 40-ms-Raster. Grenzen auf dem 20-ms-Raster sind bei Light möglich, wenn FFMS2 einen nullbasierten, konstanten 50-fps-Zeitindex nachgewiesen hat und Medienanalyse und Auftrag 50 fps melden. Die Grenzen werden unverändert übernommen. Jeder Neustart prüft die Arbeitsquelle erneut.
 - **AC-3-Kanalwechsel.** ffprobe kann nach der Dekodierung die zuletzt gelesene Konfiguration in den Spurdaten melden. Für die Abwahl akzeptiert CAN eine solche Abweichung nur bei passender, tatsächlich dekodierter Konfiguration und nachgewiesener Spuridentität. Eine so erkannte Spur qualifiziert sich nicht als verbleibende Spur.
 
-## Persönliche Abnahme
+## Persönliche Abnahme (historischer Prüfstand)
+
+**Nachtrag 22.12.2026:** Die [zusammengeführte KISS-Abnahme](ABNAHMESTAND-BUILD77-KISS-20261222.md)
+bewertet die noch nicht einzeln persönlich bestätigten MP4Box-/Abbruch-/
+Batch-Varianten und die letzte Warnhinweisposition anhand der aktuellen
+erfolgreichen Dienst-, WPF- und Batch-Tests als technisch ausreichend
+nachgewiesen. Die bereits persönlichen Praxisergebnisse bleiben erhalten.
+Keine erneute gezielte Provokation eines Tonfehlers oder Wiederholung
+einer bereits ausreichend nachgewiesenen Sonderprüfung erforderlich.
+Die historische Liste dokumentiert den damaligen Stand, nicht aktuelle
+offene persönliche Pflichtprüfungen. Nicht persönlich geprüfte
+Untervarianten gelten weiterhin nicht als persönlich bestanden.
 
 Die Portable-Dateien in einem eigenen Ordner öffnen. Die Prüffassung verwendet die vorhandenen CAN-Einstellungen und benötigt die üblichen externen Pfade für FFmpeg, ffprobe, FFMS2 und GPAC.
 
@@ -20,11 +31,11 @@ Die Portable-Dateien in einem eigenen Ordner öffnen. Die Prüffassung verwendet
 | „Bon Appetit“ mit Spur-Abwahl | **Erfolgreich:** Spur-Abwahl bei 50 fps und anschließender framegenauer Schnitt mit otr-can Light. |
 | „Furiosa Teil 1“ | **Erfolgreich:** Mehrspur-Gegenlauf; sämtliche verglichenen Frame- und Audiopaketzahlen entsprechen Build 76. |
 | Vereinheitlichter Tonfehlerdialog | **Erfolgreich:** persönliche Sichtprüfung im Einzelschnitt und in Batch-CAN, Stand `71a9f1363dd7b4017bcdd2157d78f3e7e6c53f09`. |
-| „Bon Appetit“ einzeln mit Light – Abbrechen und MP4Box | **Offen (persönlich):** Abbrechen ohne übernommene Ausgabe; ausdrücklich bestätigter MP4Box-Fallback mit allen Tonspuren, Bild, Ton und Übergängen. Der Build-76-MP4Box-Schnitt ist bereits dokumentiert. |
-| „Bon Appetit“ in Batch-CAN – Verarbeitung | **Offen (persönlich):** unabhängige gesunde Aufträge, erneutes Einreihen ausschließlich des betroffenen Auftrags, erneute Quell- und Zielprüfung sowie Kontrolle des gewählten Ergebnisses. Die Sichtprüfung des Dialogs ersetzt diesen Funktionsnachweis nicht. |
-| Letzte Position des MP4Box-Warnhinweises | Der persönliche Hinweis zur Sichtbarkeit wurde aufgenommen. Der Warnhinweis bleibt jetzt beim Scrollen der Diagnose und der technischen Details sichtbar; abschließende persönliche Sichtprüfung der positionierten Warnung steht noch aus. |
+| „Bon Appetit“ einzeln mit Light – Abbrechen und MP4Box | Nicht einzeln persönlich für Build 77 bestätigt: Abbrechen ohne übernommene Ausgabe; ausdrücklich bestätigter MP4Box-Fallback mit allen Tonspuren, Bild, Ton und Übergängen. Der Build-76-MP4Box-Schnitt ist bereits dokumentiert. Technische Abbruch-/Fallback-Nachweise nach KISS-Abgleich ausreichend. |
+| „Bon Appetit“ in Batch-CAN – Verarbeitung | Nicht einzeln persönlich bestätigt: unabhängige gesunde Aufträge, erneutes Einreihen ausschließlich des betroffenen Auftrags, erneute Quell- und Zielprüfung sowie Kontrolle des gewählten Ergebnisses. Technische Nachweise nach KISS-Abgleich ausreichend; die persönliche Sichtprüfung allein hätte diesen Nachweis nicht ersetzt. |
+| Letzte Position des MP4Box-Warnhinweises | Persönlicher Hinweis aufgenommen. Der Warnhinweis bleibt beim Scrollen der Diagnose und der technischen Details sichtbar. Automatisierter Layoutnachweis erfolgreich; letzte Positionierung nicht gesondert persönlich bestätigt, keine erneute Pflichtprüfung. |
 
-Die persönlich bestätigten technischen Schnitte und der Mehrspurvergleich sowie die übernommene Sichtabnahme beziehen sich auf Build 77. Die offenen persönlichen Funktionsprüfungen bleiben nachvollziehbar und die automatisierten Nachweise gesondert dokumentiert. Cluster B ist ein eigenständiger Arbeitsabschnitt.
+Die persönlich bestätigten technischen Schnitte und der Mehrspurvergleich sowie die übernommene Sichtabnahme beziehen sich auf Build 77. Die nicht persönlich bestätigten Detailvarianten bleiben nachvollziehbar und die automatisierten Nachweise gesondert dokumentiert. Cluster B ist ein eigenständiger Arbeitsabschnitt.
 
 ## Technische Nachweise
 
@@ -76,4 +87,4 @@ Die persönliche Sichtprüfung des vereinheitlichten Dialogs (Einzelfilm und Bat
 | Portable-Programmdateien | Abgleich mit den getesteten Release-Binärdateien per SHA-256 |
 | Mitgelieferte Werkzeuge, Portable und ZIP | SHA-256-Abgleich, Dateimanifest im Prüfpaket |
 
-Der Entwicklungsstand von Cluster A wird lokal mit Commit, Git-Bundle, Portable-Prüffassung und Prüfnachweisen gesichert. Die persönliche Sichtprüfung nach der letzten optischen Änderung sowie die oben ausgewiesenen persönlichen Funktionsrestpunkte bleiben für die spätere Produktabnahme offen. Die bisherigen persönlichen und automatisierten Nachweise gelten jeweils für den angegebenen Stand.
+Der Entwicklungsstand von Cluster A wurde lokal mit Commit, Git-Bundle, Portable-Prüffassung und Prüfnachweisen gesichert. Die seinerzeit vorgesehenen persönlichen Funktionsrestpunkte und die letzte optische Prüfung gelten nach dem KISS-Abgleich als technisch ausreichend nachgewiesen, nicht als nachträglich persönlich bestanden. Die bisherigen persönlichen und automatisierten Nachweise gelten jeweils für den angegebenen Stand.

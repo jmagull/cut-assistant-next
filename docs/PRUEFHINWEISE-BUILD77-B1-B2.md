@@ -36,6 +36,16 @@ Einstellung.
 
 ## Persönliche Kurzabnahme (20.12.2026)
 
+**Nachtrag 22.12.2026:** Die persönlichen Ergebnisse einschließlich
+des nachgeholten Fremd-Cutlist-Überschreibschutzes gelten unverändert.
+Die [zusammengeführte KISS-Abnahme](ABNAHMESTAND-BUILD77-KISS-20261222.md)
+ordnet die nicht einzeln bestätigten Fehler-/Timer-/Bildraten-/
+Vorlagenvarianten den vorhandenen technischen Nachweisen zu. Keine
+zusätzliche künstliche persönliche Prüfung erforderlich. Die realen
+NTFS-Berechtigungstests und ein vollständig grüner Regressionstest
+bleiben technisch offen. Keine rückwirkende persönliche Bestätigung
+der nicht ausgeführten Einzelprüfungen.
+
 Die Portable-Prüffassung separat aus ihrem eigenen Ordner starten:
 `artifacts/prueffassung-2.0.0-build77-cluster-b1-b2/Portable/CutAssistantNext.App.exe`.
 Die Version bleibt **2.0.0.77**. Bitte nur mit Test-/Arbeitskopien eigener

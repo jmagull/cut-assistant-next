@@ -51,6 +51,15 @@ der Schreib- und Überschreibschutz gilt unverändert.
 
 ## Persönliche Abnahme (20.12.2026)
 
+**Nachtrag 22.12.2026:** Die 11 persönlich abgearbeiteten Punkte bleiben
+bestanden. Die [zusammengeführte KISS-Abnahme](ABNAHMESTAND-BUILD77-KISS-20261222.md)
+führt die nicht einzeln bestätigten Einstellungs-/Abbruchvarianten mit
+den aktuellen automatisierten Schutz-/Persistenznachweisen zusammen.
+Keine zusätzliche künstliche persönliche Wiederholungsprüfung
+erforderlich; keine rückwirkende persönliche Bestätigung von
+Detailvarianten. Der vollständig grüne technische Regressionstest bleibt
+offen.
+
 Die persönliche Abnahme der Portable-Prüffassung auf Basis des Funktionscommits
 `506c0d9c21eb04e20e6de23e99a86aea55f28db0` war erfolgreich:
 **11 von 11 persönlich abgearbeiteten Prüfpunkten bestanden.** Die nachfolgende

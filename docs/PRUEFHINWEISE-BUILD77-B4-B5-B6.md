@@ -2,6 +2,18 @@
 
 Stand: 21.12.2026 · Entwicklungsprüffassung, 9 persönliche und 1 technische Abnahme von 14 Prüfpunkten.
 
+**Nachtrag 22.12.2026 – KISS-Abnahme:** Die neun persönlich bestätigten
+Punkte bleiben unverändert gezählt. Nr. 10 bleibt ausschließlich
+technisch akzeptiert. Optische Nachprüfung Nr. 9, Nr. 13 und Nr. 14 sind
+anhand der aktuellen technischen Nachweise und bisherigen Praxisabnahmen
+ausreichend abgedeckt; sie werden nicht zusätzlich persönlich provoziert.
+Nr. 11/12: Schutz- und Freigabelogik technisch nachgewiesen; nur der
+vollständige reale Korrekturablauf bleibt als ein zusammengefasster
+persönlicher Integrationsfall für den nächsten tatsächlich benötigten
+Korrekturschnitt offen. Die historischen Testzahlen und persönlichen
+Rückmeldungen bleiben erhalten. Siehe
+[zusammengeführte KISS-Abnahme](ABNAHMESTAND-BUILD77-KISS-20261222.md).
+
 Ausgangsbasis: persönlich abgenommener B3/B9-Funktionsstand
 `506c0d9c21eb04e20e6de23e99a86aea55f28db0`, gesicherter Abnahmecommit
 `145f37ccb9092477b07a996c399232dee46c9e59`.
@@ -55,13 +67,14 @@ Originalschutz und die B1/B2/B3/B9-Logik bleiben unverändert. Kein
 automatischer Upload, keine automatische Bewertung; B7/B8 und LLC bleiben
 zurückgestellt.
 
-## Persönliche Abnahme (Zwischenstand 21.12.2026)
+## Persönliche Abnahme (ursprünglicher Zwischenstand 21.12.2026)
 
 Mit der separaten Portable-Prüffassung **2.0.0.77** und eigenen
 Testaufnahmen bzw. Testkopien arbeiten. Laut ausdrücklichem Anwenderbericht
 sind die Punkte 1–9 persönlich bestanden (9/14). Punkt 10 ist auf ausdrücklichen
-Anwenderentscheid ausschließlich technisch abgenommen; Punkte 11–14 bleiben offen.
-Die optische Nachkorrektur aus Punkt 9 ist separat persönlich nachzuprüfen.
+Anwenderentscheid ausschließlich technisch abgenommen. Die zum Zeitpunkt
+dieses Zwischenstands noch offenen Punkte 11–14 und die optische
+Nachkorrektur Nr. 9 wurden am 22.12. gemäß obigem Nachtrag neu bewertet.
 Keine echten Originaldateien verändern; gezielte Dateiveränderungen nur
 mit entbehrlichen Testausgaben durchführen.
 
@@ -75,16 +88,17 @@ mit entbehrlichen Testausgaben durchführen.
 | 6 | Zwei Batch-Filme schneiden, ersten öffnen, im Batch-Fenster zweiten auswählen, ersten Player neutral schließen. | Rückkehr zur Batch-Übersicht, beide weiterhin persönlich ungeprüft; kein falscher Bezug. | Persönlich bestanden |
 | 7 | Ersten Batch-Film persönlich im Player prüfen, anderen Auftrag auswählen, „Schließen und freigeben“. | Nur erster Film freigegeben; Haupt-/Batch-Fenster bleiben. Keine Bewertungs-/Upload-Automatik. | Persönlich bestanden |
 | 8 | Zweiten Film extern persönlich prüfen und „Als geprüft freigeben“ klicken. | Genau der ausdrücklich gewählte Film freigegeben, keine zweite Ja/Nein-Frage. | Persönlich bestanden |
-| 9 | Testausgabe nach Schnitt, vor Öffnen/externem Freigabeklick umbenennen bzw. verändern. | Keine Freigabe fehlender oder veränderter Ausgabe. Keine Auswirkung auf andere Aufträge. | Bestanden; optische Nachprüfung offen |
+| 9 | Testausgabe nach Schnitt, vor Öffnen/externem Freigabeklick umbenennen bzw. verändern. | Keine Freigabe fehlender oder veränderter Ausgabe. Keine Auswirkung auf andere Aufträge. | Persönlich bestanden; optische Nachkorrektur technisch ausreichend nachgewiesen, nicht zusätzlich persönlich geprüft. |
 | 10 | Automatisierte Playerfehler-Tests bei gültiger Ausgabeidentität prüfen. | Keine persönliche Freigabe aus fehlerhaftem Player; nachvollziehbarer Fehlerhinweis. | Technisch akzeptiert; persönliche Prüfung entfällt ausdrücklich. |
-| 11 | Test-Batch-Auftrag überarbeiten und in neue Datei schneiden; Korrekturprüfung neutral schließen. | Bisheriger Film bleibt erhalten, kein automatisches Übernehmen. | Offen |
-| 12 | Korrektur persönlich prüfen und „Schließen und freigeben“ bzw. „Geprüfte Korrektur übernehmen“ wählen. | Ausschließlich konkrete gültige Korrektur übernehmen; Hinweis auf erhaltenen bisherigen Film; keine redundante Bestätigung, beide Dateien vorhanden. | Offen |
-| 13 | Mit zwei Bildschirmen Player/Abschluss-/Batch-Fenster positionieren und erneut öffnen. | Persistente Geometrie, Fokus nur zur passenden sichtbaren Übersicht, kein Schließen fremder Ergebnisfenster. | Offen |
-| 14 | B1/B2 laden/speichern, B3/B9-Speicherstandard/Schutz und Cluster-A-Tonfehlerdialog kontrollieren. | Bisheriges Verhalten unverändert; Schutzabfragen, Tonentscheidungen, Originalschutz bleiben. | Offen |
+| 11 | Batch-Auftrag überarbeiten und in neue Datei schneiden; Korrekturprüfung neutral schließen. | Bisheriger Film bleibt erhalten, kein automatisches Übernehmen. | Schutzlogik technisch nachgewiesen; reale Integration zusammen mit Nr. 12 bei nächster tatsächlich benötigter Korrektur offen. |
+| 12 | Korrektur persönlich prüfen und „Schließen und freigeben“ bzw. „Geprüfte Korrektur übernehmen“ wählen. | Ausschließlich konkrete gültige Korrektur übernehmen; Hinweis auf erhaltenen bisherigen Film; keine redundante Bestätigung, beide Dateien vorhanden. | Schutzlogik technisch nachgewiesen; reale Integration zusammen mit Nr. 11 offen. |
+| 13 | Mit zwei Bildschirmen Player/Abschluss-/Batch-Fenster positionieren und erneut öffnen. | Persistente Geometrie, Fokus nur zur passenden sichtbaren Übersicht, kein Schließen fremder Ergebnisfenster. | Ausreichend technisch nachgewiesen und bisherige persönliche Fokusprüfung; keine gesonderte persönliche Zwei-Monitor-/DPI-Wiederholungsprüfung. |
+| 14 | B1/B2 laden/speichern, B3/B9-Speicherstandard/Schutz und Cluster-A-Tonfehlerdialog kontrollieren. | Bisheriges Verhalten unverändert; Schutzabfragen, Tonentscheidungen, Originalschutz bleiben. | Bisherige persönliche Paketabnahmen und aktuelle technische Regression ausreichend; keine erneute gesonderte persönliche Komplettprüfung. |
 
-Mit Ausnahme der ausdrücklich technisch akzeptierten Prüfung 10 bleibt die
-persönliche Sicht-/Funktionsabnahme erforderlich. Insbesondere die nicht ausdrücklich bestätigten Detailprüfungen aus
-Cluster A und B1/B2/B3/B9 bleiben korrekt offen.
+Nicht ausdrücklich bestätigte Detailprüfungen werden weiterhin nicht als
+persönlich bestanden gewertet. Ob ein zusätzlicher persönlicher Nachweis
+erforderlich ist, richtet sich nach der KISS-Abnahme vom 22.12.2026
+und dem tatsächlich verbleibenden Risiko.
 
 ### Optische Nachkorrektur zu Punkt 9
 
@@ -111,7 +125,9 @@ Farb-/Gewichtswechsel und Zurücksetzen auf den normalen Status.
   Umgebungsfehler und 2 unverändert übersprungene Tests (identische Namen
   wie unten dokumentiert), drei zusätzliche bestandene Tests.
   Ein vollständig grüner Lauf bleibt offen.
-- Persönliche Nachprüfung: mit der separaten Status-Prüffassung unter
+- Ursprünglich vorgesehene persönliche Nachprüfung (entfällt nach
+  der KISS-Entscheidung vom 22.12.; der unten beschriebene Sonderfall
+  wurde technisch nachgewiesen): mit der separaten Status-Prüffassung unter
   `artifacts/prueffassung-2.0.0-build77-cluster-b4-b5-b6-status/Portable`
   eine entbehrliche, erfolgreich geschnittene, noch ungeprüfte Testausgabe
   wie in Punkt 9 vorübergehend umbenennen bzw. in einer Testkopie ändern.
@@ -160,15 +176,17 @@ der vollständige Regressionstest bleibt mit sieben bekannten Fehlern und zwei
 Testausführung, kein Programmbuild und keine funktionale Änderung für diese
 Dokumentationsentscheidung.
 
-### Nächster persönlicher Prüfpunkt 11
+### Verbleibender persönlicher Integrationsfall Nr. 11/12
 
-Einen eigenen Test-Batch-Auftrag mit vorhandenem Schnittergebnis über
-„Cutlist überarbeiten“ bearbeiten, eine erkennbare Schnittkorrektur in eine
+Bei der nächsten tatsächlich erforderlichen Schnittkorrektur einen
+Batch-Auftrag mit vorhandenem Schnittergebnis über
+„Cutlist überarbeiten“ bearbeiten, die Schnittkorrektur in eine
 neue Datei schneiden und den Kontrollplayer der Korrektur („Korrektur prüfen“)
 mit „Schließen“ neutral beenden. Beide Dateien
 müssen erhalten bleiben; keine automatische Übernahme oder persönliche
-Freigabe der Korrektur. Die ausdrückliche Übernahme bleibt dem folgenden
-Prüfpunkt vorbehalten.
+Freigabe der Korrektur. Dann erneut prüfen und die konkrete Korrektur
+ausdrücklich übernehmen; keine zweite Ja/Nein-Frage, beide Dateien bleiben
+erhalten. Keine weiteren künstlichen Fehlerfälle; siehe KISS-Bericht.
 
 ## Automatisierte technische Prüfung
 
@@ -208,10 +226,11 @@ Ein vollständiger grüner Lauf in uneingeschränkter Umgebung bleibt erforderli
 - ZIP, Dateimanifest, TRX-Berichte, Buildprotokoll, Git-Bundle und SHA-256-Nachweis
   werden separat im B4/B5/B6-Prüfsatz abgelegt.
 
-Die B4/B5/B6-Abnahme ist mit neun persönlich bestandenen und einem technisch
-akzeptierten von 14 Prüfpunkten noch nicht
-abgeschlossen; keine Veröffentlichung oder Übernahme in main.
+Historischer Zwischenstand: neun persönlich bestandene und ein technisch
+akzeptierter von 14 Prüfpunkten. Der aktuelle risikoorientierte Stand
+ist im Nachtrag oben und im KISS-Bericht dokumentiert; keine Veröffentlichung
+oder Übernahme in main.
 
 ### Separater Praxisfall vom 21.12.2026
 
-„Das Reich der Sonne“ wurde nach ausdrücklicher Abwahl der fehlerhaften AC3-Spur mit dem neueren FFmpeg/ffprobe-Paar erfolgreich framegenau geschnitten und technisch übernommen. Das ist ein Werkzeugkompatibilitätsnachweis, keine persönliche Filmfreigabe und keine Abnahme eines B4/B5/B6-Prüfpunkts. [Technischer Prüfnachweis](PRUEFBERICHT-BUILD77-FFMPEG-AAC-20261221.md). Die automatisierten Regressionsergebnisse und offenen persönlichen Prüfpunkte bleiben unverändert.
+„Das Reich der Sonne“ wurde nach ausdrücklicher Abwahl der fehlerhaften AC3-Spur mit dem neueren FFmpeg/ffprobe-Paar erfolgreich framegenau geschnitten und technisch übernommen. Das ist ein Werkzeugkompatibilitätsnachweis, keine persönliche Filmfreigabe und keine Abnahme eines B4/B5/B6-Prüfpunkts. [Technischer Prüfnachweis](PRUEFBERICHT-BUILD77-FFMPEG-AAC-20261221.md). Die damaligen automatisierten Regressionsergebnisse und offenen persönlichen Prüfpunkte blieben zu diesem Zeitpunkt unverändert.
