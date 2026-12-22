@@ -1,6 +1,6 @@
 # CAN 2.0 – Build 77 – B4/B5/B6: Kontrollplayer und persönliche Freigabe
 
-Stand: 21.12.2026 · Entwicklungsprüffassung, persönliche Zwischenabnahme 9/14.
+Stand: 21.12.2026 · Entwicklungsprüffassung, 9 persönliche und 1 technische Abnahme von 14 Prüfpunkten.
 
 Ausgangsbasis: persönlich abgenommener B3/B9-Funktionsstand
 `506c0d9c21eb04e20e6de23e99a86aea55f28db0`, gesicherter Abnahmecommit
@@ -59,7 +59,8 @@ zurückgestellt.
 
 Mit der separaten Portable-Prüffassung **2.0.0.77** und eigenen
 Testaufnahmen bzw. Testkopien arbeiten. Laut ausdrücklichem Anwenderbericht
-sind die Punkte 1–9 persönlich bestanden (9/14); Punkte 10–14 bleiben offen.
+sind die Punkte 1–9 persönlich bestanden (9/14). Punkt 10 ist auf ausdrücklichen
+Anwenderentscheid ausschließlich technisch abgenommen; Punkte 11–14 bleiben offen.
 Die optische Nachkorrektur aus Punkt 9 ist separat persönlich nachzuprüfen.
 Keine echten Originaldateien verändern; gezielte Dateiveränderungen nur
 mit entbehrlichen Testausgaben durchführen.
@@ -75,14 +76,14 @@ mit entbehrlichen Testausgaben durchführen.
 | 7 | Ersten Batch-Film persönlich im Player prüfen, anderen Auftrag auswählen, „Schließen und freigeben“. | Nur erster Film freigegeben; Haupt-/Batch-Fenster bleiben. Keine Bewertungs-/Upload-Automatik. | Persönlich bestanden |
 | 8 | Zweiten Film extern persönlich prüfen und „Als geprüft freigeben“ klicken. | Genau der ausdrücklich gewählte Film freigegeben, keine zweite Ja/Nein-Frage. | Persönlich bestanden |
 | 9 | Testausgabe nach Schnitt, vor Öffnen/externem Freigabeklick umbenennen bzw. verändern. | Keine Freigabe fehlender oder veränderter Ausgabe. Keine Auswirkung auf andere Aufträge. | Bestanden; optische Nachprüfung offen |
-| 10 | Geeigneten Player-Fehler mit Testausgabe hervorrufen. | Keine persönliche Freigabe aus fehlerhaftem Player; nachvollziehbarer Fehlerhinweis. | Offen |
+| 10 | Automatisierte Playerfehler-Tests bei gültiger Ausgabeidentität prüfen. | Keine persönliche Freigabe aus fehlerhaftem Player; nachvollziehbarer Fehlerhinweis. | Technisch akzeptiert; persönliche Prüfung entfällt ausdrücklich. |
 | 11 | Test-Batch-Auftrag überarbeiten und in neue Datei schneiden; Korrekturprüfung neutral schließen. | Bisheriger Film bleibt erhalten, kein automatisches Übernehmen. | Offen |
 | 12 | Korrektur persönlich prüfen und „Schließen und freigeben“ bzw. „Geprüfte Korrektur übernehmen“ wählen. | Ausschließlich konkrete gültige Korrektur übernehmen; Hinweis auf erhaltenen bisherigen Film; keine redundante Bestätigung, beide Dateien vorhanden. | Offen |
 | 13 | Mit zwei Bildschirmen Player/Abschluss-/Batch-Fenster positionieren und erneut öffnen. | Persistente Geometrie, Fokus nur zur passenden sichtbaren Übersicht, kein Schließen fremder Ergebnisfenster. | Offen |
 | 14 | B1/B2 laden/speichern, B3/B9-Speicherstandard/Schutz und Cluster-A-Tonfehlerdialog kontrollieren. | Bisheriges Verhalten unverändert; Schutzabfragen, Tonentscheidungen, Originalschutz bleiben. | Offen |
 
-Die persönliche Sicht-/Funktionsabnahme ist nicht durch automatisierte Tests
-ersetzbar. Insbesondere die nicht ausdrücklich bestätigten Detailprüfungen aus
+Mit Ausnahme der ausdrücklich technisch akzeptierten Prüfung 10 bleibt die
+persönliche Sicht-/Funktionsabnahme erforderlich. Insbesondere die nicht ausdrücklich bestätigten Detailprüfungen aus
 Cluster A und B1/B2/B3/B9 bleiben korrekt offen.
 
 ### Optische Nachkorrektur zu Punkt 9
@@ -125,46 +126,49 @@ Farb-/Gewichtswechsel und Zurücksetzen auf den normalen Status.
   unterbrochen; die separate Kopie anschließend vollständig vervollständigt
   und geprüft. Die ursprüngliche Fassung wurde nicht geändert.
 
-### Prüfpunkt 10: Vorschlag für eine getrennte Fehler-Prüffassung (noch offen)
+### Prüfpunkt 10: Automatisierter technischer Nachweis (akzeptiert)
 
-Keine Ausgabedatei umbenennen, ersetzen, sperren oder beschädigen: das würde
-lediglich die Identitäts-/Zugriffsprüfung aus Punkt 9 wiederholen. Auch nicht
-die globale libmpv-DLL, den PATH, die reguläre Installation oder Treiber
-manipulieren; das könnte bereits den Hauptplayer oder den Programmstart treffen.
+Am 21.12.2026 hat der Anwender auf die persönliche Prüfung des künstlichen
+Playerfehlers und ausdrücklich auf eine separate Diagnose-Prüffassung verzichtet.
+Es werden keine zusätzlichen Diagnosefunktionen entwickelt. Der vorhandene
+Quellcode und der gesicherte Regressionstest des Status-Korrekturstands
+`6ca26f8409ef79bb11c812cdb6eb7352a2450707` wurden dafür abgeglichen.
 
-Vorgeschlagen wird eine einmalige, klar als Diagnose gekennzeichnete
-separate Portable-Prüffassung, ausschließlich mit Testaufnahmen und
-eigenem temporären Benutzer-/Einstellungsbereich. Der vorhandene
-`CutReviewController` besitzt eine Fensterfabrik; `CutReviewWindow` erhält
-einen `IMediaPlayerService`, und `MpvMediaPlayerService` kann einen
-`ILibMpvClient` erhalten. Der reguläre Hauptplayer bleibt unangetastet.
+| Vorhandener automatisierter Test | Aussage | Ergebnis |
+| --- | --- | --- |
+| `CutReviewApprovalUiTests.ExplicitApprovalUsesOnlyTheOpenedResultAndClosesItsOwnCompanion` – `load-failure` | Fehler beim Anfahren der Prüfstelle nach gültiger Ausgabeidentität; Freigabeschaltfläche deaktiviert, auch ein ausgelöstes Klickereignis bewirkt keine Freigabe. | Bestanden |
+| Derselbe Test – `player-error` | Nach Öffnen der identitätsgeprüften Ausgabe meldet der Player einen Dekodierfehler. Keine Freigabe, auch nicht bei ausgelöstem Klick; neutrales Schließen bleibt möglich. | Bestanden |
+| Derselbe Test – `dispose-failure` | Fehler beim Freigeben der Playerressourcen; Fehler wird weitergegeben, persönliche Freigabe wird nicht gespeichert. | Bestanden |
+| `MpvMediaPlayerServiceTests.ErrorEvent_SetsErrorState` und `PauseDoesNotMakeAnInactiveMediaContextReusable` (Fehlerfall) | Playerfehler führt zum Fehlerzustand; Pausieren macht den fehlerhaften Medienkontext nicht wieder verwendbar. | Bestanden |
+| `BatchReviewApprovalIsBoundToTheOpenedRowNotTheLaterSelection` (beide Varianten) | Freigabe bleibt dem tatsächlich geöffneten Auftrag zugeordnet; veränderte Ausgabe wird abgelehnt. | Bestanden |
 
-1. Zwei kleine Testfilme erfolgreich in den Batch schneiden, Ausgabeidentitäten
-   erfassen lassen. Vor dem Versuch SHA-256 und Dateimetadaten festhalten.
-2. Nur für den ersten gewählten Kontrollplayer und nur beim ersten tatsächlichen
-   Laden gezielt einen echten nativen libmpv-Fehler herbeiführen: ein
-   diagnostischer, weiterleitender Client soll den nativen Ladebefehl nach
-   erfolgreich durchlaufenem `OpenVerifiedAsync` mit einem bewusst ungültigen
-   lokalen Ladeparameter (z. B. erzwungenem nicht vorhandenen Demuxer) ausführen.
-   Die konkrete Variante ist erst in der isolierten Testfassung gegen die
-   mitgelieferte libmpv-Version nachzuweisen. Keine künstliche Freigabesperre
-   und keine vorgetäuschte Identitätsprüfung; den realen Fehler/Exception bzw.
-   `MediaPlayerState.Error` durch den normalen Kontrollplayerpfad verarbeiten.
-3. Kontrollplayer: verständlicher Fehlerhinweis; „Schließen und freigeben“
-   nicht ausführbar. Neutral schließen; der erste Film bleibt persönlich
-   ungeprüft, der zweite unverändert. Kein Upload, keine Bewertung.
-4. Den Fehlerauslöser einmalig automatisch deaktivieren bzw. die unveränderte
-   reguläre Prüffassung verwenden; zweiten Auftrag normal öffnen und ggf.
-   ausdrücklich freigeben. SHA-256/Metadaten der Testausgaben erneut vergleichen.
-5. Den nativen Fehler, erfolgreiche Identitätsprüfung vor dem Fehler,
-   Freigabestatus beider Aufträge und die Wiederherstellung protokollieren.
-   Nur wenn alle Nachweise vorliegen, Punkt 10 persönlich als bestanden markieren.
+Die drei WPF-Fehlerszenarien prüfen den Freigabestatus beider Testausgaben,
+unterbleibende Freigabe-Commits, den Fortbestand fremder Fenster und die einmalige
+Entsorgung des Players. Sie verwenden gültig erfasste Testdateiidentitäten und einen
+Player-Testdouble; die Media-Tests verwenden einen Native-Client-Testdouble.
+Der Kontrollplayer bindet die Fehlermeldung im vorhandenen roten Fehlerbereich
+ein. Eine echte Störung des nativen Decoders und die konkrete visuelle Darstellung
+dieses künstlichen Fehlers sind nicht persönlich geprüft und nicht gesondert
+visuell automatisiert nachgewiesen. Die Tests sind für den technischen Nachweis
+der Freigabesperre und der Fehlerisolation ausreichend. Punkt 10 zählt daher als
+technisch akzeptiert, ausdrücklich nicht als persönlich bestanden.
 
-Dies ist ausschließlich ein Vorschlag. Die konkrete Diagnosefassung, ihr
-Schalter und der native Fehlerauslöser wurden noch nicht umgesetzt oder
-persönlich geprüft. Die vorhandenen automatisierten Playerfehler-Tests
-(`CutReviewApprovalUiTests.cs`, Szenarien `load-failure`, `player-error`
-und `dispose-failure`) bleiben getrennte technische Nachweise.
+Nachweis: vorhandene TRX-Dateien unter
+`artifacts/prueffassung-2.0.0-build77-cluster-b4-b5-b6-status/test-full/`;
+der vollständige Regressionstest bleibt mit sieben bekannten Fehlern und zwei
+übersprungenen Tests weiterhin nicht vollständig grün. Keine erneute
+Testausführung, kein Programmbuild und keine funktionale Änderung für diese
+Dokumentationsentscheidung.
+
+### Nächster persönlicher Prüfpunkt 11
+
+Einen eigenen Test-Batch-Auftrag mit vorhandenem Schnittergebnis über
+„Cutlist überarbeiten“ bearbeiten, eine erkennbare Schnittkorrektur in eine
+neue Datei schneiden und den Kontrollplayer der Korrektur („Korrektur prüfen“)
+mit „Schließen“ neutral beenden. Beide Dateien
+müssen erhalten bleiben; keine automatische Übernahme oder persönliche
+Freigabe der Korrektur. Die ausdrückliche Übernahme bleibt dem folgenden
+Prüfpunkt vorbehalten.
 
 ## Automatisierte technische Prüfung
 
@@ -204,7 +208,8 @@ Ein vollständiger grüner Lauf in uneingeschränkter Umgebung bleibt erforderli
 - ZIP, Dateimanifest, TRX-Berichte, Buildprotokoll, Git-Bundle und SHA-256-Nachweis
   werden separat im B4/B5/B6-Prüfsatz abgelegt.
 
-Die persönliche B4/B5/B6-Abnahme ist mit 9/14 Zwischenstand noch nicht
+Die B4/B5/B6-Abnahme ist mit neun persönlich bestandenen und einem technisch
+akzeptierten von 14 Prüfpunkten noch nicht
 abgeschlossen; keine Veröffentlichung oder Übernahme in main.
 
 ### Separater Praxisfall vom 21.12.2026

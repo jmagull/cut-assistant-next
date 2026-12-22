@@ -15,8 +15,10 @@ B3 und der zugehörige Einstellungspunkt B9 wurden separat umgesetzt und am
 [Prüfhinweise Build 77 B3/B9](PRUEFHINWEISE-BUILD77-B3-B9.md).
 Der Entwicklungsabschnitt B4/B5/B6 wurde am 20.12.2026 ausdrücklich zur Umsetzung
 freigegeben; [Prüfhinweise B4/B5/B6](PRUEFHINWEISE-BUILD77-B4-B5-B6.md).
-B4/B5/B6: persönliche Zwischenabnahme am 21.12.2026: 9/14 bestanden,
-Punkte 10–14 offen; separate optische Nachprüfung zu Punkt 9.
+B4/B5/B6: persönliche Zwischenabnahme am 21.12.2026: 9/14 persönlich bestanden.
+Punkt 10 auf ausdrücklichen Anwenderentscheid anhand vorhandener automatisierter
+Tests technisch akzeptiert, persönliche Prüfung entfällt. Keine Diagnosefassung.
+Punkte 11–14 offen; separate optische Nachprüfung zu Punkt 9.
 B7/B8 bleiben zurückgestellt.
 Der vollständige grüne Regressionstest ist weiterhin offen.
 LosslessCut (LLC) Import/Export ist als eigenständiges offenes Folgepaket nach

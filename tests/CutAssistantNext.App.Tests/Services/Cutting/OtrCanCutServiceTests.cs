@@ -321,6 +321,59 @@ public sealed class OtrCanCutServiceTests : IDisposable
     }
 
     [Theory]
+    [InlineData("avi", true)]
+    [InlineData("mp4", true)]
+    [InlineData("avi", false)]
+    [InlineData("mp4", false)]
+    public async Task ObservedDuplicateAtFrame257StopsBothEnginesWithoutImplicitFallback(string format, bool copyAudioPackets)
+    {
+        var original = Path.Combine(_root, "original." + format);
+        File.WriteAllText(original, "original");
+        var source = format == "avi" ? Path.Combine(_root, "prepared.mp4") : original;
+        if (source != original) File.WriteAllText(source, "prepared original");
+        var target = Path.Combine(_root, "final.mp4");
+        File.WriteAllText(target, "existing");
+        // The observed error is outside the keep range; the whole index still must pass.
+        var request = new CutRequest(original, target,
+            [new(TimeSpan.FromSeconds(10), TimeSpan.FromSeconds(5))], 50,
+            overwriteExistingOutput: true, sourceFilePath: source);
+        var times = Enumerable.Range(1, 1500).Select(frame => frame switch
+        {
+            1 => 20,
+            <= 250 => (frame + 2) * 20,
+            <= 256 => (frame + 3) * 20,
+            _ => (frame + 2) * 20
+        }).Select(ms => ms.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        var runner = new FakeRunner { Timecodes = "# timecode format v2\n" + string.Join('\n', times) + "\n" };
+        var service = new OtrCanCutService(_tools, runner, (path, _) => Task.FromResult(
+            Analysis(format: path == original ? format : "mp4") with
+            {
+                VideoStreams = [new(0, "h264", null, 1280, 720, null, null, 50, null)],
+                AudioStreams = [new(1, "mp3", null, 48000, 2, "stereo")]
+            }), copyAudioPackets: copyAudioPackets);
+        var wrapped = new OtrCanMp4BoxFallbackCutService(service,
+            (_, _) => throw new InvalidOperationException("Unexpected MP4Box start"),
+            (_, _) => throw new InvalidOperationException("Unexpected audio decision"), repair: null,
+            availability: _ => throw new InvalidOperationException("Unexpected audio fallback preflight"));
+        var updates = new List<CutProgressUpdate>();
+
+        var error = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            wrapped.RunAsync(request, new ImmediateProgress(updates)));
+
+        const string expected = "Doppelte oder rückwärts laufende FFMS2-Bildzeit bei Bild 257 (Zeile 258).";
+        Assert.Equal(expected, Assert.IsType<InvalidDataException>(error.InnerException).Message);
+        Assert.Contains(updates, update => update.Message.Contains(expected));
+        Assert.Single(runner.Calls);
+        Assert.Equal(_tools.Indexer, runner.Calls[0].Path);
+        Assert.Equal(source, runner.Calls[0].Args[2]);
+        Assert.False(wrapped.UsedMp4Box);
+        Assert.Equal("original", File.ReadAllText(original));
+        if (source != original) Assert.Equal("prepared original", File.ReadAllText(source));
+        Assert.Equal("existing", File.ReadAllText(target));
+        Assert.Empty(Directory.GetDirectories(_root));
+    }
+
+    [Theory]
     [InlineData("avi", "0\n840\n880\n920\n")]
     [InlineData("mp4", "0\n840\n880\n920\n")]
     [InlineData("avi", "0\n40\n80\n160\n")]

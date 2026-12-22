@@ -120,6 +120,28 @@ public sealed class FfmsTimecodeValidatorTests
         Assert.Contains("Bild 4", error.Message);
     }
 
+    [Fact]
+    public async Task Observed50FpsOffsetGapAndDuplicateAreRejectedAtFrame257()
+    {
+        // Reconstruct the measured prefix: 20 -> 80 ms, 5040 -> 5080 ms,
+        // then 5180 -> 5180 ms. No recording or native tool is required.
+        var times = Enumerable.Range(1, 260).Select(frame => frame switch
+        {
+            1 => 20,
+            <= 250 => (frame + 2) * 20,
+            <= 256 => (frame + 3) * 20,
+            _ => (frame + 2) * 20
+        }).Select(ms => ms.ToString(CultureInfo.InvariantCulture));
+        var text = "# timecode format v2\n" + string.Join('\n', times) + "\n";
+        using var generic = new StringReader(text);
+        using var motor = new StringReader(text);
+        const string expected = "Doppelte oder rückwärts laufende FFMS2-Bildzeit bei Bild 257 (Zeile 258).";
+        Assert.Equal(expected, (await Assert.ThrowsAsync<InvalidDataException>(() =>
+            FfmsTimecodeValidator.ValidateAsync(generic))).Message);
+        Assert.Equal(expected, (await Assert.ThrowsAsync<InvalidDataException>(() =>
+            FfmsTimecodeValidator.ValidateForOtrCanAsync(motor))).Message);
+    }
+
     [Theory]
     [InlineData(20)]
     [InlineData(40)]
