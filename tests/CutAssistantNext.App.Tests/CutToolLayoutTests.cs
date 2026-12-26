@@ -529,6 +529,264 @@ public sealed class CutToolLayoutTests
     });
 
     [Fact]
+    public void BatchB8CountsOnlyEligibleSelectionAndUsesTheB7CompletionLogic() => OnUiThread(_ =>
+    {
+        var root = Directory.CreateTempSubdirectory("can-b8-selection-").FullName;
+        var source = Path.Combine(root, "movie.mp4");
+        File.WriteAllText(source, "source");
+        var ratings = 0;
+        var uploads = 0;
+        var reviews = 0;
+        var window = new BatchCutWindow(() => true, review: (_, _) => { reviews++; return Task.CompletedTask; },
+            upload: _ => { uploads++; return Task.FromResult(new CutlistUploadResult("42", "OK")); },
+            rate: _ => { ratings++; return Task.FromResult(true); });
+        try
+        {
+            var rating = new UsedCutlistRatingContext(CutAssistantNext.App.Tests.Services.CutlistRatingTests.Source("12345"), source);
+            var approvedRating = new UsedCutlistRatingContext(CutAssistantNext.App.Tests.Services.CutlistRatingTests.Source("67890"), source);
+            var jobs = new[] { Make("plain"), Make("rating") with { CutlistRating = rating },
+                Make("upload") with { OwnCutlistUpload = new("movie.cutlist", "movie.mp4", "owned", [1]) },
+                Make("unselected"), Make("revision"), Make("already-approved") with { CutlistRating = approvedRating },
+                Make("empty-output"), Make("failed") };
+            foreach (var job in jobs)
+                window.Enqueue(job, _ => new BatchTestEngine((request, _, _) =>
+                {
+                    if (job == jobs[^1]) throw new IOException("Testfehler");
+                    File.WriteAllText(request.OutputFilePath, job == jobs[^2] ? "" : "result");
+                    return Task.CompletedTask;
+                }));
+            RunOnDispatcher(window.StartWaitingAsync);
+            var list = Get<ListBox>(window, "ReviewJobs");
+            var cut = Get<ListBox>(window, "CutJobs");
+            var failed = Get<ListBox>(window, "FailedJobs");
+            var decisions = Get<ListBox>(window, "DecisionJobs");
+            var approve = Get<Button>(window, "ApproveButton");
+            Assert.Equal(SelectionMode.Extended, list.SelectionMode);
+            Assert.All(new[] { cut, failed, decisions }, box => Assert.Equal(SelectionMode.Single, box.SelectionMode));
+            Assert.Empty(list.SelectedItems); // Finishing a cut never selects it for approval.
+            AssertCount(0);
+            var rows = list.Items.Cast<BatchCutRow>().ToArray();
+            Assert.Equal(7, rows.Length);
+            Assert.Null(rows[6].ReviewIdentity);
+            Assert.Equal(BatchCutStatus.Failed, Assert.IsType<BatchCutRow>(Assert.Single(failed.Items.Cast<object>())).State);
+
+            // Neither inspecting nor selecting a film constitutes approval.
+            list.SelectedItems.Add(rows[0]);
+            AssertCount(1);
+            RunOnDispatcher(async () =>
+            {
+                Get<Button>(window, "ReviewButton").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+                while (reviews == 0 || !Get<Button>(window, "ReviewButton").IsEnabled) await Task.Delay(10, timeout.Token);
+            });
+            Assert.False(rows[0].IsApproved);
+            RunOnDispatcher(async () => Assert.True(await window.ApproveReviewedAsync(rows[5])));
+            rows[4].SetRevision(true);
+            foreach (var index in new[] { 1, 2, 4, 5, 6 }) list.SelectedItems.Add(rows[index]);
+            AssertCount(3);
+            Assert.False(Get<Button>(window, "ReviewButton").IsEnabled);
+            Assert.False(Get<Button>(window, "RemoveButton").IsEnabled);
+            Assert.False(Get<Button>(window, "CopyButton").IsEnabled);
+            Assert.Equal(Visibility.Collapsed, Get<Button>(window, "RateCutlistButton").Visibility);
+            Assert.Equal(Visibility.Collapsed, Get<Button>(window, "UploadCutlistButton").Visibility);
+            Assert.False(approve.IsDefault);
+            Assert.False(approve.Focusable);
+            Assert.All(rows.Take(5), row => Assert.False(row.IsApproved));
+
+            RunOnDispatcher(async () =>
+            {
+                approve.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                await Field<Task>(window, "_activeApproval");
+            });
+            Assert.All(rows.Take(3), row => Assert.True(row.IsApproved));
+            Assert.False(rows[3].IsApproved);
+            Assert.False(rows[4].IsApproved);
+            Assert.False(rows[6].IsApproved);
+            Assert.DoesNotContain(rows[0], list.Items.Cast<BatchCutRow>());
+            Assert.Contains(rows[1], list.Items.Cast<BatchCutRow>());
+            Assert.Contains(rows[2], list.Items.Cast<BatchCutRow>());
+            Assert.Equal(0, ratings);
+            Assert.Equal(0, uploads);
+            AssertCount(0);
+            Assert.Contains("Freigegeben: 4", Get<TextBlock>(window, "QueueStatus").Text);
+
+            // Optional actions are still explicit, using the accepted B7 removal rules.
+            list.SelectedItems.Clear();
+            list.SelectedItem = rows[1];
+            Assert.Equal(Visibility.Visible, Get<Button>(window, "RateCutlistButton").Visibility);
+            RunOnDispatcher(async () => Assert.True(await window.RateReviewedAsync(rows[1])));
+            Assert.DoesNotContain(rows[1], list.Items.Cast<BatchCutRow>());
+            list.SelectedItem = rows[2];
+            Assert.Equal(Visibility.Visible, Get<Button>(window, "UploadCutlistButton").Visibility);
+            RunOnDispatcher(async () => Assert.True(await window.UploadReviewedAsync(rows[2], () => true)));
+            Assert.DoesNotContain(rows[2], list.Items.Cast<BatchCutRow>());
+            Assert.Equal(1, ratings);
+            Assert.Equal(1, uploads);
+            Assert.Contains(rows[3], list.Items.Cast<BatchCutRow>());
+            Assert.Contains(rows[4], list.Items.Cast<BatchCutRow>());
+            Assert.Contains(rows[6], list.Items.Cast<BatchCutRow>());
+            Assert.Equal("source", File.ReadAllText(source));
+            Assert.All(rows.Take(6), row => Assert.Equal("result", File.ReadAllText(row.Job.Request.OutputFilePath)));
+
+            // Selecting a non-review column clears the approval selection; no failed/waiting job can be approved.
+            list.SelectedItem = rows[3];
+            AssertCount(1);
+            failed.SelectedIndex = 0;
+            Assert.Empty(list.SelectedItems);
+            AssertCount(0);
+            window.Enqueue(Make("waiting"), _ => throw new InvalidOperationException("Must not start"));
+            AssertCount(0);
+            RunOnDispatcher(async () => Assert.Equal(0, await window.ApproveSelectedAsync()));
+            Assert.False(Assert.IsType<BatchCutRow>(Assert.Single(cut.Items.Cast<object>())).IsApproved);
+            Assert.False(Assert.IsType<BatchCutRow>(Assert.Single(failed.Items.Cast<object>())).IsApproved);
+
+            void AssertCount(int count)
+            {
+                Assert.Equal($"Ausgewählte Filme als persönlich geprüft freigeben ({count})", approve.Content);
+                Assert.Equal(count > 0, approve.IsEnabled);
+            }
+        }
+        finally
+        {
+            RunOnDispatcher(window.CloseFromOwnerAsync);
+            Directory.Delete(root, recursive: true);
+        }
+
+        BatchCutJob Make(string name) => new(CutEngineKind.Mp4Box,
+            new CutRequest(source, Path.Combine(root, name + ".mp4"), [new(TimeSpan.Zero, TimeSpan.FromSeconds(1))], 25));
+    });
+
+    [Fact]
+    public void BatchB8SnapshotAndPartialFailuresNeverApproveOtherOrChangedFilms() => OnUiThread(_ =>
+    {
+        var root = Directory.CreateTempSubdirectory("can-b8-snapshot-").FullName;
+        var source = Path.Combine(root, "movie.mp4");
+        File.WriteAllText(source, "source");
+        var window = new BatchCutWindow(() => true);
+        try
+        {
+            foreach (var name in new[] { "valid", "missing", "changed", "locked", "revision", "late-selection" })
+                window.Enqueue(new BatchCutJob(CutEngineKind.Mp4Box,
+                    new CutRequest(source, Path.Combine(root, name + ".mp4"), [new(TimeSpan.Zero, TimeSpan.FromSeconds(1))], 25)),
+                    _ => new BatchTestEngine((request, _, _) =>
+                    {
+                        File.WriteAllText(request.OutputFilePath, "original");
+                        return Task.CompletedTask;
+                    }));
+            RunOnDispatcher(window.StartWaitingAsync);
+            var list = Get<ListBox>(window, "ReviewJobs");
+            var rows = list.Items.Cast<BatchCutRow>().ToArray();
+            string PathOf(int index) => rows[index].Job.Request.OutputFilePath;
+            File.Move(PathOf(1), PathOf(1) + ".saved");
+            var stamp = File.GetLastWriteTimeUtc(PathOf(2));
+            File.WriteAllText(PathOf(2), "modified"); // Same length and timestamp: only the hash detects it.
+            File.SetLastWriteTimeUtc(PathOf(2), stamp);
+            using (var locked = new FileStream(PathOf(3), FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+            {
+                foreach (var row in rows.Take(5)) list.SelectedItems.Add(row);
+                var button = Get<Button>(window, "ApproveButton");
+                Assert.Equal("Ausgewählte Filme als persönlich geprüft freigeben (5)", button.Content);
+                var changedSelection = false;
+                // Change the selection and one job's status at the start of the command, after the snapshot.
+                button.IsEnabledChanged += (_, e) =>
+                {
+                    if ((bool)e.NewValue || changedSelection) return;
+                    changedSelection = true;
+                    rows[4].SetRevision(true);
+                    list.SelectedItems.Clear();
+                    list.SelectedItem = rows[5];
+                    Assert.False(button.IsEnabled);
+                    Assert.Equal(0, window.ApproveSelectedAsync().GetAwaiter().GetResult());
+                    Assert.False(window.ApproveReviewedAsync(rows[5]).GetAwaiter().GetResult());
+                };
+                RunOnDispatcher(async () => Assert.Equal(1, await window.ApproveSelectedAsync()));
+                Assert.True(changedSelection);
+                Assert.True(button.IsEnabled);
+                Assert.Equal("Ausgewählte Filme als persönlich geprüft freigeben (1)", button.Content);
+                Assert.True(rows[0].IsApproved);
+                Assert.All(rows.Skip(1), row => Assert.False(row.IsApproved));
+                Assert.DoesNotContain(rows[0], list.Items.Cast<BatchCutRow>());
+                Assert.Equal(5, list.Items.Count);
+                var status = Get<TextBlock>(window, "QueueStatus");
+                Assert.Equal("Error", status.Tag);
+                Assert.Equal(FontWeights.Bold, status.FontWeight);
+                Assert.Contains("1 von 5 ausgewählten Filmen freigegeben.", status.Text);
+                Assert.Contains("Die Ausgabedatei fehlt", status.Text);
+                Assert.Contains("Die Ausgabedatei wurde verändert", status.Text);
+                Assert.DoesNotContain(PathOf(5), status.Text);
+                foreach (var index in new[] { 1, 2, 3, 4 }) Assert.Contains(PathOf(index), status.Text);
+            }
+            Assert.Equal("original", File.ReadAllText(PathOf(0)));
+            Assert.Equal("original", File.ReadAllText(PathOf(1) + ".saved"));
+            Assert.Equal("modified", File.ReadAllText(PathOf(2)));
+            Assert.Equal("source", File.ReadAllText(source));
+        }
+        finally
+        {
+            RunOnDispatcher(window.CloseFromOwnerAsync);
+            Directory.Delete(root, recursive: true);
+        }
+    });
+
+    [Fact]
+    public void BatchB8DoesNotOfferApprovalForRunningCancelledOrWaitingJobs() => OnUiThread(_ =>
+    {
+        var root = Directory.CreateTempSubdirectory("can-b8-running-").FullName;
+        var source = Path.Combine(root, "movie.mp4");
+        File.WriteAllText(source, "source");
+        var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var window = new BatchCutWindow(() => true);
+        try
+        {
+            window.Enqueue(Make("running"), _ => new BatchTestEngine(async (_, _, token) =>
+            {
+                started.SetResult();
+                await Task.Delay(Timeout.InfiniteTimeSpan, token);
+            }));
+            window.Enqueue(Make("waiting"), _ => throw new InvalidOperationException("Next job must not start"));
+            var cutting = Get<ListBox>(window, "CutJobs");
+            var review = Get<ListBox>(window, "ReviewJobs");
+            var failed = Get<ListBox>(window, "FailedJobs");
+            var approve = Get<Button>(window, "ApproveButton");
+            var running = (BatchCutRow)cutting.Items[0];
+            RunOnDispatcher(async () =>
+            {
+                var run = window.StartWaitingAsync();
+                await started.Task;
+                using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+                while (running.State != BatchCutStatus.Running) await Task.Delay(10, timeout.Token);
+                cutting.SelectedItem = running;
+                Assert.False(approve.IsEnabled);
+                Assert.Equal(0, await window.ApproveSelectedAsync());
+                Assert.False(running.IsApproved);
+                window.CancelRun();
+                await run;
+            });
+            Assert.Empty(review.Items);
+            Assert.Same(running, Assert.Single(failed.Items.Cast<object>()));
+            Assert.Equal(BatchCutStatus.Cancelled, running.State);
+            failed.SelectedItem = running;
+            Assert.False(approve.IsEnabled);
+            RunOnDispatcher(async () => Assert.Equal(0, await window.ApproveSelectedAsync()));
+            var waiting = Assert.IsType<BatchCutRow>(Assert.Single(cutting.Items.Cast<object>()));
+            cutting.SelectedItem = waiting;
+            Assert.Equal(BatchCutStatus.NotStarted, waiting.State);
+            Assert.False(approve.IsEnabled);
+            Assert.False(running.IsApproved);
+            Assert.False(waiting.IsApproved);
+            Assert.True(window.HasOpenJobs);
+        }
+        finally
+        {
+            RunOnDispatcher(window.CloseFromOwnerAsync);
+            Directory.Delete(root, recursive: true);
+        }
+
+        BatchCutJob Make(string name) => new(CutEngineKind.Mp4Box,
+            new CutRequest(source, Path.Combine(root, name + ".mp4"), [new(TimeSpan.Zero, TimeSpan.FromSeconds(1))], 25));
+    });
+
+    [Fact]
     public void OwnCutlistUploadRequiresConsentAndKeepsApprovedResultOnFailure() => OnUiThread(_ =>
     {
         var root = Directory.CreateTempSubdirectory("can-batch-upload-").FullName;

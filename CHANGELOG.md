@@ -2,11 +2,15 @@
 
 ## 2.0.0.77 – in Entwicklung (unveröffentlicht)
 
+### Cluster B8 – Ausdrückliche Sammelfreigabe in Batch-CAN (26.12.2026)
+
+In „Prüfen“ können persönlich kontrollierte Filme per Strg/Umschalt mehrfach ausgewählt werden. Die Schaltfläche **Ausgewählte Filme als persönlich geprüft freigeben (n)** zeigt die Anzahl der grundsätzlich freigabefähigen ausgewählten Aufträge. Ein Klick prüft jede festgehaltene Ausgabeidentität und gibt nur gültige Ausgaben frei; bei Teilfehlern bleiben die betreffenden Aufträge ungeprüft und werden mit Dateipfad gemeldet. Keine automatische Auswahl neu fertiggestellter Filme, kein automatisches Freigeben, kein zusätzlicher Bestätigungsdialog. B7-Abschlusslogik, Einzelfreigabe im Kontrollplayer und freiwillige Serveraktionen bleiben erhalten. [Prüfhinweise](docs/PRUEFHINWEISE-BUILD77-B8.md).
+
 ### Cluster B7 – Freiwillige Cutlist-Bewertung (22.12.2026)
 
 **Abschlusskorrektur (26.12.2026):** Vollständig erledigte, persönlich freigegebene Batch-Aufträge verschwinden automatisch aus „Prüfen“. Freigegebene Aufträge mit freiwilligen Folgeaktionen bleiben bis zu deren Abschluss oder bis zum ausdrücklichen Klick auf **Entfernen** erreichbar. Keine Löschung von Dateien, keine zusätzliche Bestätigung, kein Pflicht-Upload und keine Pflichtbewertung. Laufende Übertragungen und ungeprüfte Ergebnisse bleiben geschützt. Die zusätzliche Tableau-Spalte „Erledigt“ und farbige Statuszähler bleiben zurückgestellt.
 
-Bewertbare fremde Server-Cutlists können freiwillig direkt über **Cutlist bewerten …** bewertet werden. Keine automatische Bewertungsabfrage beim Wechsel oder Beenden. Nach bestätigtem Versand schließt der vorhandene Editor automatisch; eine kurze Statusmeldung bestätigt den Erfolg. Abbruch sendet nichts. In Batch-CAN bleiben freigegebene Filme erreichbar; Bewertungen und Uploads sind optionale Aktionen, keine Pflichtschritte oder Beendigungshindernisse. Der Klick „Ohne Upload fortfahren“ entfällt. Persönliche Freigabe, Herkunfts-/Duplikatschutz und laufende Serveraktionen bleiben geschützt. B8 (Sammelfreigabe) ist zurückgestellt. [Prüfhinweise](docs/PRUEFHINWEISE-BUILD77-B7.md).
+Bewertbare fremde Server-Cutlists können freiwillig direkt über **Cutlist bewerten …** bewertet werden. Keine automatische Bewertungsabfrage beim Wechsel oder Beenden. Nach bestätigtem Versand schließt der vorhandene Editor automatisch; eine kurze Statusmeldung bestätigt den Erfolg. Abbruch sendet nichts. In Batch-CAN bleiben freigegebene Filme erreichbar, solange freiwillige Aktionen verfügbar sind; Bewertungen und Uploads sind optionale Aktionen, keine Pflichtschritte oder Beendigungshindernisse. Der Klick „Ohne Upload fortfahren“ entfällt. Persönliche Freigabe, Herkunfts-/Duplikatschutz und laufende Serveraktionen bleiben geschützt. B7 einschließlich Abschlusskorrektur persönlich abgenommen. [Prüfhinweise](docs/PRUEFHINWEISE-BUILD77-B7.md).
 
 ### Bildzeitfehler – P1 (22.12.2026)
 

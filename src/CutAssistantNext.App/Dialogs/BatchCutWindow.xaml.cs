@@ -43,6 +43,7 @@ public partial class BatchCutWindow : GeometryWindow
     private bool _changingSelection;
     private bool _reviewInProgress;
     private bool _approvalInProgress;
+    private Task _activeApproval = Task.CompletedTask;
     private bool _uploadInProgress;
     private Task _activeUpload = Task.CompletedTask;
     private Task _activeRating = Task.CompletedTask;
@@ -90,7 +91,7 @@ public partial class BatchCutWindow : GeometryWindow
     }
 
     internal bool IsRunning => _cancellation is not null;
-    internal bool HasOpenJobs => _uploadInProgress || _ratingInProgress || _openingRevision ||
+    internal bool HasOpenJobs => _uploadInProgress || _ratingInProgress || _openingRevision || _approvalInProgress ||
         _rows.Any(row => !row.IsApproved);
 
     internal void Enqueue(BatchCutJob job, Func<IProgress<CutProgressUpdate>, ICutEngine>? createEngine = null,
@@ -121,8 +122,12 @@ public partial class BatchCutWindow : GeometryWindow
         _rows.Add(row);
         var column = Column(row.State);
         _columns[column].Add(row);
-        _boxes[column].SelectedItem = row;
-        _boxes[column].ScrollIntoView(row);
+        // A newly completed or restored film must not enter an approval selection automatically.
+        if (column != 1)
+        {
+            _boxes[column].SelectedItem = row;
+            _boxes[column].ScrollIntoView(row);
+        }
         Refresh();
     }
 
@@ -194,7 +199,8 @@ public partial class BatchCutWindow : GeometryWindow
                 var wasSelected = ReferenceEquals(_selected, row);
                 _columns[before].Remove(row);
                 _columns[after].Add(row);
-                if (wasSelected) _boxes[after].SelectedItem = row;
+                if (wasSelected && after != 1) _boxes[after].SelectedItem = row;
+                selectedChanged |= after == 1;
             }
             RefreshRunBanner();
             if (selectedChanged) Refresh();
@@ -250,7 +256,7 @@ public partial class BatchCutWindow : GeometryWindow
         _audioDecisionWindow?.Close();
         CancelRun();
         await _run;
-        await Task.WhenAll(_activeUpload, _activeRating);
+        await Task.WhenAll(_activeUpload, _activeRating, _activeApproval);
         Close();
     }
 
@@ -298,7 +304,9 @@ public partial class BatchCutWindow : GeometryWindow
         _changingSelection = true;
         try
         {
-            _selected = box.SelectedItem as BatchCutRow;
+            // All existing single-row commands remain unambiguous during multi-selection.
+            _selected = box == ReviewJobs && ReviewJobs.SelectedItems.Count > 1
+                ? null : box.SelectedItem as BatchCutRow;
             foreach (var other in _boxes)
                 if (other != box) other.SelectedItem = null;
         }
@@ -379,7 +387,7 @@ public partial class BatchCutWindow : GeometryWindow
 
     private async void ReviewButton_Click(object sender, RoutedEventArgs e)
     {
-        if (_reviewInProgress || _review is null || _selected is not { Result: { } result } row) return;
+        if (_reviewInProgress || _approvalInProgress || _review is null || _selected is not { Result: { } result } row) return;
         _reviewInProgress = true;
         Refresh();
         string? reviewError = null;
@@ -418,7 +426,7 @@ public partial class BatchCutWindow : GeometryWindow
     {
         var completion = new CutCompletionViewModel(result, reviewIdentity: row.ReviewIdentity);
         if (row.IsApproved) completion.MarkPersonallyApproved();
-        return new(completion, this, canApprove: () => CanApproveRow(row, result),
+        return new(completion, this, canApprove: () => !_approvalInProgress && CanApproveRow(row, result),
             commit: () => CommitRowApproval(row, result),
             reportError: message => ReportApprovalError(result.OutputFilePath, message));
     }
@@ -440,15 +448,68 @@ public partial class BatchCutWindow : GeometryWindow
         }
     }
 
+    private sealed record ApprovalCandidate(BatchCutRow Row, CutResult Result, CutOutputIdentity Identity);
+
+    private ApprovalCandidate[] SelectedApprovalCandidates() => ReviewJobs.SelectedItems.OfType<BatchCutRow>()
+        .Where(row => row.Result is { } result && row.ReviewIdentity is not null && CanApproveRow(row, result))
+        .Select(row => new ApprovalCandidate(row, row.Result!, row.ReviewIdentity!)).ToArray();
+
+    private bool CanStartSelectedApproval => !_closingFromOwner && !_reviewInProgress &&
+        !_approvalInProgress && !_openingRevision;
+
+    private bool IsCurrentApproval(ApprovalCandidate candidate) =>
+        _columns[1].Contains(candidate.Row) && ReferenceEquals(candidate.Row.ReviewIdentity, candidate.Identity) &&
+        CanApproveRow(candidate.Row, candidate.Result);
+
+    internal async Task<int> ApproveSelectedAsync()
+    {
+        if (!CanStartSelectedApproval) return 0;
+        // Freeze the explicitly selected jobs, results and identities before the first await.
+        var candidates = SelectedApprovalCandidates();
+        if (candidates.Length == 0) return 0;
+
+        _approvalInProgress = true;
+        var approved = 0;
+        var errors = new List<string>();
+        try
+        {
+            Refresh();
+            foreach (var candidate in candidates)
+            {
+                if (_closingFromOwner) break;
+                try
+                {
+                    if (await CutReviewOutput.ApproveAsync(candidate.Result, candidate.Identity,
+                            () => IsCurrentApproval(candidate), () => CommitRowApproval(candidate.Row, candidate.Result)))
+                        approved++;
+                    else if (!_closingFromOwner)
+                        errors.Add("Der geprüfte Schnittstand ist nicht mehr freigabefähig.\n" + candidate.Result.OutputFilePath);
+                }
+                catch (Exception error)
+                {
+                    errors.Add(FormatOutputError("Persönliche Freigabe nicht möglich", candidate.Result.OutputFilePath, error));
+                }
+            }
+        }
+        finally
+        {
+            _approvalInProgress = false;
+            if (!_closingFromOwner) Refresh();
+        }
+        if (!_closingFromOwner)
+        {
+            var summary = $"{approved} von {candidates.Length} ausgewählten Filmen freigegeben.";
+            if (errors.Count > 0) ShowQueueError(summary + "\n" + string.Join("\n", errors));
+            else QueueStatus.Text += " – " + summary;
+        }
+        return approved;
+    }
+
     private async void ApproveButton_Click(object sender, RoutedEventArgs e)
     {
-        if (_selected is not { } row) return;
-        try { await ApproveReviewedAsync(row); }
-        catch (Exception error)
-        {
-            if (!_closingFromOwner)
-                ShowQueueError(FormatOutputError("Persönliche Freigabe nicht möglich", row.Job.Request.OutputFilePath, error));
-        }
+        if (!CanStartSelectedApproval) return;
+        _activeApproval = ApproveSelectedAsync();
+        await _activeApproval;
     }
 
     private void ShowQueueError(string message)
@@ -641,7 +702,7 @@ public partial class BatchCutWindow : GeometryWindow
     }
 
     private bool CanRevise(BatchCutRow? row) => _revise is not null && !_closingFromOwner && !_openingRevision &&
-        !_reviewInProgress && !_ratingInProgress && !_uploadInProgress &&
+        !_reviewInProgress && !_approvalInProgress && !_ratingInProgress && !_uploadInProgress &&
         row is { IsApproved: false, Result: not null, Job.EditorSnapshot: not null } &&
         _rows.Contains(row) && !_rows.Any(item => item.UnderRevision);
 
@@ -666,7 +727,7 @@ public partial class BatchCutWindow : GeometryWindow
 
     internal async Task<bool> ReviewSingleCorrectionAsync(BatchCutRow row)
     {
-        if (!HasSingleCorrection(row) || _reviewInProgress || _review is null) return false;
+        if (!HasSingleCorrection(row) || _reviewInProgress || _approvalInProgress || _review is null) return false;
         var correction = row.SingleCorrection!;
         row.ReviewedCorrection = null;
         _reviewInProgress = true;
@@ -716,7 +777,7 @@ public partial class BatchCutWindow : GeometryWindow
 
     private CutReviewContext CreateCorrectionReviewContext(BatchCutRow row, SingleBatchCorrection correction,
         CutCompletionViewModel completion, Window returnWindow, CutCompletionDialog? dialog = null) =>
-        new(completion, returnWindow, dialog, canApprove: () => CanApproveCorrection(row, correction),
+        new(completion, returnWindow, dialog, canApprove: () => !_approvalInProgress && CanApproveCorrection(row, correction),
             commit: () => CommitCorrectionApproval(row, correction),
             reviewReady: ready =>
             {
@@ -972,11 +1033,13 @@ public partial class BatchCutWindow : GeometryWindow
         StartQueueButton.IsEnabled = !IsRunning && waiting > 0;
         CancelQueueButton.IsEnabled = _cancellation is { IsCancellationRequested: false };
         CopyButton.IsEnabled = _selected is not null;
-        ReviewButton.IsEnabled = !_reviewInProgress && !_openingRevision && _selected?.Result is not null && _review is not null;
-        ApproveButton.IsEnabled = !_reviewInProgress && !_approvalInProgress && !_openingRevision &&
-            _selected is { Result: not null, ReviewIdentity: not null, IsApproved: false, UnderRevision: false };
-        ApproveButton.Visibility = _selected is { IsApproved: true } ? Visibility.Collapsed : Visibility.Visible;
-        ReviewActions.Visibility = _selected?.Result is not null ? Visibility.Visible : Visibility.Collapsed;
+        ReviewButton.IsEnabled = !_reviewInProgress && !_approvalInProgress && !_openingRevision &&
+            _selected?.Result is not null && _review is not null;
+        ReviewButton.Visibility = _selected?.Result is not null ? Visibility.Visible : Visibility.Collapsed;
+        var eligible = SelectedApprovalCandidates().Length;
+        ApproveButton.Content = $"Ausgewählte Filme als persönlich geprüft freigeben ({eligible})";
+        ApproveButton.IsEnabled = CanStartSelectedApproval && eligible > 0;
+        ReviewActions.Visibility = ReviewJobs.Items.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
         RefreshServerActions();
         RetryButton.IsEnabled = !IsRunning && _selected is { CanRetry: true };
         var canAuthorizeEac3 = _selected is { State: BatchCutStatus.DecisionRequired, Decision.CanAuthorizeEac3Reencode: true };
@@ -997,7 +1060,7 @@ public partial class BatchCutWindow : GeometryWindow
         SetAction(ReviseCutlistButton, _selected is { Result: not null, IsApproved: false, UnderRevision: false, Job.EditorSnapshot: not null }, CanRevise(_selected));
         SetAction(EndRevisionButton, _selected is { UnderRevision: true }, !_openingRevision && !_reviewInProgress);
         SetAction(ReturnToPreviousButton, CanReturnToPrevious(_selected), true);
-        SetAction(ReviewSingleCorrectionButton, HasSingleCorrection(_selected), !_reviewInProgress && _review is not null);
+        SetAction(ReviewSingleCorrectionButton, HasSingleCorrection(_selected), !_reviewInProgress && !_approvalInProgress && _review is not null);
         SetAction(ApproveSingleCorrectionButton, HasSingleCorrection(_selected), !_reviewInProgress && !_approvalInProgress &&
             _selected?.ReviewedCorrection?.ReviewIdentity is not null);
         CorrectionApprovalNotice.Visibility = HasSingleCorrection(_selected) ? Visibility.Visible : Visibility.Collapsed;
@@ -1036,6 +1099,7 @@ public partial class BatchCutWindow : GeometryWindow
     {
         var text = _selected is { } row
             ? row.DescribeProtocol()
+            : ReviewJobs.SelectedItems.Count > 1 ? "Wähle einen einzelnen Auftrag für das Protokoll aus."
             : "Wähle einen Auftrag aus.";
         if (ProtocolBox.Text != text) ProtocolBox.Text = text;
     }

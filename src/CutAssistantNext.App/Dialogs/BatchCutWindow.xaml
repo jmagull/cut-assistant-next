@@ -54,7 +54,7 @@
             </DockPanel>
             <DockPanel Margin="0,0,8,0">
                 <TextBlock DockPanel.Dock="Top" Text="Prüfen" Style="{StaticResource ColumnHeading}" />
-                <ListBox x:Name="ReviewJobs" Style="{StaticResource QueueColumn}" AutomationProperties.Name="Prüfen" SelectionChanged="Jobs_SelectionChanged" />
+                <ListBox x:Name="ReviewJobs" Style="{StaticResource QueueColumn}" AutomationProperties.Name="Prüfen" SelectionMode="Extended" SelectionChanged="Jobs_SelectionChanged" />
             </DockPanel>
             <DockPanel Margin="0,0,8,0">
                 <TextBlock DockPanel.Dock="Top" Text="Entscheidung erforderlich" Style="{StaticResource ColumnHeading}" />
@@ -95,7 +95,7 @@
                         <TextBlock Text="Schnittprüfung öffnen" />
                     </StackPanel>
                 </Button>
-                <Button x:Name="ApproveButton" Content="Als geprüft freigeben" Click="ApproveButton_Click"
+                <Button x:Name="ApproveButton" Content="Ausgewählte Filme als persönlich geprüft freigeben (0)" Click="ApproveButton_Click"
                         IsDefault="False" IsTabStop="False" Focusable="False"
                         Padding="10,5" Margin="8,0,8,4" />
             </StackPanel>

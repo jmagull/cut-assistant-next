@@ -53,6 +53,8 @@ Der Vergleich betrifft den unveröffentlichten Build 77; daraus ergibt sich kein
 
 **Build 77 – B7:** Fremde Server-Cutlists können freiwillig direkt über **Cutlist bewerten …** bewertet werden. Keine Bewertungsabfrage beim Wechsel oder Beenden. Freigegebene Batch-Aufträge bleiben nur für verfügbare freiwillige Bewertungen oder Uploads in der Arbeitsliste. Sind diese erledigt oder nicht verfügbar, verschwinden sie automatisch; mit **Entfernen** kann man auf offene freiwillige Aktionen verzichten, ohne Dateien zu löschen. [Persönliche Kurzabnahme](docs/PRUEFHINWEISE-BUILD77-B7.md).
 
+**Build 77 – B8:** Persönlich geprüfte Filme in Batch-CAN unter „Prüfen“ bewusst mit Strg/Umschalt auswählen und über **Ausgewählte Filme als persönlich geprüft freigeben (n)** gesammelt freigeben. CAN prüft jede konkrete Ausgabe erneut; ungültige Ausgaben bleiben ungeprüft. Kein automatischer Versand, keine zusätzliche Bestätigung. [B8-Prüfhinweise](docs/PRUEFHINWEISE-BUILD77-B8.md).
+
 - [Nutzeranleitung](docs/NUTZERANLEITUNG.md) und [integrierte Funktionen](docs/CAN-2.0-FUNKTIONEN.md)
 - [Installation, Upgrade und Portable](docs/INSTALLATION-2.0.md) und [Tastenkürzel](docs/TASTENKUERZEL-2.0.md)
 - [Script-CAN mit ausführbaren Film- und Serienbeispielen](docs/NAMENSMASKE-II.md)
