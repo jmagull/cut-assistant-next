@@ -4,7 +4,7 @@ Diese Übersicht gilt für Build 76 und für Standard, Power-User 1 und Power-Us
 
 Unter **Einstellungen → Tastenkürzel …** stehen die in deinem Profil aktiven Belegungen und die Werkseinstellungen. Du kannst Belegungen ändern, bei einem Konflikt eine andere Kombination wählen und Aktionen einzeln oder gemeinsam zurücksetzen.
 
-Ab Build 77 bleiben die individuell gewählten Breiten von **Gruppe**, **Funktion**, **Standard** und **Belegung** beim Schließen gespeichert und werden auch nach einem Neustart wiederhergestellt. **Abbrechen** verwirft Änderungen an den Tastenbelegungen, nicht die Spaltenbreiten.
+Ab Build 77 bleiben die individuell gewählten Breiten von **Gruppe**, **Funktion**, **Standard** und **Belegung** beim Schließen gespeichert und werden auch nach einem Neustart wiederhergestellt. Gespeichert werden die tatsächlich dargestellten Spaltenbreiten, nicht relative Größenregeln. Bei weniger Platz kann horizontal gescrollt werden, statt die gespeicherten Breiten neu zu verteilen. **Abbrechen** verwirft Änderungen an den Tastenbelegungen, nicht die Spaltenbreiten.
 
 | Schnittaktion | Werkseinstellung |
 | --- | --- |

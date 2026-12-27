@@ -2,7 +2,9 @@ using System.IO;
 using System.Reflection;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Input;
+using System.Windows.Media;
 using System.Windows.Threading;
 using CutAssistantNext.App.Dialogs;
 using CutAssistantNext.App.Services;
@@ -14,6 +16,117 @@ namespace CutAssistantNext.App.Tests.Settings;
 [Collection("WpfUi")]
 public sealed class Build62SettingsUiTests
 {
+    [Fact]
+    public Task ShortcutColumnHeaderDragAndSaveRestoreMeasuredWidthsAfterLayout() => Sta(async () =>
+    {
+        var root = Directory.CreateTempSubdirectory("can-shortcut-drag-layout-");
+        try
+        {
+            var layoutPath = Path.Combine(root.FullName, "shortcut-window-settings.json");
+            var shortcutsPath = Path.Combine(root.FullName, "shortcuts.json");
+            var store = new WindowSettingsStore(layoutPath);
+            var personal = new PlaybackShortcuts();
+            Assert.Null(personal.Assign(PlaybackShortcut.CutStart, new(Key.F8)));
+            personal.Save(shortcutsPath);
+            var dialog = new ShortcutSettingsDialog(personal, store, shortcutsPath) { Width = 780 };
+            double[]? measuredWidths = null;
+            double[]? measuredBoundaries = null;
+            Exception? callbackError = null;
+            _ = dialog.Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, new Action(() =>
+            {
+                try
+                {
+                    var grid = (DataGrid)dialog.FindName("Rows");
+                    grid.UpdateLayout();
+                    var original = grid.Columns.Select(column => column.ActualWidth).ToArray();
+                    DragColumn(grid, 0, 40);
+                    DragColumn(grid, 1, -35);
+                    DragColumn(grid, 2, 20);
+                    DragColumn(grid, 3, 10);
+                    grid.UpdateLayout();
+                    measuredWidths = grid.Columns.Select(column => column.ActualWidth).ToArray();
+                    measuredBoundaries = ColumnBoundaries(grid);
+                    Assert.NotEqual(original, measuredWidths);
+                    Assert.All(measuredWidths, width => Assert.True(width > 0));
+                    Assert.Null(dialog.Shortcuts.Assign(PlaybackShortcut.CutStart, new(Key.F9)));
+                    VisualChildren<Button>(dialog).Single(button => Equals(button.Content, "Speichern"))
+                        .RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                }
+                catch (Exception error) { callbackError = error; }
+                finally { if (dialog.IsVisible) dialog.DialogResult = false; }
+            }));
+            var result = dialog.ShowDialog();
+            if (callbackError is not null) System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(callbackError).Throw();
+            Assert.True(result);
+            Assert.NotNull(measuredWidths);
+            Assert.NotNull(measuredBoundaries);
+            Assert.Equal(new(Key.F9), PlaybackShortcuts.Load(shortcutsPath)[PlaybackShortcut.CutStart]);
+
+            var widths = Assert.IsType<ShortcutColumnWidths>(store.Load()?.ShortcutColumns);
+            var converter = new DataGridLengthConverter();
+            var persisted = new[] { widths.Group, widths.Function, widths.Standard, widths.Binding }
+                .Select(width => (DataGridLength)converter.ConvertFromInvariantString(width!)!).ToArray();
+            Assert.All(persisted, width => Assert.True(width.IsAbsolute, $"Gespeicherte Breite: {width}"));
+            AssertNear(measuredWidths, persisted.Select(width => width.Value).ToArray());
+
+            // A new dialog and a new store model the next program start; wait for WPF's actual layout.
+            var restarted = new ShortcutSettingsDialog(PlaybackShortcuts.Load(shortcutsPath), new(layoutPath), shortcutsPath);
+            try
+            {
+                restarted.Show();
+                await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+                var grid = (DataGrid)restarted.FindName("Rows");
+                grid.UpdateLayout();
+                AssertNear(measuredWidths, grid.Columns.Select(column => column.ActualWidth).ToArray());
+                AssertNear(measuredBoundaries, ColumnBoundaries(grid));
+                Assert.Equal(new(Key.F9), restarted.Shortcuts[PlaybackShortcut.CutStart]);
+                // Subsequent viewport changes must not redistribute the restored widths.
+                restarted.Width += 55;
+                await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+                grid.UpdateLayout();
+                AssertNear(measuredWidths, grid.Columns.Select(column => column.ActualWidth).ToArray());
+                AssertNear(measuredBoundaries, ColumnBoundaries(grid));
+            }
+            finally { restarted.Close(); }
+        }
+        finally { root.Delete(true); }
+    });
+
+    private static void DragColumn(DataGrid grid, int index, double delta)
+    {
+        var header = VisualChildren<DataGridColumnHeader>(grid).Single(item => item.Column == grid.Columns[index]);
+        header.ApplyTemplate();
+        var grip = Assert.IsType<Thumb>(header.Template.FindName("PART_RightHeaderGripper", header));
+        grip.RaiseEvent(new DragStartedEventArgs(0, 0) { RoutedEvent = Thumb.DragStartedEvent });
+        grip.RaiseEvent(new DragDeltaEventArgs(delta, 0) { RoutedEvent = Thumb.DragDeltaEvent });
+        grip.RaiseEvent(new DragCompletedEventArgs(delta, 0, false) { RoutedEvent = Thumb.DragCompletedEvent });
+        grid.UpdateLayout();
+    }
+
+    private static double[] ColumnBoundaries(DataGrid grid) =>
+        grid.Columns.Select(column =>
+        {
+            var header = VisualChildren<DataGridColumnHeader>(grid).Single(item => item.Column == column);
+            return header.TranslatePoint(new Point(header.ActualWidth, 0), grid).X;
+        }).ToArray();
+
+    private static void AssertNear(double[] expected, double[] actual)
+    {
+        Assert.Equal(expected.Length, actual.Length);
+        for (var i = 0; i < expected.Length; i++)
+            Assert.InRange(actual[i], expected[i] - 0.5, expected[i] + 0.5);
+    }
+
+    private static IEnumerable<T> VisualChildren<T>(DependencyObject parent) where T : DependencyObject
+    {
+        for (var i = 0; i < VisualTreeHelper.GetChildrenCount(parent); i++)
+        {
+            var child = VisualTreeHelper.GetChild(parent, i);
+            if (child is T match) yield return match;
+            foreach (var descendant in VisualChildren<T>(child)) yield return descendant;
+        }
+    }
+
     [Fact]
     public Task ShortcutColumnLayoutSurvivesCancelReopenAndRestartIndependently() => Sta(() =>
     {

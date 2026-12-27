@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
@@ -11,11 +12,14 @@ internal partial class ShortcutSettingsDialog : GeometryWindow
     private sealed record Row(PlaybackShortcut Action, string Group, string Name, string Standard, string Binding);
     private PlaybackShortcut? _capturing;
     private Key _pendingLetter;
+    private readonly string _shortcutsPath;
     internal PlaybackShortcuts Shortcuts { get; private set; }
 
-    internal ShortcutSettingsDialog(PlaybackShortcuts shortcuts, WindowSettingsStore? geometryStore = null)
+    internal ShortcutSettingsDialog(PlaybackShortcuts shortcuts, WindowSettingsStore? geometryStore = null,
+        string? shortcutsPath = null)
     {
         Shortcuts = shortcuts.Clone();
+        _shortcutsPath = shortcutsPath ?? PlaybackShortcuts.DefaultPath;
         InitializeComponent();
         CustomGeometryStore = geometryStore;
         if (GeometryStore.Load()?.ShortcutColumns is { } widths)
@@ -30,15 +34,23 @@ internal partial class ShortcutSettingsDialog : GeometryWindow
     }
 
     // Part of the dialog geometry, independent of saving or cancelling shortcut assignments.
-    private protected override WindowSettings SupplementGeometry(WindowSettings geometry) =>
-        geometry with
+    private protected override WindowSettings SupplementGeometry(WindowSettings geometry)
+    {
+        // Finish any pending layout after a column-header drag before taking the snapshot.
+        Rows.UpdateLayout();
+        return geometry with
         {
-            ShortcutColumns = new(SerializeWidth(GroupColumn), SerializeWidth(FunctionColumn),
-                SerializeWidth(StandardColumn), SerializeWidth(BindingColumn))
+            ShortcutColumns = new(SerializeActualWidth(GroupColumn), SerializeActualWidth(FunctionColumn),
+                SerializeActualWidth(StandardColumn), SerializeActualWidth(BindingColumn))
         };
+    }
 
-    private static string? SerializeWidth(DataGridColumn column) =>
-        new DataGridLengthConverter().ConvertToInvariantString(column.Width);
+    // Width.Value can be a star weight even after dragging the header. ActualWidth is
+    // the rendered width in WPF device-independent units; persist it as a fixed width.
+    private static string? SerializeActualWidth(DataGridColumn column) =>
+        double.IsFinite(column.ActualWidth) && column.ActualWidth > 0
+            ? column.ActualWidth.ToString("R", CultureInfo.InvariantCulture)
+            : null;
 
     private static void RestoreWidth(DataGridColumn column, string? saved)
     {
@@ -142,7 +154,7 @@ internal partial class ShortcutSettingsDialog : GeometryWindow
         _capturing = null;
         try
         {
-            Shortcuts.Save(PlaybackShortcuts.DefaultPath);
+            Shortcuts.Save(_shortcutsPath);
             DialogResult = true;
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)

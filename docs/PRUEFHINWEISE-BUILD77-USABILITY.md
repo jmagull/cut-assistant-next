@@ -17,7 +17,7 @@ Die Upload-Korrektur ist vom Anwender persönlich erfolgreich getestet und abgen
 | Gezielte automatisierte Tests | **184/184 bestanden**, 0 fehlgeschlagen, 0 übersprungen (Tastenkürzel, Layouts, Geometrie, Einstellungen) |
 | Neue Tests | Dateiname nach Medienanalyse, Teil- und Vollauswahl, Kopierbefehl verfügbar, kein Ausschneiden, Strg+C nicht abgefangen, bestehender Keyframe-Sprung. Spaltenbreiten nach Abbrechen erneut öffnen und aus gespeicherten Werten neu laden; geänderte Belegungen nicht übernehmen, bestehende Belegungsdatei unverändert. Standardbreiten bei älteren bzw. ungültigen Layoutdaten, relatives Spaltenmaß bleibt erhalten. |
 | Vollständiger Regressionstest | Nicht erneut durchgeführt (gezielte Tests beauftragt); früherer vollständig grüner Gesamtregressionsnachweis bleibt offen. |
-| Persönliche Abnahme | Offen: tatsächliche Maus-/Zwischenablagebedienung, optische Darstellung, tatsächliches Ziehen der Spalten und Neustart. Die automatisierten Tests ändern nicht die Windows-Zwischenablage und simulieren einen Neustart durch neu geladene Einstellungsdateien. |
+| Persönliche Abnahme | Dateiname markieren und kopieren persönlich erfolgreich und abgenommen (27.12.2026). Spaltenbreiten nach Ziehen, Speichern und vollständigem CAN-Neustart nicht erfolgreich. Die ursprünglichen automatisierten Spaltentests prüften programmatisch gesetzte Breiten, nicht die tatsächliche WPF-Layoutberechnung nach Ziehen. [Gezielte Nachkorrektur](PRUEFHINWEISE-BUILD77-SPALTENBREITEN.md). |
 
 ## Persönliche Kurzabnahme
 
