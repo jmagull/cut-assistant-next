@@ -2,9 +2,13 @@
 
 ## 2.0.0.77 – in Entwicklung (unveröffentlicht)
 
+### Erneuter Upload korrigierter eigener Cutlists (27.12.2026)
+
+Aufnahme, Serverkonto, Schnittbereiche und fachliche Cutlist-Angaben definieren eine Upload-Fassung. Eindeutige unveränderte Fassungen werden nicht erneut angeboten. Eine bewusst gespeicherte Metadatenkorrektur kann auch am passenden persönlich freigegebenen Auftrag in „Erledigt“ hochgeladen werden; neue Schnittgrenzen erfordern eine neue Schnittfreigabe. Die vorhandene Bestätigung, Schutz fremder Vorlagen, frühere Servereinträge und Sitzungszählung je bestätigter Fassung bleiben erhalten. Ältere reine Bereichsnachweise werden konservativ behandelt; explizit gespeicherte Revisionen einer nachweislich eigenen Vorgängerfassung erhalten ein gezieltes Angebot mit Hinweis. [Prüfhinweise](docs/PRUEFHINWEISE-BUILD77-UPLOAD-KORREKTUR.md).
+
 ### Batch-CAN-Tableau (27.12.2026)
 
-Fünf Spalten: Schneiden, Prüfen, Entscheidung erforderlich, Fehlgeschlagen, Erledigt. Persönlich freigegebene Filme wechseln unmittelbar nach „Erledigt“ und bleiben während der Sitzung erreichbar, auch wenn keine freiwilligen Serveraktionen verfügbar sind. Protokoll, erneute Schnittprüfung, freiwillige Bewertung/Upload und bewusstes Entfernen bleiben möglich. Neun fett dargestellte, farbige Statuszähler; erfolgreiche Bewertungen/Uploads werden je eindeutiger Cutlist einmal pro Sitzung gezählt. Historisch bestätigte Aktionen werden gekennzeichnet, ohne den Sitzungszähler zu erhöhen. B7/B8 persönlich abgenommen; Tableau-Kurzabnahme offen. [Prüfhinweise](docs/PRUEFHINWEISE-BUILD77-TABLEAU.md).
+Fünf Spalten: Schneiden, Prüfen, Entscheidung erforderlich, Fehlgeschlagen, Erledigt. Persönlich freigegebene Filme wechseln unmittelbar nach „Erledigt“ und bleiben während der Sitzung erreichbar, auch wenn keine freiwilligen Serveraktionen verfügbar sind. Protokoll, erneute Schnittprüfung, freiwillige Bewertung/Upload und bewusstes Entfernen bleiben möglich. Neun fett dargestellte, farbige Statuszähler; erfolgreiche Bewertungen/Uploads werden je eindeutiger Cutlist einmal pro Sitzung gezählt. Historisch bestätigte Aktionen werden gekennzeichnet, ohne den Sitzungszähler zu erhöhen. B7/B8 und Tableau persönlich abgenommen. [Prüfhinweise](docs/PRUEFHINWEISE-BUILD77-TABLEAU.md).
 
 ### Cluster B8 – Ausdrückliche Sammelfreigabe in Batch-CAN (26.12.2026)
 

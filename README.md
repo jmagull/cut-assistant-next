@@ -57,6 +57,8 @@ Der Vergleich betrifft den unveröffentlichten Build 77; daraus ergibt sich kein
 
 **Build 77 – Batch-CAN-Tableau:** Freigegebene Filme wechseln unmittelbar nach „Erledigt“ und bleiben in der laufenden Sitzung mit Protokoll, erneuter Schnittprüfung sowie freiwilligen Einzelaktionen erreichbar. Farbliche Statuskennzeichnung und neun gut lesbare Sitzungszähler helfen beim Überblick. Bewusstes Entfernen löscht keine Dateien. [Prüfhinweise](docs/PRUEFHINWEISE-BUILD77-TABLEAU.md).
 
+**Build 77 – korrigierte Cutlists:** Eigene bereits hochgeladene Cutlists können nach bewusst gespeicherter fachlicher Änderung erneut ausdrücklich veröffentlicht werden. Metadatenkorrekturen behalten bei identischen Schnittgrenzen die persönliche Filmfreigabe; geänderte Schnittgrenzen erfordern einen neu geschnittenen und freigegebenen Film. Unveränderte oder bereits veröffentlichte Fassungen bleiben geschützt. [Prüfhinweise](docs/PRUEFHINWEISE-BUILD77-UPLOAD-KORREKTUR.md).
+
 - [Nutzeranleitung](docs/NUTZERANLEITUNG.md) und [integrierte Funktionen](docs/CAN-2.0-FUNKTIONEN.md)
 - [Installation, Upgrade und Portable](docs/INSTALLATION-2.0.md) und [Tastenkürzel](docs/TASTENKUERZEL-2.0.md)
 - [Script-CAN mit ausführbaren Film- und Serienbeispielen](docs/NAMENSMASKE-II.md)

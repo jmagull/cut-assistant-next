@@ -16,6 +16,7 @@ using CutAssistantNext.App.Dialogs;
 using CutAssistantNext.App.Services;
 using CutAssistantNext.App.Services.Cutting;
 using CutAssistantNext.Core.Cutting;
+using CutAssistantNext.Core.Editing;
 using CutAssistantNext.Core.Media;
 using CutAssistantNext.Cutlists.Editing;
 using CutAssistantNext.Cutlists.IO;
@@ -908,6 +909,133 @@ public sealed class CutToolLayoutTests
                 File.WriteAllText(request.OutputFilePath, "Ergebnis");
                 return Task.CompletedTask;
             }));
+    });
+
+    [Fact]
+    public void BatchCutlistRevisionUploadsOnlyMatchingPersonallyReleasedVersionsAndCountsEachSuccess() => OnUiThread(_ =>
+    {
+        var root = Directory.CreateTempSubdirectory("can-batch-upload-revision-").FullName;
+        var source = Path.Combine(root, "movie.mp4");
+        File.WriteAllText(source, "source");
+        var identity = BatchSourceIdentity.Read(source);
+        var plan = new CutPlan(TimeSpan.FromSeconds(10));
+        plan.Add(new(TimeSpan.FromSeconds(2), TimeSpan.FromSeconds(4)));
+        var corrected = new CutPlan(TimeSpan.FromSeconds(10));
+        corrected.Add(new(TimeSpan.FromSeconds(3), TimeSpan.FromSeconds(4)));
+        var naming = new CutAssistantNext.App.State.CutNamingState("{Title}",
+            CutAssistantNext.Core.Naming.NameTemplateContextFactory.Create(source));
+        var history = new CutlistUploadHistory(Path.Combine(root, "history"));
+        var scope = CutlistUploadHistory.ServerScope("https://example.invalid/account/");
+        var cutlistPath = source + ".cutlist";
+        var sent = new List<string>();
+        var failNext = false;
+        var window = new BatchCutWindow(() => true, wasUploaded: history.WasUploaded, upload: upload =>
+        {
+            if (failNext) { failNext = false; throw new IOException("Testfehler"); }
+            sent.Add(upload.Fingerprint);
+            history.RememberUploaded(upload);
+            return Task.FromResult(new CutlistUploadResult(sent.Count.ToString(), "OK"));
+        });
+        try
+        {
+            var original = MakeDocument(plan, "Original");
+            var first = Capture(original);
+            window.Enqueue(MakeJob("original", plan, first), CreateEngine);
+            window.Enqueue(MakeJob("foreign", plan, null, foreign: true), CreateEngine);
+            RunOnDispatcher(window.StartWaitingAsync);
+            var review = Get<ListBox>(window, "ReviewJobs");
+            var done = Get<ListBox>(window, "CompletedJobs");
+            var row = (BatchCutRow)review.Items[0];
+            var foreignRow = (BatchCutRow)review.Items[1];
+            RunOnDispatcher(async () => Assert.True(await window.ApproveReviewedAsync(row)));
+            RunOnDispatcher(async () => Assert.True(await window.UploadReviewedAsync(row, () => true)));
+            AssertCounter(window, "Cutlists hochgeladen: 1", "#166534");
+            Assert.Equal("Cutlist hochgeladen", row.FollowUpSummary);
+            Assert.False(window.CanUploadReviewed(row));
+            Assert.Same(row, Assert.Single(done.Items.Cast<object>()));
+
+            var metadata = MakeDocument(plan, "Bewusst korrigierter Kommentar");
+            var second = Capture(metadata);
+            var range = CutlistRangeSnapshot.FromPlan(plan).Key;
+            window.RefreshSavedCutlist(source, identity with { Length = identity.Length + 1 }, range, second, false);
+            Assert.False(window.CanUploadReviewed(row));
+            window.RefreshSavedCutlist(source, identity, CutlistRangeSnapshot.FromPlan(corrected).Key, second, false);
+            Assert.False(window.CanUploadReviewed(row));
+            window.RefreshSavedCutlist(source, identity, range, second, false);
+            Assert.True(row.IsApproved);
+            Assert.Equal("Cutlist geändert – Upload möglich", row.FollowUpSummary);
+            Assert.True(window.CanUploadReviewed(row));
+            Assert.Null(foreignRow.UploadCandidate);
+            Assert.False(foreignRow.IsApproved);
+            AssertCounter(window, "Cutlists hochgeladen: 1", "#166534");
+            RunOnDispatcher(async () => Assert.False(await window.UploadReviewedAsync(row, () => false)));
+            failNext = true;
+            RunOnDispatcher(async () => Assert.False(await window.UploadReviewedAsync(row, () => true)));
+            Assert.Equal("Cutlist geändert – Upload möglich", row.FollowUpSummary);
+            AssertCounter(window, "Cutlists hochgeladen: 1", "#166534");
+            RunOnDispatcher(async () => Assert.True(await window.UploadReviewedAsync(row, () => true)));
+            Assert.Equal("Cutlist hochgeladen", row.FollowUpSummary);
+            Assert.False(window.CanUploadReviewed(row));
+            AssertCounter(window, "Cutlists hochgeladen: 2", "#166534");
+            done.SelectedItem = row;
+            window.RefreshSavedCutlist(source, identity, range, null, true);
+            Assert.False(window.CanUploadReviewed(row));
+            AssertCounter(window, "Cutlists hochgeladen: 2", "#166534");
+
+            var revisedCut = MakeDocument(corrected, "Korrigierte Schnittgrenzen");
+            var third = Capture(revisedCut);
+            window.RefreshSavedCutlist(source, identity, CutlistRangeSnapshot.FromPlan(corrected).Key, third, false);
+            Assert.False(window.CanUploadReviewed(row));
+            window.Enqueue(MakeJob("korrektur", corrected, null), CreateEngine);
+            RunOnDispatcher(window.StartWaitingAsync);
+            var correctedRow = review.Items.Cast<BatchCutRow>().Single(r => r.Job.Request.OutputFilePath.EndsWith("korrektur.mp4"));
+            window.RefreshSavedCutlist(source, identity, CutlistRangeSnapshot.FromPlan(corrected).Key, third, false);
+            Assert.Equal("Cutlist geändert", correctedRow.FollowUpSummary);
+            Assert.False(window.CanUploadReviewed(correctedRow));
+            RunOnDispatcher(async () => Assert.True(await window.ApproveReviewedAsync(correctedRow)));
+            Assert.Equal("Cutlist geändert – Upload möglich", correctedRow.FollowUpSummary);
+            RunOnDispatcher(async () => Assert.True(await window.UploadReviewedAsync(correctedRow, () => true)));
+            Assert.Equal(3, sent.Distinct().Count());
+            Assert.Equal(new[] { first.Fingerprint, second.Fingerprint, third.Fingerprint }, sent);
+            AssertCounter(window, "Cutlists hochgeladen: 3", "#166534");
+            Assert.Equal(2, done.Items.Count);
+            Assert.Equal("result", File.ReadAllText(row.Job.Request.OutputFilePath));
+            Assert.Equal("source", File.ReadAllText(source));
+        }
+        finally
+        {
+            RunOnDispatcher(window.CloseFromOwnerAsync);
+            Directory.Delete(root, recursive: true);
+        }
+
+        CutlistDocument MakeDocument(CutPlan cutPlan, string comment)
+        {
+            var cuts = CutlistKeepSegmentBuilder.Build(cutPlan);
+            return new(new CutlistGeneralMetadata { ApplyToFile = Path.GetFileName(source), OriginalFileSizeBytes = identity.Length,
+                NoOfCuts = cuts.Count }, cuts, new CutlistInfoMetadata { UserComment = comment, Author = "Ich" });
+        }
+        BatchCutlistUpload Capture(CutlistDocument document)
+        {
+            CutlistFileWriter.WriteSafely(cutlistPath, document, overwriteExisting: File.Exists(cutlistPath));
+            history.RememberOwn(document);
+            return Assert.IsType<BatchCutlistUpload>(history.CaptureOwn(cutlistPath, document, scope));
+        }
+        BatchCutJob MakeJob(string name, CutPlan cutPlan, BatchCutlistUpload? upload, bool foreign = false)
+        {
+            var work = new CutlistWorkState();
+            if (foreign) work.Import(cutPlan, true, false, null, null, false);
+            else work.Start(cutPlan);
+            return new(CutEngineKind.Mp4Box, CutRequestFactory.Create(source, Path.Combine(root, name + ".mp4"), cutPlan))
+            {
+                OwnCutlistUpload = upload,
+                EditorSnapshot = new(identity, cutPlan.MediaDuration, work.Capture(), naming, null, null, false, false),
+            };
+        }
+        ICutEngine CreateEngine(IProgress<CutProgressUpdate> _) => new BatchTestEngine((request, _, _) =>
+        {
+            File.WriteAllText(request.OutputFilePath, "result");
+            return Task.CompletedTask;
+        });
     });
 
     [Fact]

@@ -10,6 +10,8 @@ using CutAssistantNext.Core.Cutting;
 using CutAssistantNext.Core.Editing;
 using CutAssistantNext.Core.Media;
 using CutAssistantNext.Cutlists.Editing;
+using CutAssistantNext.Cutlists.IO;
+using CutAssistantNext.Cutlists.Model;
 using CutAssistantNext.Media.Cutting;
 
 namespace CutAssistantNext.App;
@@ -120,9 +122,9 @@ public partial class MainWindow
             publication.PublishedDefault);
         if (selection is null || !CanQueueCurrentCut()) return false;
         var savedCutlist = selection.LocalPath;
-        var canClaimOwn = !publication.Published && _cutlistWork.CanClaimOwn(plan);
-        var ownUpload = await Task.Run(() => CaptureBatchUpload(
-            savedCutlist, source, analysis.FileSizeBytes, plan, canClaimOwn, publication.Scope));
+        var canClaimOwn = _cutlistWork.CanClaimOwn(plan);
+        var cutlistUpload = await Task.Run(() => CaptureBatchUpload(savedCutlist, source, analysis.FileSizeBytes,
+            plan, canClaimOwn, publication.Scope, importedDocument, savedDocument));
         if (!CanQueueCurrentCut()) return false;
 
         var rating = _cutlistRatings.Current ?? (_batchEditorUsesOriginalCutlist ? revision?.CutlistRating : null);
@@ -143,9 +145,10 @@ public partial class MainWindow
             EditingMode = mode, PreparationDecision = decision, PrepareVideo = prepareVideo, UseOutputDirectoryForTemp = preparation.TempAtOutput,
             SavedCutlistPath = savedCutlist,
             DirectCutlistMode = selection.DirectMode,
-            OwnCutlistUpload = ownUpload,
+            OwnCutlistUpload = cutlistUpload.Upload,
             CutlistRating = rating,
-            RatingHistoryKey = ratingHistoryKey, CutlistAlreadyRated = alreadyRated, CutlistAlreadyUploaded = publication.Uploaded,
+            RatingHistoryKey = ratingHistoryKey, CutlistAlreadyRated = alreadyRated,
+            CutlistAlreadyUploaded = cutlistUpload.Uploaded ?? publication.Uploaded,
             PreviousJobId = revision?.Id,
             EditorSnapshot = new(preparation.SourceIdentity, plan.MediaDuration, _cutlistWork.Capture(), namingDraft,
                 _loadedCutlistAuthor, _loadedIntendedCutApplicationName, publication.Published,
@@ -239,13 +242,52 @@ public partial class MainWindow
         _batchEditorUsesOriginalCutlist = false;
     }
 
-    private BatchCutlistUpload? CaptureBatchUpload(string? path, string source, long? sourceSize,
-        CutPlan plan, bool canClaimOwn, string? scope)
+    private (BatchCutlistUpload? Upload, bool? Uploaded) CaptureBatchUpload(string? path, string source, long? sourceSize,
+        CutPlan plan, bool canClaimOwn, string? scope, params CutlistDocument?[] predecessors)
     {
-        if (path is null) return null;
+        if (path is null) return (null, null);
         var document = BatchCutlistRequirement.ReadMatching(path, Path.GetFileName(source), sourceSize, plan)
             ?? throw new IOException("Der aktuelle Schnittstand konnte nicht aus der Cutlist gelesen werden.");
-        return canClaimOwn && scope is not null ? _cutlistUploadHistory.CaptureOwn(path, document, scope) : null;
+        if (scope is null) return (null, null);
+        var version = _cutlistUploadHistory.CreateUpload(path, document, scope, predecessors);
+        var uploaded = _cutlistUploadHistory.WasUploaded(version);
+        return (canClaimOwn && !uploaded ? _cutlistUploadHistory.CaptureOwn(path, document, scope, predecessors) : null, uploaded);
+    }
+
+    private async Task RefreshBatchSavedCutlistAsync(string source, string path, CutlistDocument document,
+        CutlistDocument? imported, CutlistDocument? previouslySaved)
+    {
+        // Optional publication history must not turn a successfully saved cutlist into a failed save.
+        try
+        {
+            var window = _batchCutWindow;
+            var update = await Task.Run(() =>
+            {
+                var url = new CutlistServerSettingsStore().Load()?.PersonalServerUrl;
+                if (!CutlistServerSettingsValidator.TryValidatePersonalServerUrl(url, out _) ||
+                    CutlistUploadHistory.Fingerprint(CutlistFileReader.Read(path)) != CutlistUploadHistory.Fingerprint(document) ||
+                    !_cutlistUploadHistory.IsOwn(document) ||
+                    _cutlistUploadHistory.ReadForeignOrigin(document) == CutlistRangeSnapshot.Fingerprint(document.Cuts))
+                    return (Identity: (BatchSourceIdentity?)null, Upload: (BatchCutlistUpload?)null, Uploaded: false);
+                var scope = CutlistUploadHistory.ServerScope(url!);
+                _cutlistUploadHistory.RegisterLegacyRevision(document, scope, previouslySaved, imported);
+                var version = _cutlistUploadHistory.CreateUpload(path, document, scope, imported, previouslySaved);
+                _cutlistUploadHistory.RememberPriorPublication(version);
+                if (window is null) return (Identity: (BatchSourceIdentity?)null, Upload: (BatchCutlistUpload?)null, Uploaded: false);
+                var identity = BatchSourceIdentity.Read(source);
+                if (document.General.OriginalFileSizeBytes != identity.Length ||
+                    !StringComparer.OrdinalIgnoreCase.Equals(Path.GetFileName(source), document.General.ApplyToFile))
+                    return (Identity: (BatchSourceIdentity?)null, Upload: (BatchCutlistUpload?)null, Uploaded: false);
+                var uploaded = _cutlistUploadHistory.WasUploaded(version);
+                return (Identity: (BatchSourceIdentity?)identity, Upload: uploaded ? null : version, Uploaded: uploaded);
+            });
+            if (!_isClosed && !_shutdownStarted && ReferenceEquals(window, _batchCutWindow) && update.Identity is { } identity)
+                window?.RefreshSavedCutlist(source, identity, CutlistRangeSnapshot.Fingerprint(document.Cuts), update.Upload, update.Uploaded);
+        }
+        catch (Exception error) when (error is not OutOfMemoryException)
+        {
+            System.Diagnostics.Trace.TraceWarning("Optionaler Batch-Cutlist-Stand konnte nicht aktualisiert werden: {0}", error.GetType().Name);
+        }
     }
 
     private async Task RecordSingleBatchCorrectionAsync(BatchCutJob previous, CutRequest request, CutPlan plan,
@@ -279,8 +321,9 @@ public partial class MainWindow
                 var uploaded = _cutlistUploadHistory.HasPublishedRanges(source, analysis.FileSizeBytes,
                     CutlistRangeSnapshot.FromPlan(plan).Key, scope, work.ImportedDocument, work.SavedDocument);
                 var published = fromServer || uploaded;
-                var upload = CaptureBatchUpload(path, source, analysis.FileSizeBytes, plan, canClaimOwn && !published, scope);
-                return (Identity: identity, Path: path, Published: published, Upload: upload, Uploaded: uploaded);
+                var version = CaptureBatchUpload(path, source, analysis.FileSizeBytes, plan, canClaimOwn, scope,
+                    work.ImportedDocument, work.SavedDocument, original.Work.ImportedDocument, original.Work.SavedDocument);
+                return (Identity: identity, Path: path, Published: published, version.Upload, Uploaded: version.Uploaded ?? uploaded);
             });
             if (rating is not null && !StringComparer.OrdinalIgnoreCase.Equals(rating.MediaPath, source))
                 rating = null;
@@ -334,14 +377,14 @@ public partial class MainWindow
         if (upload.ServerScope is { } scope && scope != CutlistUploadHistory.ServerScope(settings.PersonalServerUrl))
             throw new InvalidOperationException("Das Serverkonto wurde seit dem Einreihen geändert. Bei Bedarf neu einreihen.");
 
-        using var gate = _cutlistUploadHistory.AcquireUploadLock(upload.Fingerprint);
-        if (_cutlistUploadHistory.WasUploaded(upload.Fingerprint))
+        using var gate = _cutlistUploadHistory.AcquireUploadLock(upload.RangeFingerprint ?? upload.Fingerprint);
+        if (_cutlistUploadHistory.WasUploaded(upload))
             throw new InvalidOperationException("Diese Cutlist ist bereits als hochgeladen erfasst.");
         _cutlistUploadInProgress = true;
         try
         {
             var result = await SendCutlistToServerAsync(settings.PersonalServerUrl, upload.FileName, upload.Payload);
-            _cutlistUploadHistory.RememberUploaded(upload.Fingerprint);
+            _cutlistUploadHistory.RememberUploaded(upload);
             return result;
         }
         finally { _cutlistUploadInProgress = false; }

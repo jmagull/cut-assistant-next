@@ -32,4 +32,8 @@ Persönlich geprüfte Filme in Batch-CAN bewusst mehrfach auswählen und mit **A
 
 ## Batch-CAN-Tableau
 
-Freigegebene Filme wechseln direkt nach **Erledigt** und bleiben dort während der laufenden Sitzung sichtbar. Protokoll, erneute Schnittprüfung und freiwillige Bewertung/Upload sind weiterhin individuell verfügbar. Erfolgreich ausgeführte Serveraktionen sind gekennzeichnet. Die fett dargestellten farbigen Statuszähler informieren über alle Aufträge der Sitzung und eindeutige erfolgreiche Bewertungen und Uploads. **Entfernen** bleibt eine bewusst ausgelöste Aktion ohne Dateilöschung. [Prüfhinweise](PRUEFHINWEISE-BUILD77-TABLEAU.md); persönliche Tableau-Abnahme offen.
+Freigegebene Filme wechseln direkt nach **Erledigt** und bleiben dort während der laufenden Sitzung sichtbar. Protokoll, erneute Schnittprüfung und freiwillige Bewertung/Upload sind weiterhin individuell verfügbar. Erfolgreich ausgeführte Serveraktionen sind gekennzeichnet. Die fett dargestellten farbigen Statuszähler informieren über alle Aufträge der Sitzung und eindeutige erfolgreiche Bewertungen und Uploads. **Entfernen** bleibt eine bewusst ausgelöste Aktion ohne Dateilöschung. [Prüfhinweise](PRUEFHINWEISE-BUILD77-TABLEAU.md); Tableau persönlich abgenommen.
+
+## Erneuter Upload korrigierter eigener Cutlists
+
+Bewusst gespeicherte Korrekturen der Schnittgrenzen oder veröffentlichter Angaben (z. B. Titel/Kommentar) erhalten ein separates Upload-Angebot. Bei unveränderten Schnittbereichen kann der bereits freigegebene passende Auftrag in „Erledigt“ genutzt werden. Geänderte Schnittgrenzen verlangen einen neuen persönlich freigegebenen Schnitt. Keine automatische Veröffentlichung, keine Löschung oder Überschreibung bestehender Servereinträge; unveränderte Fassungen und fremde Cutlists bleiben geschützt. [Prüfhinweise](PRUEFHINWEISE-BUILD77-UPLOAD-KORREKTUR.md).

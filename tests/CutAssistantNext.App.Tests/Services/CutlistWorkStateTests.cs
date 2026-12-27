@@ -241,6 +241,95 @@ public sealed class CutlistWorkStateTests
         Assert.False(localCopy.IsEditedExisting(CutlistRangeSnapshot.FromPlan(original)));
     }
 
+    [Fact]
+    public void ConfirmedVersionAllowsChangedOwnCutlistButNotRepeatedOrForeignVersions()
+    {
+        using var directory = new TemporaryHistory();
+        var history = new CutlistUploadHistory(directory.Path);
+        var scope = CutlistUploadHistory.ServerScope("https://example.invalid/account/");
+        var a = Document(CutlistKeepSegmentBuilder.Build(Plan(20_000_000)), "alt");
+        var metadata = Document(a.Cuts, "korrigierter Kommentar");
+        var corrected = Document(CutlistKeepSegmentBuilder.Build(Plan(20_400_000)), "alt");
+        history.RememberOwn(a);
+        history.RememberOwn(metadata);
+        history.RememberOwn(corrected);
+        var first = Assert.IsType<BatchCutlistUpload>(history.CaptureOwn("film.cutlist", a, scope));
+        Assert.False(first.IsRevision);
+        history.RememberUploaded(first);
+        history = new CutlistUploadHistory(directory.Path);
+        Assert.True(history.HasPublishedRanges("film.mp4", 123, CutlistRangeSnapshot.Fingerprint(a.Cuts), scope));
+        Assert.Null(history.CaptureOwn("umbenannt.cutlist", a, scope));
+        Assert.True(history.WasUploaded(first));
+
+        var second = Assert.IsType<BatchCutlistUpload>(history.CaptureOwn("film.cutlist", metadata, scope));
+        var third = Assert.IsType<BatchCutlistUpload>(history.CaptureOwn("film.cutlist", corrected, scope));
+        Assert.True(second.IsRevision);
+        Assert.True(third.IsRevision);
+        Assert.NotEqual(first.Fingerprint, second.Fingerprint);
+        Assert.NotEqual(first.Fingerprint, third.Fingerprint);
+        Assert.Equal(first.RangeFingerprint, second.RangeFingerprint);
+        Assert.NotEqual(first.RangeFingerprint, third.RangeFingerprint);
+        Assert.False(history.WasUploaded(second));
+        history.RememberUploaded(second);
+        Assert.Null(history.CaptureOwn("film.cutlist", metadata, scope));
+        Assert.Null(history.CaptureOwn("film.cutlist", a, scope));
+        Assert.NotNull(history.CaptureOwn("film.cutlist", corrected, scope));
+        Assert.NotNull(history.CaptureOwn("film.cutlist", a, CutlistUploadHistory.ServerScope("https://example.invalid/other/")));
+
+        var foreign = Document(a.Cuts, "fremd");
+        Assert.Null(history.CaptureOwn("film.cutlist", foreign, scope));
+        history.RememberOwn(foreign); // Even a conflicting ownership marker cannot override unchanged foreign origin.
+        history.RememberForeignOrigin(foreign, CutlistRangeSnapshot.Fingerprint(foreign.Cuts));
+        Assert.Null(history.CaptureOwn("film.cutlist", foreign, scope));
+    }
+
+    [Fact]
+    public void LegacyRangeHistoryBlocksUnknownMetadataButAllowsExplicitOwnRevisionAndCutCorrection()
+    {
+        using var directory = new TemporaryHistory();
+        var history = new CutlistUploadHistory(directory.Path);
+        var scope = CutlistUploadHistory.ServerScope("https://example.invalid/account/");
+        var original = Document(CutlistKeepSegmentBuilder.Build(Plan(20_000_000)), "alt");
+        var metadataOnly = Document(original.Cuts, "neu");
+        var corrected = Document(CutlistKeepSegmentBuilder.Build(Plan(20_400_000)), "neu");
+        foreach (var document in new[] { original, metadataOnly, corrected }) history.RememberOwn(document);
+        history.RememberUploaded(CutlistUploadHistory.PublishedStand(original, scope));
+        Assert.Null(history.CaptureOwn("film.cutlist", original, scope));
+        Assert.Null(history.CaptureOwn("film.cutlist", metadataOnly, scope));
+        history.RegisterLegacyRevision(metadataOnly, scope, original);
+        var metadataRevision = Assert.IsType<BatchCutlistUpload>(new CutlistUploadHistory(directory.Path)
+            .CaptureOwn("film.cutlist", metadataOnly, scope));
+        Assert.True(metadataRevision.IsLegacyRevision);
+        Assert.True(metadataRevision.IsRevision);
+        Assert.Null(history.CaptureOwn("film.cutlist", original, scope));
+        history.RegisterLegacyRevision(original, scope, metadataOnly); // Reverting cannot publish the old baseline.
+        Assert.Null(history.CaptureOwn("film.cutlist", original, scope));
+        history.RememberUploaded(metadataRevision);
+        Assert.Null(new CutlistUploadHistory(directory.Path).CaptureOwn("film.cutlist", metadataOnly, scope));
+        var revision = Assert.IsType<BatchCutlistUpload>(history.CaptureOwn("film.cutlist", corrected, scope, original));
+        Assert.True(revision.IsRevision);
+        history.RememberPriorPublication(revision);
+        Assert.False(history.WasUploaded(revision));
+        Assert.True(Assert.IsType<BatchCutlistUpload>(new CutlistUploadHistory(directory.Path)
+            .CaptureOwn("film.cutlist", corrected, scope)).IsRevision);
+        history.RememberUploaded(revision);
+        Assert.Null(new CutlistUploadHistory(directory.Path).CaptureOwn("film.cutlist", corrected, scope));
+    }
+
+    [Fact]
+    public void EquivalentRangesTechnicalMetadataAndRenameDoNotCreateAnotherVersion()
+    {
+        var scope = CutlistUploadHistory.ServerScope("https://example.invalid/account/");
+        var cuts = CutlistKeepSegmentBuilder.Build(Plan(20_000_000));
+        var original = Document(cuts, "Kommentar");
+        var partition = new[] { new CutlistKeepSegment(TimeSpan.Zero, TimeSpan.FromSeconds(1)),
+            new CutlistKeepSegment(TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(1)), cuts[1] };
+        var equivalent = new CutlistDocument(new CutlistGeneralMetadata { ApplyToFile = "FILM.mp4", OriginalFileSizeBytes = 123,
+            Application = "andere Version", Version = "2.0.0.99", IntendedCutApplication = "werkzeug", NoOfCuts = partition.Length },
+            partition, new CutlistInfoMetadata { UserComment = " Kommentar ", Author = "anderer Name" });
+        Assert.Equal(CutlistUploadHistory.PublishedVersion(original, scope), CutlistUploadHistory.PublishedVersion(equivalent, scope));
+    }
+
     private static CutPlan Plan(long start)
     {
         var plan = new CutPlan(TimeSpan.FromSeconds(10));

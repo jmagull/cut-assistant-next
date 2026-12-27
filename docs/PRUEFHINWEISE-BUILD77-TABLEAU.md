@@ -4,7 +4,7 @@
 
 ## Persönliche Abnahmen
 
-B7 und B8 wurden vom Anwender am 27.12.2026 ausdrücklich als persönlich erfolgreich getestet und abgenommen bestätigt. Das ist eine Gesamtabnahme; nicht einzeln berichtete Sonderfälle werden nicht als persönlich bestanden behauptet. Die neue Tableau-Kurzabnahme ist noch offen.
+B7 und B8 wurden vom Anwender am 27.12.2026 ausdrücklich als persönlich erfolgreich getestet und abgenommen bestätigt. Das ist eine Gesamtabnahme; nicht einzeln berichtete Sonderfälle werden nicht als persönlich bestanden behauptet. **Nachtrag 27.12.2026: Tableau persönlich abgenommen.** Spalte „Erledigt“, farbliche Kennzeichnungen, blaue Auswahlfarbe, erweiterte Statuszeile und bewusst neutrale Zustände wurden ausdrücklich akzeptiert; keine weiteren optischen Änderungen gewünscht.
 
 ## Persönliche Kurzabnahme (KISS)
 
@@ -30,7 +30,7 @@ Bei einem natürlich auftretenden Entscheidungs-, Fehler- oder Abbruchfall die o
 | Gezielte Tableau-, Batch-, B7-/B8-, Bewertungs-, Ausgabeidentitäts- und Fallback-Tests | **100/100 bestanden**, 0 fehlgeschlagen, 0 übersprungen |
 | Erster Testlauf | 89/100 bestanden; 11 fehlgeschlagene Prüfungen erwarteten die Statuszeile fälschlich über `TextBlock.Text` bzw. den früheren Meldungsbereich. Nach Anpassung auf farbige `Run`-Elemente und separaten Statuszähler vollständig grün; beide Läufe bleiben als Nachweis erhalten. |
 | Vollständiger Regressionstest | Nicht erneut durchgeführt (gezielte Tests beauftragt); früherer vollständig grüner Gesamtregressionsnachweis bleibt offen. |
-| Persönliche Sicht-/Praxisabnahme Tableau | Offen; keine realen Serveraktionen für automatisierte Tests ausgelöst. |
+| Persönliche Sicht-/Praxisabnahme Tableau | Gesamtabnahme am 27.12.2026 bestätigt; keine nicht gemeldeten Detailfälle als persönlich bestanden behauptet. Keine realen Serveraktionen für automatisierte Tests ausgelöst. |
 
 Die Tests prüfen den sofortigen Wechsel nach „Erledigt“, erneuten Zugriff auf Protokoll und Kontrollplayer, geschützte Einzel- und Sammelfreigabe, fehlende/geänderte Ausgaben, keine automatische Freigabe, freiwillige Serveraktionen und Sitzungsschließen, laufende Serveraktionen, eindeutige Zähler und Statusfarben, bereits bestätigte Historie ohne Zählererhöhung, fehlgeschlagene/abgebrochene/noch wartende Aufträge und Korrekturschutz. Die automatisierten Bewertungen/Uploads verwenden Testfunktionen und keine echten Veröffentlichungen.
 

@@ -1947,6 +1947,7 @@ public partial class MainWindow : GeometryWindow
     private string? ShowCutlistSaveDialog(Window owner, MediaAnalysisResult analysis, CutPlan cutPlan,
         CutEngineKind? batchEngine = null, CutNamingState? draftNaming = null)
     {
+        var sourcePath = _viewModel.FilePath;
         var fileName =
             _viewModel.FileName;
 
@@ -2108,6 +2109,8 @@ public partial class MainWindow : GeometryWindow
 
                 var ownStand = _cutlistWork.CanClaimOwn(cutPlan);
                 var foreignOrigin = _cutlistWork.ForeignOrigin;
+                var importedDocument = _cutlistWork.ImportedDocument;
+                var previouslySavedDocument = _cutlistWork.SavedDocument;
                 await Task.Run(() =>
                 {
                     CutlistFileWriter.WriteSafely(target.FilePath, document, overwriteExisting: overwriteConfirmed);
@@ -2120,6 +2123,8 @@ public partial class MainWindow : GeometryWindow
                 _cutlistWork.Saved(cutPlan, document);
                 _loadedIntendedCutApplicationName = document.General.IntendedCutApplicationName;
                 _cutNamingState = namingState;
+                if (ownStand)
+                    await RefreshBatchSavedCutlistAsync(sourcePath, target.FilePath, document, importedDocument, previouslySavedDocument);
 
                 saveInProgress = false;
                 dialog.Close();
@@ -2268,10 +2273,9 @@ public partial class MainWindow : GeometryWindow
         var cutlistFileName =
             Path.GetFileName(
                 _lastSavedCutlistFilePath);
-        var fingerprint = CutlistUploadHistory.PublishedStand(document,
-            CutlistUploadHistory.ServerScope(serverSettings.PersonalServerUrl));
-        if (_cutlistUploadHistory.WasUploaded(fingerprint) ||
-            _cutlistUploadHistory.WasUploaded(CutlistUploadHistory.Fingerprint(document)))
+        var scope = CutlistUploadHistory.ServerScope(serverSettings.PersonalServerUrl);
+        var upload = _cutlistUploadHistory.CreateUpload(cutlistFileName, document, scope);
+        if (AlreadyUploaded())
         {
             MessageBox.Show(this, "Diese Schnittfassung ist bereits als hochgeladen erfasst.",
                 "Cutlist hochladen", MessageBoxButton.OK, MessageBoxImage.Information);
@@ -2286,7 +2290,8 @@ public partial class MainWindow : GeometryWindow
         var confirmation =
             MessageBox.Show(
                 this,
-                standNotice + $"Die gespeicherte Cutlist{Environment.NewLine}" +
+                standNotice + (upload.IsLegacyRevision ? "Der ältere Uploadnachweis kennt nur die Schnittgrenzen. Bitte prüfe, ob diese korrigierte Fassung noch nicht veröffentlicht wurde.\n\n" : "") +
+                $"Die gespeicherte Cutlist{Environment.NewLine}" +
                 $"{_lastSavedCutlistFilePath}{Environment.NewLine}{Environment.NewLine}" +
                 $"für{Environment.NewLine}" +
                 $"{originalFileName}{Environment.NewLine}{Environment.NewLine}" +
@@ -2315,19 +2320,15 @@ public partial class MainWindow : GeometryWindow
 
         try
         {
-            using var gate = _cutlistUploadHistory.AcquireUploadLock(fingerprint);
-            if (_cutlistUploadHistory.WasUploaded(fingerprint))
+            using var gate = _cutlistUploadHistory.AcquireUploadLock(upload.RangeFingerprint!);
+            if (AlreadyUploaded())
                 throw new InvalidOperationException("Diese Schnittfassung ist bereits als hochgeladen erfasst.");
-            var cutlistBytes =
-                CutlistServerUploadPayloadFactory.CreateBytes(
-                    document);
-
             var uploadResult =
                 await SendCutlistToServerAsync(
                     serverSettings.PersonalServerUrl,
                     cutlistFileName,
-                    cutlistBytes);
-            _cutlistUploadHistory.RememberUploaded(fingerprint);
+                    upload.Payload);
+            _cutlistUploadHistory.RememberUploaded(upload);
 
             var serverMessage =
                 string.IsNullOrWhiteSpace(
@@ -2346,6 +2347,7 @@ public partial class MainWindow : GeometryWindow
                 MessageBoxButton.OK,
                 MessageBoxImage.Information);
         }
+
         catch (Exception exception)
         {
             MessageBox.Show(
@@ -2367,6 +2369,11 @@ public partial class MainWindow : GeometryWindow
                     true;
             }
         }
+
+        bool AlreadyUploaded() => _cutlistUploadHistory.WasUploaded(upload) ||
+            _cutlistUploadHistory.WasUploaded(upload.RangeFingerprint!) &&
+            (!_cutlistUploadHistory.IsOwn(document) ||
+                _cutlistUploadHistory.ReadForeignOrigin(document) == CutlistRangeSnapshot.Fingerprint(document.Cuts));
     }
 
     private static async Task<CutlistUploadResult> SendCutlistToServerAsync(string serverUrl, string fileName, byte[] payload)

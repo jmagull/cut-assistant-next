@@ -29,6 +29,7 @@ public partial class BatchCutWindow : GeometryWindow
     private readonly Func<BatchCutlistUpload, Task<CutlistUploadResult>>? _upload;
     private readonly Func<string, bool> _wasUploaded;
     private readonly HashSet<string> _uploadedInThisWindow = [];
+    private readonly HashSet<string> _uploadedRecordingsInThisWindow = [];
     private readonly HashSet<string> _resolvedRatings = [];
     private readonly HashSet<string> _ratedInThisWindow = [];
     private readonly Func<UsedCutlistRatingContext, Task<bool>>? _rate;
@@ -561,7 +562,30 @@ public partial class BatchCutWindow : GeometryWindow
     private bool WasUploaded(string fingerprint) => _uploadedInThisWindow.Contains(fingerprint) || _wasUploaded(fingerprint);
 
     private bool UploadPending(BatchCutRow row) => _upload is not null &&
-        row.Job.OwnCutlistUpload is { } upload && !WasUploaded(upload.Fingerprint);
+        row.UploadCandidate is { } upload && !WasUploaded(upload.Fingerprint);
+
+    private bool IsChangedUpload(BatchCutlistUpload upload) => upload.IsRevision ||
+        upload.RecordingFingerprint is { } recording &&
+        (_uploadedRecordingsInThisWindow.Contains(recording) || _wasUploaded(recording));
+
+    // A successful explicit CAN save can update the optional upload snapshot
+    // only for the same recording and cut plan, never the film's approval.
+    internal void RefreshSavedCutlist(string source, BatchSourceIdentity identity, string rangeKey,
+        BatchCutlistUpload? upload, bool uploaded)
+    {
+        if (_closingFromOwner || upload is null && !uploaded) return;
+        foreach (var row in _columns[1].Concat(_columns[4]).ToArray())
+        {
+            if (row.UnderRevision || row.Job.EditorSnapshot is not { } snapshot || snapshot.Source != identity ||
+                snapshot.Work.ForeignOrigin == rangeKey ||
+                !StringComparer.OrdinalIgnoreCase.Equals(row.Job.Request.OriginalFilePath, source) ||
+                CutlistRangeSnapshot.Fingerprint(row.Job.Request.KeepSegments.Select(keep =>
+                    new CutAssistantNext.Cutlists.Editing.CutlistKeepSegment(keep.Start, keep.Duration)).ToArray()) != rangeKey)
+                continue;
+            row.UpdateUploadCandidate(upload, uploaded);
+        }
+        Refresh();
+    }
 
     private bool RatingPending(BatchCutRow row) => _rate is not null && row.Job.CutlistRating is { } context &&
         !_resolvedRatings.Contains(context.Source.Key);
@@ -585,8 +609,9 @@ public partial class BatchCutWindow : GeometryWindow
 
     internal async Task<bool> UploadReviewedAsync(BatchCutRow row, Func<bool> confirm)
     {
-        if (!CanUploadReviewed(row) || !confirm()) return false;
-        var upload = row.Job.OwnCutlistUpload!;
+        if (!CanUploadReviewed(row)) return false;
+        var upload = row.UploadCandidate!;
+        if (!confirm() || !CanUploadReviewed(row) || !ReferenceEquals(row.UploadCandidate, upload)) return false;
         _uploadInProgress = true;
         row.UploadMessage = "Cutlist wird hochgeladen …";
         Refresh();
@@ -594,12 +619,13 @@ public partial class BatchCutWindow : GeometryWindow
         {
             var result = await _upload!(upload);
             _uploadedInThisWindow.Add(upload.Fingerprint);
-            row.UploadMessage = $"Cutlist erfolgreich hochgeladen. Server-ID {result.CutlistId}.";
+            if (upload.RecordingFingerprint is { } recording) _uploadedRecordingsInThisWindow.Add(recording);
+            row.ReportUploadOutcome(upload, $"Cutlist erfolgreich hochgeladen. Server-ID {result.CutlistId}.");
             return true;
         }
         catch (Exception error)
         {
-            row.UploadMessage = "Upload fehlgeschlagen. Erneut versuchen. " + error.Message;
+            row.ReportUploadOutcome(upload, "Upload fehlgeschlagen. Erneut versuchen. " + error.Message);
             return false;
         }
         finally
@@ -608,7 +634,7 @@ public partial class BatchCutWindow : GeometryWindow
             if (!_closingFromOwner)
             {
                 Refresh();
-                if (WasUploaded(upload.Fingerprint) && row.UploadMessage is { } success)
+                if (WasUploaded(upload.Fingerprint) && ReferenceEquals(row.UploadCandidate, upload) && row.UploadMessage is { } success)
                     QueueStatus.Text += " · " + success;
             }
         }
@@ -616,9 +642,11 @@ public partial class BatchCutWindow : GeometryWindow
 
     private async void UploadCutlist_Click(object sender, RoutedEventArgs e)
     {
-        if (_selected is not { Job.OwnCutlistUpload: { } upload } row) return;
+        if (_selected is not { UploadCandidate: { } upload } row) return;
         _activeUpload = UploadReviewedAsync(row, () =>
             MessageBox.Show(this,
+                (IsChangedUpload(upload) ? "Geänderte Cutlist-Fassung erneut veröffentlichen? Die bisherige Server-Cutlist bleibt erhalten.\n\n" : "") +
+                (upload.IsLegacyRevision ? "Der ältere Uploadnachweis kennt nur die Schnittgrenzen. Bitte prüfe, ob diese korrigierte Fassung noch nicht veröffentlicht wurde.\n\n" : "") +
                 $"„{upload.FileName}“ für „{upload.OriginalFileName}“ auf den persönlichen Cutlist-Server hochladen?",
                 "Cutlist hochladen", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) == MessageBoxResult.Yes);
         await _activeUpload;
@@ -1081,13 +1109,15 @@ public partial class BatchCutWindow : GeometryWindow
             row.SetFollowUpSummary(
                 row.Job.CutlistAlreadyRated || (row.Job.RatingHistoryKey ?? row.Job.CutlistRating?.Source.Key) is { } key &&
                     _ratedInThisWindow.Contains(key),
-                row.Job.CutlistAlreadyUploaded || row.Job.OwnCutlistUpload is { } upload && WasUploaded(upload.Fingerprint));
+                row.UploadCandidate is { } upload ? WasUploaded(upload.Fingerprint) : row.CutlistAlreadyUploaded,
+                row.UploadCandidate is { } changed && !WasUploaded(changed.Fingerprint) && IsChangedUpload(changed),
+                row.IsApproved);
         RefreshCounters();
         RemoveButton.IsEnabled = CanRemoveRow(_selected);
         UploadCutlistButton.Visibility = CanUploadReviewed(_selected) ? Visibility.Visible : Visibility.Collapsed;
         RateCutlistButton.Visibility = CanRateReviewed(_selected) ? Visibility.Visible : Visibility.Collapsed;
         UploadFeedback.Text = (_selected?.RatingMessage == CutlistFeedbackBanner.RatingSentMessage ? null : _selected?.RatingMessage)
-            ?? _selected?.UploadMessage ?? (_selected?.Job.OwnCutlistUpload is { } attached &&
+            ?? _selected?.UploadMessage ?? (_selected?.UploadCandidate is { } attached &&
             _selected.IsApproved && WasUploaded(attached.Fingerprint) ? "Cutlist bereits hochgeladen." : string.Empty);
         UploadFeedback.Visibility = string.IsNullOrWhiteSpace(UploadFeedback.Text) ? Visibility.Collapsed : Visibility.Visible;
     }
@@ -1156,6 +1186,8 @@ internal sealed class BatchCutRow(BatchCutJob job, Func<IProgress<CutProgressUpd
     internal bool IsApproved { get; private set; }
     internal string? RatingMessage { get; set; }
     internal string? UploadMessage { get; set; }
+    internal BatchCutlistUpload? UploadCandidate { get; private set; } = job.OwnCutlistUpload;
+    internal bool CutlistAlreadyUploaded { get; private set; } = job.CutlistAlreadyUploaded;
     internal BatchCutRow? RevisionParent { get; } = revisionParent;
     internal List<string> RevisionNotes { get; } = [];
     internal SingleBatchCorrection? SingleCorrection { get; set; }
@@ -1189,10 +1221,27 @@ internal sealed class BatchCutRow(BatchCutJob job, Func<IProgress<CutProgressUpd
 
     public event PropertyChangedEventHandler? PropertyChanged;
 
-    internal void SetFollowUpSummary(bool rated, bool uploaded)
+    internal void UpdateUploadCandidate(BatchCutlistUpload? upload, bool uploaded)
     {
-        var summary = rated && uploaded ? "Cutlist bewertet · Cutlist hochgeladen"
-            : rated ? "Cutlist bewertet" : uploaded ? "Cutlist hochgeladen" : string.Empty;
+        if (UploadCandidate?.Fingerprint == upload?.Fingerprint && CutlistAlreadyUploaded == uploaded) return;
+        if (UploadMessage is { } message) RevisionNotes.Add(message);
+        UploadMessage = null;
+        UploadCandidate = upload;
+        CutlistAlreadyUploaded = uploaded;
+    }
+
+    internal void ReportUploadOutcome(BatchCutlistUpload upload, string message)
+    {
+        if (ReferenceEquals(UploadCandidate, upload)) UploadMessage = message;
+        else RevisionNotes.Add(message);
+    }
+
+    internal void SetFollowUpSummary(bool rated, bool uploaded, bool changed, bool approved)
+    {
+        var uploadSummary = uploaded ? "Cutlist hochgeladen" : changed
+            ? approved ? "Cutlist geändert – Upload möglich" : "Cutlist geändert" : string.Empty;
+        var summary = rated && uploadSummary.Length > 0 ? "Cutlist bewertet · " + uploadSummary
+            : rated ? "Cutlist bewertet" : uploadSummary;
         if (FollowUpSummary == summary) return;
         FollowUpSummary = summary;
         PropertyChanged?.Invoke(this, new(nameof(FollowUpSummary)));

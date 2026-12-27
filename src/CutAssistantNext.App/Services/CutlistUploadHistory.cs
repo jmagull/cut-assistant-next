@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using System.IO;
 using System.Security.Cryptography;
+using System.Text.Json;
 using CutAssistantNext.App.Settings;
 using CutAssistantNext.Cutlists.IO;
 using CutAssistantNext.Cutlists.Model;
@@ -10,6 +11,11 @@ namespace CutAssistantNext.App.Services;
 internal sealed record BatchCutlistUpload(string FileName, string OriginalFileName, string Fingerprint, byte[] Payload)
 {
     internal string? ServerScope { get; init; }
+    internal string? RangeFingerprint { get; init; }
+    internal string? RecordingFingerprint { get; init; }
+    internal string? LegacyDocumentFingerprint { get; init; }
+    internal bool IsRevision { get; init; }
+    internal bool IsLegacyRevision { get; init; }
 }
 
 internal sealed class CutlistUploadHistory
@@ -17,6 +23,8 @@ internal sealed class CutlistUploadHistory
     private readonly string _directory;
     private readonly ConcurrentDictionary<string, byte> _owned = new();
     private readonly ConcurrentDictionary<string, byte> _uploaded = new();
+    private readonly ConcurrentDictionary<string, byte> _legacyRevisions = new();
+    private readonly ConcurrentDictionary<string, byte> _legacyBaselines = new();
     private readonly ConcurrentDictionary<string, string> _origins = new();
 
     internal CutlistUploadHistory(string? directory = null) =>
@@ -28,6 +36,24 @@ internal sealed class CutlistUploadHistory
     internal void RememberUploaded(string fingerprint) => Remember(fingerprint, ".uploaded", _uploaded);
 
     internal bool WasUploaded(string fingerprint) => Contains(fingerprint, ".uploaded", _uploaded);
+
+    internal bool WasUploaded(BatchCutlistUpload upload) => WasUploaded(upload.Fingerprint) ||
+        upload.LegacyDocumentFingerprint is { } legacy && WasUploaded(legacy) ||
+        upload.RangeFingerprint is { } range && WasUploaded(range) && !WasUploaded(VersionedRange(range)) &&
+            (!Contains(upload.Fingerprint, ".revision", _legacyRevisions) || Contains(upload.Fingerprint, ".baseline", _legacyBaselines));
+
+    // Keep the older range proof for B3/storage. A version-aware range proof is created
+    // only after a confirmed upload; legacy range-only history remains conservative.
+    internal void RememberUploaded(BatchCutlistUpload upload)
+    {
+        RememberUploaded(upload.Fingerprint);
+        if (upload.RangeFingerprint is { } range)
+        {
+            if (!WasUploaded(range)) RememberUploaded(VersionedRange(range));
+            RememberUploaded(range);
+        }
+        if (upload.RecordingFingerprint is { } recording) RememberUploaded(recording);
+    }
 
     internal bool IsOwn(CutlistDocument document) => Contains(Fingerprint(document), ".own", _owned);
 
@@ -78,6 +104,75 @@ internal sealed class CutlistUploadHistory
         CutlistRangeSnapshot.Hash(FormattableString.Invariant(
             $"{serverScope}\n{Path.GetFileName(source).ToUpperInvariant()}\n{sourceSize}\n{rangeKey}"));
 
+    private static string VersionedRange(string range) => CutlistRangeSnapshot.Hash("versioned-range-v1\n" + range);
+
+    private static string Recording(string source, long? size, string scope) =>
+        CutlistRangeSnapshot.Hash(FormattableString.Invariant($"recording-v1\n{scope}\n{Path.GetFileName(source).ToUpperInvariant()}\n{size}"));
+
+    // Only meaningful published information (not local filename, application build,
+    // chosen cutter or equivalent interval partitioning) defines a new version.
+    internal static string PublishedVersion(CutlistDocument document, string scope)
+    {
+        var info = document.Info;
+        return CutlistRangeSnapshot.Hash("cutlist-version-v1\n" + PublishedStand(document, scope) + "\n" +
+            JsonSerializer.Serialize(new
+            {
+                Title = Normalize(info.SuggestedMovieName), Comment = Normalize(info.UserComment),
+                info.RatingByAuthor, info.EpgError, Content = Normalize(info.ActualContent),
+                info.MissingBeginning, info.MissingEnding, info.MissingVideo, info.MissingAudio, info.OtherError,
+                ErrorDescription = Normalize(info.OtherErrorDescription),
+            }));
+
+        static string Normalize(string? value) => (value ?? string.Empty).Replace("\r\n", "\n").Replace('\r', '\n').Trim();
+    }
+
+    internal BatchCutlistUpload CreateUpload(string path, CutlistDocument document, string scope,
+        params CutlistDocument?[] predecessors)
+    {
+        var range = PublishedStand(document, scope);
+        var recording = Recording(document.General.ApplyToFile, document.General.OriginalFileSizeBytes, scope);
+        var preceded = WasUploaded(recording) || WasUploaded(range) || predecessors.Any(previous => previous is not null &&
+            string.Equals(Path.GetFileName(previous.General.ApplyToFile), Path.GetFileName(document.General.ApplyToFile), StringComparison.OrdinalIgnoreCase) &&
+            previous.General.OriginalFileSizeBytes == document.General.OriginalFileSizeBytes &&
+            HasPublishedRanges(previous.General.ApplyToFile, previous.General.OriginalFileSizeBytes,
+                CutlistRangeSnapshot.Fingerprint(previous.Cuts), scope, previous));
+        var version = PublishedVersion(document, scope);
+        return new(Path.GetFileName(path), document.General.ApplyToFile, version,
+            CutlistServerUploadPayloadFactory.CreateBytes(document))
+        {
+            ServerScope = scope, RangeFingerprint = range, RecordingFingerprint = recording,
+            LegacyDocumentFingerprint = Fingerprint(document), IsRevision = preceded,
+            IsLegacyRevision = Contains(version, ".revision", _legacyRevisions),
+        };
+    }
+
+    // Older builds stored only the range identity. Keep their default duplicate
+    // protection, but acknowledge a deliberate edit of an identified own local
+    // prior document at save time. Never unlock all versions of that range.
+    internal void RegisterLegacyRevision(CutlistDocument document, string scope, params CutlistDocument?[] predecessors)
+    {
+        var range = PublishedStand(document, scope);
+        if (!WasUploaded(range) || WasUploaded(VersionedRange(range)) || !IsOwn(document) ||
+            ReadForeignOrigin(document) == CutlistRangeSnapshot.Fingerprint(document.Cuts)) return;
+        var version = PublishedVersion(document, scope);
+        if (Contains(version, ".baseline", _legacyBaselines) || WasUploaded(version)) return;
+        var previous = predecessors.FirstOrDefault(prior => prior is not null && IsOwn(prior) &&
+            ReadForeignOrigin(prior) != CutlistRangeSnapshot.Fingerprint(prior.Cuts) &&
+            PublishedStand(prior, scope) == range && PublishedVersion(prior, scope) != version);
+        if (previous is null) return;
+        var baseline = PublishedVersion(previous, scope);
+        if (!Contains(baseline, ".revision", _legacyRevisions)) Remember(baseline, ".baseline", _legacyBaselines);
+        Remember(version, ".revision", _legacyRevisions);
+    }
+
+    // Keep evidence of an earlier publication across an explicit local save.
+    // This does not mark the new version as uploaded.
+    internal void RememberPriorPublication(BatchCutlistUpload upload)
+    {
+        if (upload.IsRevision && upload.RecordingFingerprint is { } recording)
+            RememberUploaded(recording);
+    }
+
     internal bool HasPublishedRanges(string source, long? sourceSize, string rangeKey, string? serverScope,
         params CutlistDocument?[] knownDocuments)
     {
@@ -90,14 +185,17 @@ internal sealed class CutlistUploadHistory
             CutlistRangeSnapshot.Fingerprint(document.Cuts) == rangeKey && WasUploaded(Fingerprint(document)));
     }
 
-    internal BatchCutlistUpload? CaptureOwn(string path, CutlistDocument document, string? serverScope = null)
+    internal BatchCutlistUpload? CaptureOwn(string path, CutlistDocument document, string? serverScope = null,
+        params CutlistDocument?[] predecessors)
     {
         var fingerprint = Fingerprint(document);
-        if (!Contains(fingerprint, ".own", _owned) || (serverScope is not null && WasUploaded(fingerprint)))
+        if (!Contains(fingerprint, ".own", _owned) || ReadForeignOrigin(document) == CutlistRangeSnapshot.Fingerprint(document.Cuts))
             return null;
-        return new(Path.GetFileName(path), document.General.ApplyToFile,
-            serverScope is null ? fingerprint : PublishedStand(document, serverScope),
-            CutlistServerUploadPayloadFactory.CreateBytes(document)) { ServerScope = serverScope };
+        var upload = serverScope is null
+            ? new BatchCutlistUpload(Path.GetFileName(path), document.General.ApplyToFile, fingerprint,
+                CutlistServerUploadPayloadFactory.CreateBytes(document))
+            : CreateUpload(path, document, serverScope, predecessors);
+        return WasUploaded(upload) ? null : upload;
     }
 
     internal FileStream AcquireUploadLock(string fingerprint)
