@@ -26,6 +26,8 @@ Prüfe die Werkzeuge zuerst im Einstellungsdialog. Ein erfolgreicher Versionsauf
 
 Öffne die Aufnahme im Hauptfenster. Wiedergabe, Timeline und Frame-Lupe beziehen sich auf die geladene Datei. Die Timeline zeigt Schnittbereiche und Keyframes. Für einen groben Sprung nutze den Positionsregler oder die Sekundensteuerung. Für die präzise Grenze nutze die Einzelbild- und Keyframe-Navigation. Die Frame-Lupe zeigt benachbarte Bilder und erleichtert den Vergleich direkt an der Grenze.
 
+Ab Build 77 kannst du den Dateinamen im hellblauen Statuskasten ganz oder teilweise mit der Maus markieren und mit **Strg+C** kopieren. Der Name ist nicht editierbar. Für die Schnitt- und Wiedergabekürzel wechsle anschließend wie bei anderen Textfeldern zurück zur Schnittbedienung.
+
 Die drei Ansichten Standard, Power-User 1 und Power-User 2 organisieren dieselben Schnittfunktionen unterschiedlich. Wähle die Ansicht in den Darstellungseinstellungen. Power-User 1 und 2 benötigen mindestens 1.100 geräteunabhängige WPF-Einheiten tatsächlich sichtbarer Inhaltsbreite. Power-User 2 benötigt zudem Platz für die vier Schnittmarker. Wenn der Platz fehlt, zeigt CAN vorübergehend die Standardanordnung mit Verbreiterungshinweis. Sobald genug Platz verfügbar ist, erscheint die gewählte Ansicht wieder automatisch. Die Inhaltsbreite kann sich beim Ein- oder Ausblenden einer Scrollbar ändern. Die vier Schnittgrenzen-Tooltips geben die aktuelle Tastenbelegung an. In den Werkseinstellungen markiert **A** den Schnittanfang und **E** das Schnittende. **Umschalt+A** setzt den Videoanfang und **Umschalt+E** das Videoende. Textfelder haben Vorrang vor Schnittkürzeln. [Tastaturnavigation](BUILD63-TASTENKUERZEL.md)
 
 ## 3. Eine Cutlist wählen oder selbst beginnen

@@ -20,10 +20,10 @@
         </StackPanel>
         <DataGrid x:Name="Rows" IsReadOnly="True" AutoGenerateColumns="False" SelectionMode="Single">
             <DataGrid.Columns>
-                <DataGridTextColumn Header="Gruppe" Binding="{Binding Group}" Width="140" />
-                <DataGridTextColumn Header="Funktion" Binding="{Binding Name}" Width="*" />
-                <DataGridTextColumn Header="Standard" Binding="{Binding Standard}" Width="110" />
-                <DataGridTextColumn Header="Belegung" Binding="{Binding Binding}" Width="110" />
+                <DataGridTextColumn x:Name="GroupColumn" Header="Gruppe" Binding="{Binding Group}" Width="140" />
+                <DataGridTextColumn x:Name="FunctionColumn" Header="Funktion" Binding="{Binding Name}" Width="*" />
+                <DataGridTextColumn x:Name="StandardColumn" Header="Standard" Binding="{Binding Standard}" Width="110" />
+                <DataGridTextColumn x:Name="BindingColumn" Header="Belegung" Binding="{Binding Binding}" Width="110" />
             </DataGrid.Columns>
         </DataGrid>
     </DockPanel>

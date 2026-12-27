@@ -37,3 +37,7 @@ Freigegebene Filme wechseln direkt nach **Erledigt** und bleiben dort während d
 ## Erneuter Upload korrigierter eigener Cutlists
 
 Bewusst gespeicherte Korrekturen der Schnittgrenzen oder veröffentlichter Angaben (z. B. Titel/Kommentar) erhalten ein separates Upload-Angebot. Bei unveränderten Schnittbereichen kann der bereits freigegebene passende Auftrag in „Erledigt“ genutzt werden. Geänderte Schnittgrenzen verlangen einen neuen persönlich freigegebenen Schnitt. Keine automatische Veröffentlichung, keine Löschung oder Überschreibung bestehender Servereinträge; unveränderte Fassungen und fremde Cutlists bleiben geschützt. [Prüfhinweise](PRUEFHINWEISE-BUILD77-UPLOAD-KORREKTUR.md).
+
+## Bedienkomfort im Hauptfenster und Tastenkürzel-Dialog
+
+Der Dateiname im hellblauen Statuskasten lässt sich markieren und mit Strg+C kopieren; er bleibt schreibgeschützt. Die vier Spaltenbreiten im Tastenkürzel-Dialog werden beim Schließen gespeichert und beim Öffnen wiederhergestellt – auch nach einem Neustart. Abbrechen verwirft weiterhin Änderungen an den Tastenbelegungen. [Prüfhinweise](PRUEFHINWEISE-BUILD77-USABILITY.md).

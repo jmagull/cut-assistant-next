@@ -15,6 +15,92 @@ namespace CutAssistantNext.App.Tests.Settings;
 public sealed class Build62SettingsUiTests
 {
     [Fact]
+    public Task ShortcutColumnLayoutSurvivesCancelReopenAndRestartIndependently() => Sta(() =>
+    {
+        var root = Directory.CreateTempSubdirectory("can-shortcut-layout-");
+        try
+        {
+            var layoutPath = Path.Combine(root.FullName, "shortcut-window-settings.json");
+            var shortcutsPath = Path.Combine(root.FullName, "shortcuts.json");
+            var personal = new PlaybackShortcuts();
+            Assert.Null(personal.Assign(PlaybackShortcut.CutStart, new(Key.F8)));
+            personal.Save(shortcutsPath);
+            var originalShortcuts = File.ReadAllText(shortcutsPath);
+            var dialog = new ShortcutSettingsDialog(personal, new(layoutPath));
+            var rows = (DataGrid)dialog.FindName("Rows");
+            Assert.True(rows.Columns[1].Width.IsStar);
+            var widths = new[] { 160d, 220d, 120d, 130d };
+            dialog.Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, new Action(() =>
+            {
+                for (var i = 0; i < widths.Length; i++)
+                    rows.Columns[i].Width = new DataGridLength(widths[i]);
+                dialog.Shortcuts.Assign(PlaybackShortcut.CutStart, new(Key.F9));
+                dialog.DialogResult = false;
+            }));
+            Assert.False(dialog.ShowDialog());
+            Assert.Equal(new(Key.F9), dialog.Shortcuts[PlaybackShortcut.CutStart]);
+            Assert.Equal(new(Key.F8), personal[PlaybackShortcut.CutStart]);
+            Assert.Equal(originalShortcuts, File.ReadAllText(shortcutsPath));
+            Assert.NotNull(new WindowSettingsStore(layoutPath).Load()?.ShortcutColumns);
+
+            var reopened = new ShortcutSettingsDialog(personal, new(layoutPath));
+            var restarted = new ShortcutSettingsDialog(PlaybackShortcuts.Load(shortcutsPath), new(layoutPath));
+            try
+            {
+                foreach (var restored in new[] { reopened, restarted })
+                {
+                    var columns = ((DataGrid)restored.FindName("Rows")).Columns;
+                    Assert.Equal(widths, columns.Select(column => column.Width.Value));
+                    Assert.All(columns, column => Assert.True(column.Width.IsAbsolute));
+                    Assert.Equal(new(Key.F8), restored.Shortcuts[PlaybackShortcut.CutStart]);
+                }
+            }
+            finally { reopened.Close(); restarted.Close(); }
+        }
+        finally { root.Delete(true); }
+        return Task.CompletedTask;
+    });
+
+    [Fact]
+    public Task ShortcutColumnLayoutUsesDefaultsForMissingOrInvalidValuesAndPreservesStarSizing() => Sta(() =>
+    {
+        var root = Directory.CreateTempSubdirectory("can-shortcut-default-layout-");
+        try
+        {
+            var store = new WindowSettingsStore(Path.Combine(root.FullName, "shortcut-window-settings.json"));
+            Assert.True(store.Save(new() { Width = 690, Height = 470 }));
+            var legacy = new ShortcutSettingsDialog(new(), store);
+            try
+            {
+                var columns = ((DataGrid)legacy.FindName("Rows")).Columns;
+                Assert.Equal(140, columns[0].Width.Value);
+                Assert.True(columns[1].Width.IsStar);
+                Assert.Equal(110, columns[2].Width.Value);
+                Assert.Equal(110, columns[3].Width.Value);
+            }
+            finally { legacy.Close(); }
+            Assert.True(store.Save(new()
+            {
+                Width = 690, Height = 470,
+                ShortcutColumns = new("ungültig", "2.5*", "-10", "165")
+            }));
+            var dialog = new ShortcutSettingsDialog(new(), store);
+            try
+            {
+                var columns = ((DataGrid)dialog.FindName("Rows")).Columns;
+                Assert.Equal(140, columns[0].Width.Value);
+                Assert.True(columns[1].Width.IsStar);
+                Assert.Equal(2.5, columns[1].Width.Value);
+                Assert.Equal(110, columns[2].Width.Value);
+                Assert.Equal(165, columns[3].Width.Value);
+            }
+            finally { dialog.Close(); }
+        }
+        finally { root.Delete(true); }
+        return Task.CompletedTask;
+    });
+
+    [Fact]
     public Task StandardColumnSingleResetAndResetAllShowFactoryGestures() => Sta(() =>
     {
         var personal = new PlaybackShortcuts();

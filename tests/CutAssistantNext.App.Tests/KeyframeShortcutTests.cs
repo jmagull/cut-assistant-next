@@ -19,6 +19,40 @@ namespace CutAssistantNext.App.Tests;
 [Collection("WpfUi")]
 public sealed class KeyframeShortcutTests
 {
+    [Fact]
+    public Task StatusFileNameIsSelectableAndDoesNotInterceptCopyOrPlayerShortcuts() => Sta(async () =>
+    {
+        await using var fixture = new Fixture();
+        await fixture.Load();
+        var viewModel = (MainWindowViewModel)fixture.Window.DataContext;
+        const string name = "Prüffilm_2026.mp4";
+        await viewModel.ApplyProbedMediaAsync(name,
+            new("mp4", null, null, TimeSpan.FromSeconds(10),
+                [new VideoStreamInfo(0, "h264", null, 320, 180, null, null, 25, null)], []),
+            CancellationToken.None);
+        await Dispatcher.Yield(DispatcherPriority.DataBind);
+        var fileName = (TextBox)fixture.Window.FindName("StatusFileName");
+        Assert.Equal(name, fileName.Text);
+        Assert.True(fileName.IsReadOnly);
+        Assert.False(fileName.IsTabStop);
+        Assert.Equal(System.Windows.Data.BindingMode.OneWay, fileName.GetBindingExpression(TextBox.TextProperty)!.ParentBinding.Mode);
+        fileName.Select(0, 8);
+        Assert.Equal("Prüffilm", fileName.SelectedText);
+        Assert.True(ApplicationCommands.Copy.CanExecute(null, fileName));
+        Assert.False(ApplicationCommands.Cut.CanExecute(null, fileName));
+        var copy = fixture.Key(Key.C, fileName);
+        await fixture.Window.HandlePlaybackKeyDownAsync(copy, ModifierKeys.Control);
+        Assert.False(copy.Handled);
+        fileName.SelectAll();
+        Assert.Equal(name, fileName.SelectedText);
+        Assert.True(ApplicationCommands.Copy.CanExecute(null, fileName));
+
+        var jump = fixture.Key(Key.Right);
+        await fixture.Window.HandlePlaybackKeyDownAsync(jump, ModifierKeys.Control);
+        Assert.True(jump.Handled);
+        Assert.Equal(TimeSpan.FromSeconds(4), fixture.Player.SeekPositions.Single());
+    });
+
     [Theory]
     [InlineData("Standard", Key.Left, 2)]
     [InlineData("Standard", Key.Right, 4)]

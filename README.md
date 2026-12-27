@@ -59,6 +59,8 @@ Der Vergleich betrifft den unveröffentlichten Build 77; daraus ergibt sich kein
 
 **Build 77 – korrigierte Cutlists:** Eigene bereits hochgeladene Cutlists können nach bewusst gespeicherter fachlicher Änderung erneut ausdrücklich veröffentlicht werden. Metadatenkorrekturen behalten bei identischen Schnittgrenzen die persönliche Filmfreigabe; geänderte Schnittgrenzen erfordern einen neu geschnittenen und freigegebenen Film. Unveränderte oder bereits veröffentlichte Fassungen bleiben geschützt. [Prüfhinweise](docs/PRUEFHINWEISE-BUILD77-UPLOAD-KORREKTUR.md).
 
+**Build 77 – Bedienkomfort:** Dateinamen im Statuskasten mit der Maus markieren und mit Strg+C kopieren. Der Tastenkürzel-Dialog speichert die individuell gewählten Spaltenbreiten als Layout, auch wenn Belegungsänderungen abgebrochen werden. [Prüfhinweise](docs/PRUEFHINWEISE-BUILD77-USABILITY.md).
+
 - [Nutzeranleitung](docs/NUTZERANLEITUNG.md) und [integrierte Funktionen](docs/CAN-2.0-FUNKTIONEN.md)
 - [Installation, Upgrade und Portable](docs/INSTALLATION-2.0.md) und [Tastenkürzel](docs/TASTENKUERZEL-2.0.md)
 - [Script-CAN mit ausführbaren Film- und Serienbeispielen](docs/NAMENSMASKE-II.md)

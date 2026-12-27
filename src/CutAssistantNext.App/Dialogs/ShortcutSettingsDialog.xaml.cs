@@ -1,5 +1,6 @@
 using System.IO;
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Input;
 using CutAssistantNext.App.Settings;
 
@@ -12,12 +13,46 @@ internal partial class ShortcutSettingsDialog : GeometryWindow
     private Key _pendingLetter;
     internal PlaybackShortcuts Shortcuts { get; private set; }
 
-    internal ShortcutSettingsDialog(PlaybackShortcuts shortcuts)
+    internal ShortcutSettingsDialog(PlaybackShortcuts shortcuts, WindowSettingsStore? geometryStore = null)
     {
         Shortcuts = shortcuts.Clone();
         InitializeComponent();
+        CustomGeometryStore = geometryStore;
+        if (GeometryStore.Load()?.ShortcutColumns is { } widths)
+        {
+            RestoreWidth(GroupColumn, widths.Group);
+            RestoreWidth(FunctionColumn, widths.Function);
+            RestoreWidth(StandardColumn, widths.Standard);
+            RestoreWidth(BindingColumn, widths.Binding);
+        }
         Deactivated += (_, _) => _pendingLetter = Key.None;
         Refresh();
+    }
+
+    // Part of the dialog geometry, independent of saving or cancelling shortcut assignments.
+    private protected override WindowSettings SupplementGeometry(WindowSettings geometry) =>
+        geometry with
+        {
+            ShortcutColumns = new(SerializeWidth(GroupColumn), SerializeWidth(FunctionColumn),
+                SerializeWidth(StandardColumn), SerializeWidth(BindingColumn))
+        };
+
+    private static string? SerializeWidth(DataGridColumn column) =>
+        new DataGridLengthConverter().ConvertToInvariantString(column.Width);
+
+    private static void RestoreWidth(DataGridColumn column, string? saved)
+    {
+        if (string.IsNullOrWhiteSpace(saved)) return;
+        try
+        {
+            if (new DataGridLengthConverter().ConvertFromInvariantString(saved) is DataGridLength width &&
+                double.IsFinite(width.Value) && width.Value > 0)
+                column.Width = width;
+        }
+        catch (Exception error) when (error is FormatException or ArgumentException or NotSupportedException or OverflowException)
+        {
+            // Invalid or obsolete layout values leave this column at its default width.
+        }
     }
 
     private void Refresh()

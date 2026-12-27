@@ -2,6 +2,10 @@
 
 ## 2.0.0.77 – in Entwicklung (unveröffentlicht)
 
+### Zwei Usability-Korrekturen (27.12.2026)
+
+Der Dateiname im Statuskasten der Medienanalyse ist vollständig oder teilweise markierbar und mit Strg+C kopierbar, aber nicht editierbar. Der Tastenkürzel-Dialog merkt sich die Breiten seiner vier Spalten unabhängig von den Tastenbelegungen – auch bei Abbrechen. [Prüfhinweise](docs/PRUEFHINWEISE-BUILD77-USABILITY.md).
+
 ### Erneuter Upload korrigierter eigener Cutlists (27.12.2026)
 
 Aufnahme, Serverkonto, Schnittbereiche und fachliche Cutlist-Angaben definieren eine Upload-Fassung. Eindeutige unveränderte Fassungen werden nicht erneut angeboten. Eine bewusst gespeicherte Metadatenkorrektur kann auch am passenden persönlich freigegebenen Auftrag in „Erledigt“ hochgeladen werden; neue Schnittgrenzen erfordern eine neue Schnittfreigabe. Die vorhandene Bestätigung, Schutz fremder Vorlagen, frühere Servereinträge und Sitzungszählung je bestätigter Fassung bleiben erhalten. Ältere reine Bereichsnachweise werden konservativ behandelt; explizit gespeicherte Revisionen einer nachweislich eigenen Vorgängerfassung erhalten ein gezieltes Angebot mit Hinweis. [Prüfhinweise](docs/PRUEFHINWEISE-BUILD77-UPLOAD-KORREKTUR.md).

@@ -4,7 +4,7 @@
 
 ## Persönliche Abnahmen und Auftrag
 
-Der Anwender hat das Batch-CAN-Tableau (einschließlich Spalte „Erledigt“, farblicher Kennzeichnung, blauer Auswahlfarbe, erweiterter Statuszeile und neutraler Zustände) persönlich abgenommen. Keine weiteren optischen Änderungen. B7/B8 bleiben abgenommen. Für die Upload-Korrektur sind ausdrücklich sowohl geänderte Schnittgrenzen als auch bewusst korrigierte Cutlist-Angaben freigegeben, letztere auch am bereits freigegebenen passenden Film in „Erledigt“. Die persönliche Kurzabnahme dieser Korrektur ist offen.
+Der Anwender hat das Batch-CAN-Tableau (einschließlich Spalte „Erledigt“, farblicher Kennzeichnung, blauer Auswahlfarbe, erweiterter Statuszeile und neutraler Zustände) persönlich abgenommen. Keine weiteren optischen Änderungen. B7/B8 bleiben abgenommen. Für die Upload-Korrektur sind ausdrücklich sowohl geänderte Schnittgrenzen als auch bewusst korrigierte Cutlist-Angaben freigegeben, letztere auch am bereits freigegebenen passenden Film in „Erledigt“. Am 27.12.2026 bestätigte der Anwender die persönlich erfolgreich getestete Upload-Korrektur als abgenommen; einzelne nicht ausdrücklich berichtete Varianten werden nicht als persönlich geprüft ausgewiesen.
 
 ## Technische Ursache und Korrektur
 
@@ -29,7 +29,7 @@ Der Anwender hat das Batch-CAN-Tableau (einschließlich Spalte „Erledigt“, f
 | Gezielte Tests | **156/156 bestanden**, 0 fehlgeschlagen, 0 übersprungen (Upload-Historie, eigene/fremde Cutlists, Auftrags- und Cutlist-Zuordnung, B3/B9, B7/B8, Tableau, Korrektur und Serveraktionen) |
 | Erster Teststart | Von der Ausführungsumgebung wegen möglicher externer Visual-Studio-Telemetrie blockiert; kein vollständiger TRX-Nachweis. Nicht als bestanden gewertet. Lokaler Abschlusslauf mit explizit deaktivierter CLI-/VSTest-Telemetrie ohne Restore erfolgreich. |
 | Vollständiger Regressionstest | Nicht erneut durchgeführt (gezielte Tests beauftragt); früherer vollständig grüner Gesamtregressionsnachweis bleibt offen. |
-| Persönliche Abnahme der Upload-Korrektur | Offen, keine echten Server-Uploads oder Bewertungen für automatisierte Tests ausgelöst. |
+| Persönliche Abnahme der Upload-Korrektur | Vom Anwender am 27.12.2026 als erfolgreich bestätigt und abgenommen. Keine echten Server-Uploads oder Bewertungen für automatisierte Tests ausgelöst. |
 
 Neue Prüfungen: eigene Metadaten- und Schnittkorrektur, gleichbleibende / bereits erfolgreiche Fassungen, Serverkonto, fremde Herkunft, alte Bereichshistorie einschließlich ausdrücklicher Änderung und Rückkehr zum alten Stand, äquivalente Bereiche und technische Metadaten, Wiedererkennen nach Neustart, keine Umwidmung bei abweichender Aufnahme/Behaltebereichen, persönlicher Freigabestatus, Zuordnung einer später gespeicherten Cutlist, Abbruch und fehlgeschlagener Upload, korrekte drei getrennte Erfolge in einer Sitzung. Vorhandene Tests sichern B7/B8 und das Tableau weiter ab.
 

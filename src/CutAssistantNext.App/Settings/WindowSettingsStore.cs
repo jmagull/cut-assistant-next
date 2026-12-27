@@ -24,10 +24,14 @@ internal sealed record WindowSettings
     public bool IsMaximized { get; init; }
     public double? ScriptExpressionFraction { get; init; }
 
+    public ShortcutColumnWidths? ShortcutColumns { get; init; }
+
     public double? Volume { get; init; }
 
     public string? SeekStepSeconds { get; init; }
 }
+
+internal sealed record ShortcutColumnWidths(string? Group, string? Function, string? Standard, string? Binding);
 
 internal sealed class WindowSettingsStore
 {

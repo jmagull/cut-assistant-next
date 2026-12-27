@@ -200,11 +200,14 @@
                            Foreground="#1E3A5F"
                            Text="{Binding StatusMessage}" />
 
-                <TextBlock Grid.Row="1"
-                           Margin="0,4,0,0"
-                           Foreground="#1E3A5F"
-                           TextWrapping="Wrap"
-                           Text="{Binding FileName}" />
+                <TextBox x:Name="StatusFileName" Grid.Row="1"
+                         Margin="0,4,0,0"
+                         Foreground="#1E3A5F"
+                         Background="Transparent" BorderThickness="0" Padding="0"
+                         IsReadOnly="True" IsTabStop="False"
+                         AutomationProperties.Name="Dateiname"
+                         TextWrapping="Wrap"
+                         Text="{Binding FileName, Mode=OneWay}" />
 
                 <Border x:Name="SourceWarningBanner"
                         Grid.Row="2"
