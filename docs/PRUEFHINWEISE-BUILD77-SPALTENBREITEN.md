@@ -4,7 +4,7 @@ Unveröffentlichte Prüffassung 2.0.0.77 · Basis `7e961491783d1a20c69ccecdf08c5
 
 ## Persönliche Erstabnahme
 
-Der Anwender hat das Markieren und Kopieren des Dateinamens im Statuskasten erfolgreich geprüft und abgenommen. Die Kopierfunktion bleibt unverändert. Spaltenbreiten nach individuellem Ziehen, „Speichern“, vollständigem Beenden und Neustart von CAN stimmten nicht mehr mit der vorherigen Darstellung überein; die persönliche Abnahme der Spaltenbreiten ist daher noch offen.
+Der Anwender hat das Markieren und Kopieren des Dateinamens im Statuskasten erfolgreich geprüft und abgenommen. Die Kopierfunktion bleibt unverändert. Spaltenbreiten nach individuellem Ziehen, „Speichern“, vollständigem Beenden und Neustart von CAN stimmten in der Erstprüfung nicht mehr mit der vorherigen Darstellung überein. Nach der unten dokumentierten Korrektur bestätigte der Anwender am 27.12.2026, dass die Speicherung nach CAN-Neustart einwandfrei funktioniert. Beide Usability-Korrekturen sind damit persönlich abgenommen.
 
 ## Ursache und Gegenlauf
 
@@ -27,7 +27,7 @@ Die Breiten werden weiterhin unabhängig von Änderungen der Tastenbelegungen in
 | Gezielte automatisierte Tests | **130/130 bestanden**, 0 fehlgeschlagen, 0 übersprungen (Spaltengriffe, Speichern, Tastenkürzel, Fenstergeometrie, Einstellungen incl. Kopierfunktionsregression). |
 | Neuer Regressionstest | Nach Ziehen aller vier Spaltengriffe und „Speichern“ werden die gemessenen Breiten mit der Layoutdatei verglichen. Ein neu erstellter, vollständig gerenderter Dialog mit neu geladenen Einstellungen stellt die vier Breiten und Spaltengrenzen innerhalb 0,5 WPF-Einheiten wieder her. Auch bei Verbreiterung des Fensters bleiben diese Werte erhalten. Die gesicherte Tastenbelegung wird korrekt geladen. Vorhandener Abbrechen-Test sichert die getrennte Behandlung weiter ab. |
 | Vollständiger Regressionstest | Nicht erneut durchgeführt (gezielte Funktionsprüfung beauftragt). Früherer vollständig grüner Gesamtregressionsnachweis bleibt offen. |
-| Persönliche Abnahme | Erneute Prüfung der Spaltenbreiten im persönlichen Profil nach vollständigem CAN-Neustart noch offen; Kopierfunktion bereits abgenommen. |
+| Persönliche Abnahme | **Erfolgreich, abgenommen (27.12.2026):** Spaltenbreiten nach CAN-Neustart einwandfrei; Kopierfunktion bereits abgenommen. Optionaler Abbrechen-Sonderfall nicht gesondert persönlich berichtet, automatisierter Nachweis erhalten. |
 
 ## Persönliche Nachabnahme
 

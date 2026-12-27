@@ -2,6 +2,8 @@
 
 Stand: 22.12.2026 · Entwicklungsstand **2.0.0.77**, unveröffentlicht.
 
+**Späterer Abschluss:** Die nachfolgenden historischen Nachweise bleiben unverändert maßgeblich für den damaligen Stand. B7/B8 und die anschließenden Korrekturen sind inzwischen persönlich abgenommen; die abschließende Rückmeldung und der unveränderte Funktionscommit stehen im [persönlichen Entwicklungsabschluss vom 27.12.2026](ABNAHMESTAND-BUILD77-ABSCHLUSS-20261227.md).
+
 Geprüfter Funktionscommit: `c5deb5b1dacdfb6527551c6be416430e1cf3daf6`.
 Die dazugehörige Portable-Prüffassung und die Originalprüfnachweise bleiben
 unverändert erhalten. Dieser Nachtrag bündelt die bisherigen Ergebnisse und

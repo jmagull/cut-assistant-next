@@ -2,6 +2,8 @@
 
 Stand: 21.12.2026 · Entwicklungsprüffassung, 9 persönliche und 1 technische Abnahme von 14 Prüfpunkten.
 
+**Abschlussnachtrag 27.12.2026:** Der Anwender hat Build 77 insgesamt funktional abgeschlossen und die letzten Usability-Korrekturen persönlich abgenommen. Die historischen Einzelprüfungen bleiben unverändert gezählt; zur vollständigen natürlichen Schnittkorrektur (Nr. 11/12 zusammen) liegt keine gesonderte persönliche Rückmeldung vor. [Abschließender Entwicklungs- und Prüfnachweis](ABNAHMESTAND-BUILD77-ABSCHLUSS-20261227.md).
+
 **Nachtrag 22.12.2026 – KISS-Abnahme:** Die neun persönlich bestätigten
 Punkte bleiben unverändert gezählt. Nr. 10 bleibt ausschließlich
 technisch akzeptiert. Optische Nachprüfung Nr. 9, Nr. 13 und Nr. 14 sind

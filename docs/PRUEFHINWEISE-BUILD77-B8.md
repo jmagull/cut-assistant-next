@@ -4,7 +4,7 @@
 
 **Nachtrag 27.12.2026:** B7 und B8 ausdrücklich persönlich erfolgreich getestet und abgenommen. Nicht separat gemeldete Details werden nicht als einzeln persönlich bestanden behauptet. Die unten beschriebene damalige B7-Abschlussanzeige wird durch das Tableau ersetzt: Freigegebene Filme wechseln nach „Erledigt“ und bleiben dort erreichbar. [Aktuelle Tableau-Prüfhinweise](PRUEFHINWEISE-BUILD77-TABLEAU.md).
 
-## Persönliche Kurzabnahme (offen)
+## Persönliche Kurzabnahme (abgenommen, damalige Prüfanleitung)
 
 1. Im normalen Batch mindestens zwei erfolgreich geschnittene Filme persönlich prüfen. Den Kontrollplayer mit **Schließen** neutral verlassen. In „Prüfen“ sind die Filme weiterhin ungeprüft; neu fertig geschnittene Filme werden nicht automatisch ausgewählt. Falls vorhanden, einen weiteren ungeprüften Film nicht auswählen.
 2. Die persönlich geprüften Filme bewusst mit **Strg+Klick** (einzelne weitere Zeilen) oder **Umschalt+Klick** (zusammenhängender Bereich) auswählen. **Ausgewählte Filme als persönlich geprüft freigeben (n)** zeigt die Anzahl der grundsätzlich freigabefähigen ausgewählten Aufträge. Bei Mehrfachauswahl stehen Einzelaktionen wie Protokoll, Kontrollplayer, Bewertung, Upload und Entfernen nicht für eine beliebige einzelne Zeile zur Verfügung.
