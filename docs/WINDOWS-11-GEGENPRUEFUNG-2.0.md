@@ -1,5 +1,7 @@
 # Cut Assistant Next 2.0 – Gegenprüfung unter Windows 11
 
+**Aktueller Build-77-Konsolidierungslauf vom 27.12.2026:** alle 2.708 Tests bestanden, einschließlich der vier ACL- und vormals fehlerhaften Prozessprüfungen sowie der sechs nativen MP4Box-Varianten. Die nachfolgenden Befehle und Ergebnisse dokumentieren die historischen Build-76-/Build-74-Paketbibliotheken; sie sind nicht als bereits erfolgte Prüfung eines finalen Build-77-Pakets zu lesen. [Aktueller technischer Nachweis](CAN-BUILD77-KONSOLIDIERUNG-20261227.md).
+
 Der technische Paketbericht enthält die Ergebnisse der Entwicklungsumgebung. Ein unveränderter automatisierter Gegenlauf mit denselben Produktbibliotheken erhält eigene TRX-Dateien. Persönliche Befunde werden in der Tabelle am Ende erfasst.
 
 ## Vier offene NTFS-Fälle mit der endgültigen Prüffassung

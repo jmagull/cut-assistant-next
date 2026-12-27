@@ -1,16 +1,16 @@
-# Medienwerkzeuge für Cut Assistant Next 1.0.3 Build 63
+# Medienwerkzeuge für Cut Assistant Next 2.0 Build 77
 
 | Werkzeug | Aufgabe | Einrichtung |
 | --- | --- | --- |
 | libmpv 0.41.0 | Wiedergabe | Mitgeliefert |
-| otr-can 0.1.6-audio-diag.1 | Bildgenauer Schnitt unterstützter Quellen | Mitgeliefert unter `tools/otr-can/otr_can.exe`. Benötigt Visual C++ v14 Redistributable x64. |
+| otr-can 0.1.7 einschließlich otr-can Light | Bildgenauer Schnitt unterstützter Quellen | Mitgeliefert unter `tools/otr-can/otr_can.exe`. Benötigt Visual C++ v14 Redistributable x64. |
 | FFmpeg und ffprobe | Medienanalyse, Vorbereitung und otr-can | Separat einrichten und unter **Einstellungen → FFmpeg-Werkzeuge** prüfen. |
 | GPAC/MP4Box | Schneller Schnitt ohne Neukodierung | Separat einrichten und unter **Einstellungen → Schnittanwendung** prüfen. |
 | FFMS2 mit ffmsindex und zugehörigen DLLs | Indexierung für otr-can | Separat einrichten und unter **Einstellungen → OTR-CAN-Werkzeuge** prüfen. |
 
-Batch-CAN verwendet die vorhandene Werkzeugkonfiguration. Bei E-AC-3 oder einem bestätigungspflichtigen Audio-/Video-Sonderfall kannst du den Film im Einzelschnitt prüfen und gegebenenfalls den angebotenen MP4Box-Wechsel bestätigen. Die bisherigen MP4Box-Grenzen an Keyframes gelten auch im Batch. Kontrolliere Bild, Ton und Übergänge vor der Freigabe.
+Batch-CAN verwendet die vorhandene Werkzeugkonfiguration. Bei geeigneten Ton- oder Bildzeitfehlern zeigt CAN die technisch verfügbaren Alternativen einheitlich im Einzel- und Batch-Schnitt an. Im Einzelbetrieb startet die Alternative erst nach ausdrücklicher Auswahl; im Batch wird der betroffene Auftrag für den nächsten Start eingereiht. Die MP4Box-Grenzen an Keyframes gelten auch im Batch. Kontrolliere Bild, Ton, Synchronität und Übergänge vor der Freigabe.
 
-[Voraussetzungen und Bezugsquellen](../installer/HINWEIS-DOTNET-UND-WERKZEUGE.txt) · [Batch-CAN-Anleitung](BUILD63-BATCH-CAN-WPF.md)
+[Voraussetzungen und Bezugsquellen](../installer/HINWEIS-DOTNET-UND-WERKZEUGE.txt) · [Batch-CAN-Anleitung](BATCH-CAN-BUILD77.md)
 
 ## Ergänzung für Build 77 (Entwicklung, 21.12.2026)
 

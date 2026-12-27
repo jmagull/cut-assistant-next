@@ -4,6 +4,8 @@ Verwende für Installation, Upgrade und Deinstallation eine Windows-11-x64-VM mi
 
 ## Status der persönlichen Abnahme
 
+**Build 77 (27.12.2026, noch nicht veröffentlicht):** Persönliche Funktionsabnahme abgeschlossen, vollständige Regression 2.708/2.708 bestanden. Keine umfassende erneute persönliche Funktionsprüfung verlangt. Die nachfolgenden Paketprüfungen beziehen sich auf Build 76 und andere historische Stände, nicht auf das noch nicht erzeugte finale Build-77-Setup oder ZIP. Deren gezielte Integritäts-, Installations-, Upgrade- und Startprüfung bleibt ein eigenständiger Schritt nach gesonderter Paketfreigabe. [Build-77-Abnahme](ABNAHMESTAND-BUILD77-ABSCHLUSS-20261227.md) · [Konsolidierungsbericht](CAN-BUILD77-KONSOLIDIERUNG-20261227.md)
+
 Die persönliche Abnahme von **Cut Assistant Next 2.0.0.76** ist abgeschlossen. Die VM bestätigte **87/87** Paketdateien, **319/319** Programmdateien und Dateiversion **2.0.0.76**. Für den Schutz fremder Vorlagen, anderer Aufnahmequalitäten und Bildratenumrechnungen wurden die automatisierten Nachweise akzeptiert. Die neun VM-Systemprüfungen von Build 75 und die sechs persönlichen Schritte zum Überschreiben aus der damaligen Korrektur bleiben historische Nachweise. [Praxisnachweise](CAN-BUILD76-PRAXISNACHWEISE-20261217.md)
 
 Die Paketabnahme umfasst Setup-Upgrade auf dem Arbeitsrechner, Portable-Start und die VM-Prüfung mit Setup, Upgrade und Deinstallation. `Test-Can76Package.ps1` prüft die Paketdateien und mit `-ProductDir` die entpackte oder installierte Programmablage. [Windows-11-Gegenprüfung](WINDOWS-11-GEGENPRUEFUNG-2.0.md)

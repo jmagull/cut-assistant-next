@@ -1,19 +1,20 @@
 # Versionen und Nachweise
 
-## Cut Assistant Next 2.0 – persönliche Prüffassung
+## Cut Assistant Next 2.0 – konsolidierter Build 77 (27.12.2026)
 
 | Bestandteil | Version und Stand |
 | --- | --- |
 | Sichtbare Produktversion | Cut Assistant Next 2.0 |
 | Paket- und Assemblyreihe | 2.0.0 |
-| Technische Dateiversion des lokalen Release-Kandidaten | 2.0.0.76 |
-| Letzte veröffentlichte stabile Fassung | 2.0.0.73 (`v2.0.0-build73`) |
+| Technische Dateiversion des lokalen Release-Builds | 2.0.0.77 |
+| Informationsversion | 2.0.0+build.77 |
+| Letzte veröffentlichte stabile Fassung | 2.0.0.76 (`v2.0.0-build76`) |
 | libmpv | 0.41.0, unveränderter geprüfter Vier-DLL-Stack |
 | otr-can | 0.1.7 mit regulärem otr-can und otr-can Light |
 | Herkunft | Build 64 mit E-AC-3-Korrektur, Paket 2 / Build 65 mit Script-CAN |
-| Freigabestatus | Persönliche Entwicklungsabnahme abgeschlossen. Lokaler Paketsatz zur persönlichen Windows-11-Paketabnahme. |
+| Freigabestatus | Persönliche Funktionsabnahme abgeschlossen, vollständige Regression 2.708/2.708 bestanden. Finale Paketierung/Veröffentlichung nicht freigegeben. |
 
-Die letzte stabil veröffentlichte Ausgabe ist [2.0.0.73](https://github.com/jmagull/cut-assistant-next/releases/tag/v2.0.0-build73). [Release Notes 2.0](RELEASE-NOTES-2.0.md) und [persönliche Abnahme](WINDOWS-11-ABNAHME-2.0.md).
+Die letzte stabil veröffentlichte Ausgabe ist [2.0.0.76](https://github.com/jmagull/cut-assistant-next/releases/tag/v2.0.0-build76) (zugeordneter eingefrorener Commit `697830b7279310419196e94ee9d62309ea6199cc`). Build 77 wird im Entwicklungsordner ausdrücklich mit `-p:CanBuildNumber=77` gebaut. Der stabile Standardwert 76 in `Version.props` bleibt bis zur gesonderten Paket-/Veröffentlichungsphase erhalten; die Paketierwerkzeuge benötigen die ausdrückliche Buildnummer. [Release Notes Build 77](RELEASE-NOTES-2.0.0.md) · [Abnahme](ABNAHMESTAND-BUILD77-ABSCHLUSS-20261227.md) · [Konsolidierung](CAN-BUILD77-KONSOLIDIERUNG-20261227.md) · [Historische Build-76-Release-Notes](RELEASE-NOTES-2.0.md).
 
 ## Historische Versionsstände
 

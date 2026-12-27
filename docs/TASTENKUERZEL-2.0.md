@@ -1,6 +1,6 @@
 # Tastenkürzel in Cut Assistant Next 2.0
 
-Diese Übersicht gilt für Build 76 und für Standard, Power-User 1 und Power-User 2. Sprungweite und Mausradbedienung sind in der Nutzeranleitung beschrieben. [Navigation](NUTZERANLEITUNG.md)
+Diese Übersicht gilt für Build 77 und für Standard, Power-User 1 und Power-User 2. Die Werkseinstellungen und vorhandenen Belegungen aus Build 76 bleiben unverändert. Sprungweite und Mausradbedienung sind in der Nutzeranleitung beschrieben. [Navigation](NUTZERANLEITUNG.md)
 
 Unter **Einstellungen → Tastenkürzel …** stehen die in deinem Profil aktiven Belegungen und die Werkseinstellungen. Du kannst Belegungen ändern, bei einem Konflikt eine andere Kombination wählen und Aktionen einzeln oder gemeinsam zurücksetzen.
 

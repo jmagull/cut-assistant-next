@@ -1,5 +1,11 @@
 # Cut Assistant Next 2.0 – Integrierte Funktionen
 
+## Build 77 – Entscheidungsdialoge und Arbeitskomfort
+
+Einzel- und Batch-Schnitt verwenden einheitliche Tonfehlerdialoge mit ausdrücklich angebotener Spur-Abwahl und, wenn geeignet, MP4Box-Alternative. Qualifizierte nicht eindeutige Bildzeiten können nach sicherem Abbruch ebenfalls eine ausdrücklich bestätigte MP4Box-Alternative erhalten. MP4Box repariert vorhandene Fehler nicht. Schnittgrenzen, Quell- und Zielschutz sowie strenge Prüfungen bleiben erhalten. [Neuerungen und Hinweise](RELEASE-NOTES-2.0.0.md)
+
+Cutlists lassen sich ohne zusätzliche Erfolgsbestätigung laden und speichern. Der Dateiname im Statuskasten ist kopierbar, Spaltenbreiten der Tastenkürzel-Einstellungen bleiben unabhängig von Belegungsänderungen dauerhaft erhalten. Der Kontrollplayer bietet ausdrückliches **Schließen und freigeben** neben neutralem **Schließen**; der zugehörige Einzelabschluss schließt mit. Die vorhandenen Freigabe- und Korrekturschutzmechanismen bleiben aktiv.
+
 ## Eigene Cutlists in Build 76 speichern
 
 Bei einer eigenen lokalen Cutlist für dieselbe Aufnahme kann ein geänderter Schnittstand nach Bestätigung am bisherigen Pfad gespeichert werden. Bei Bestandsdateien ohne Herkunftsmarker prüft CAN den eingestellten Ordner und Autor. Eine geschützte Vorlage wird als neue Datei gespeichert. [Nutzeranleitung](NUTZERANLEITUNG.md) · [Funktions-, Test- und Dokumentationsmatrix](CAN-BUILD76-FUNKTIONS-TEST-DOKUMENTATIONSMATRIX.md)
@@ -26,7 +32,7 @@ Eine geladene Aufnahme über den Spotlight-Einstieg im Hauptfenster öffnen. Die
 
 Der Abschlusshinweis im Hauptfenster zeigt fertige Ergebnisse, Fehler und offene Entscheidungen auch bei ausgeblendetem Batch-Fenster. Nach persönlicher Freigabe kannst du eine zugehörige eigene Cutlist separat für den Server-Upload bestätigen.
 
-Schnittgrenzen zunächst als passende lokale oder gespeicherte Cutlist sichern. Den gewünschten Schnittmotor auswählen, Namen und Ziel bestätigen und über **In Batch** einreihen. CAN arbeitet Aufträge seriell ab und zeigt laufende Arbeit und Status im Hauptfenster und im Batch-Fenster. Eine notwendige Entscheidung stoppt den betroffenen Auftrag. Bei geeigneten Folgeaufträgen kann die Warteschlange weiterarbeiten. Fertige Dateien in den Kontrollplayer laden, insbesondere Übergänge und Ton beurteilen und die Ausgabe manuell freigeben. Die Warteschlange gilt für die aktuelle Sitzung. [Bedienungsdetails](BUILD63-BATCH-CAN-WPF.md)
+Den gewünschten Schnittmotor auswählen, Namen und Ziel bestätigen und über **In Batch** einreihen. Eine passende lokale Cutlist hat Vorrang; bereits veröffentlichte unveränderte Cutlists ohne lokale Kopie folgen dem wählbaren Speicherstandard. CAN arbeitet Aufträge seriell ab und zeigt sie in fünf Spalten: Schneiden, Prüfen, Entscheidung erforderlich, Fehlgeschlagen und Erledigt. Nur der betroffene Auftrag wartet auf eine Entscheidung; andere können weiterlaufen. Persönlich geprüfte Filme ausdrücklich einzeln oder per Mehrfachauswahl freigeben. Freigegebene Filme bleiben während der Sitzung mit Protokoll und freiwilligen Aktionen in „Erledigt“ erreichbar. Bewertungs- und Uploadzähler erfassen bestätigte Erfolge, nicht Versuche. Eine bewusst gespeicherte geänderte eigene Cutlist kann unter Einhaltung des Herkunfts-, Ausgabe- und Duplikatschutzes erneut ausdrücklich hochgeladen werden. [Bedienungsdetails](BATCH-CAN-BUILD77.md)
 
 ## Cutlists
 

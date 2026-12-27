@@ -1,5 +1,7 @@
 # Cut Assistant Next – Batch-CAN für Windows 11
 
+**Historischer Nachweis zu Build 63 und frühen 2.0-Ständen.** Für Build 77 gilt ausschließlich die aktuelle [Batch-CAN-Anleitung](BATCH-CAN-BUILD77.md), insbesondere für die fünf Spalten, persönliche Freigabe, freiwillige Bewertung/Upload und Speicherstandard. Die nachfolgenden historischen Abläufe sind keine aktuellen Bedienanweisungen.
+
 Lokale Prüffassung **1.0.3.63** im Entwicklungszweig `codex/build63-next`. Die veröffentlichte Version 1.0.3 Build 62 und ihre Pakete bleiben unverändert. Die dynamischen Shortcut-Tooltips wurden am 21.11.2026 bereits persönlich abgenommen.
 
 [Technischer Abschluss und Portable-Paketprüfung](BUILD63-ABSCHLUSS-UND-PAKETPRUEFUNG.md) · [Merkliste für CAN 2.0](CAN-2.0-MERKLISTE.md)

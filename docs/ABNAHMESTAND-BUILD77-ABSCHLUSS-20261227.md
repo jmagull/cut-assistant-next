@@ -2,6 +2,8 @@
 
 Stand: 27.12.2026 · Build 2.0.0.77 · unveröffentlicht.
 
+**Konsolidierungsnachtrag (27.12.2026):** Der nachfolgende persönliche Abnahmestand ist unverändert. Der Anwender hat anschließend die Konsolidierung ohne Funktionsänderungen freigegeben. Der vollständige Release-Regressionslauf auf dem abgenommenen Quellstand ist mit 2.708/2.708 Tests, 0 Fehlern und 0 übersprungenen Tests erfolgreich; auch die zuvor offenen ACL- und Prozessfälle und die native MP4Box-Matrix sind enthalten. [Aktueller technischer Konsolidierungsnachweis](CAN-BUILD77-KONSOLIDIERUNG-20261227.md). Historische Resultate und nicht gesondert berichtete persönliche Einzelprüfungen bleiben unverändert dokumentiert. Keine erneute umfassende persönliche Testserie erforderlich; Paketierung und Veröffentlichung noch nicht freigegeben.
+
 **Funktional abgeschlossen.** Der Anwender hat die letzte Nachkorrektur der Spaltenbreiten nach vollständigem CAN-Neustart erfolgreich geprüft und bestätigt damit die persönliche Abnahme beider abschließenden Usability-Korrekturen. Der persönliche Abnahmeabschnitt von Build 77 ist abgeschlossen. Ausdrücklich noch keine Konsolidierung, neue Paketierung, Veröffentlichung oder Zusammenführung mit main; auf den nächsten Auftrag warten.
 
 Unveränderter persönlich abgenommener Funktionscommit: `882d5d160c5610eff851f8d90f01f01834296c20` (Branch `can/cluster-a-otr-can-light`).

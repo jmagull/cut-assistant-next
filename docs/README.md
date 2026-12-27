@@ -1,5 +1,9 @@
 # Dokumentation – Cut Assistant Next
 
+## Cut Assistant Next 2.0.0.77 – konsolidiert, unveröffentlicht
+
+Persönliche Funktionsabnahme erfolgreich abgeschlossen. [Release Notes Build 77](RELEASE-NOTES-2.0.0.md) · [Konsolidierungs- und Prüfbericht](CAN-BUILD77-KONSOLIDIERUNG-20261227.md) · [Persönliche Abnahmen](ABNAHMESTAND-BUILD77-ABSCHLUSS-20261227.md) · [Nutzeranleitung](NUTZERANLEITUNG.md) · [Batch-CAN Build 77](BATCH-CAN-BUILD77.md) · [Entwicklungsmerkliste](CAN-2.0-MERKLISTE.md). Build 76 ist weiterhin veröffentlicht; finale Setup-/ZIP-Paketierung erst nach ausdrücklicher Freigabe.
+
 ## Cut Assistant Next 2.0.0.76
 
 Build 76 korrigiert das Überschreiben eigener lokaler Cutlists. Die Release Notes fassen die Änderungen seit dem veröffentlichten Build 73 zusammen. [Release Notes](RELEASE-NOTES-2.0.md) · [Bildratenübernahme](CUTLIST-BILDRATE-BUILD75.md) · [Build-76-Matrix](CAN-BUILD76-FUNKTIONS-TEST-DOKUMENTATIONSMATRIX.md) · [Persönliche und technische Praxisnachweise](CAN-BUILD76-PRAXISNACHWEISE-20261217.md)

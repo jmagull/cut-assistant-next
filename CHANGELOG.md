@@ -1,12 +1,14 @@
 # Changelog
 
-## 2.0.0.77 – in Entwicklung (unveröffentlicht)
+## 2.0.0.77 – konsolidierter Entwicklungsstand (27.12.2026, unveröffentlicht)
+
+Persönliche Funktionsabnahme abgeschlossen. Vollständiger Release-Regressionslauf: 2.708/2.708 bestanden, 0 Fehler, 0 übersprungen; 7 NU1900-Warnungen beim Abruf der NuGet-Sicherheitsdaten. Finales Setup und ZIP sowie Veröffentlichung erst nach gesonderter Freigabe. [Release Notes](docs/RELEASE-NOTES-2.0.0.md) · [Konsolidierungsbericht](docs/CAN-BUILD77-KONSOLIDIERUNG-20261227.md).
 
 ### Zwei Usability-Korrekturen (27.12.2026)
 
 Der Dateiname im Statuskasten der Medienanalyse ist vollständig oder teilweise markierbar und mit Strg+C kopierbar, aber nicht editierbar. Der Tastenkürzel-Dialog merkt sich die Breiten seiner vier Spalten unabhängig von den Tastenbelegungen – auch bei Abbrechen. [Prüfhinweise](docs/PRUEFHINWEISE-BUILD77-USABILITY.md).
 
-Nachkorrektur: Die Kopierfunktion ist persönlich abgenommen. Die Spaltenbreiten werden nun als tatsächlich dargestellte feste WPF-Breiten statt als relative Breitenregeln gesichert. [Prüfhinweise zur Nachkorrektur](docs/PRUEFHINWEISE-BUILD77-SPALTENBREITEN.md).
+Nachkorrektur: Die Kopierfunktion ist persönlich abgenommen. Die Spaltenbreiten werden nun als tatsächlich dargestellte feste WPF-Breiten statt als relative Breitenregeln gesichert; Wiederherstellung nach vollständigem CAN-Neustart persönlich erfolgreich nachabgenommen. [Prüfhinweise zur Nachkorrektur](docs/PRUEFHINWEISE-BUILD77-SPALTENBREITEN.md).
 
 ### Erneuter Upload korrigierter eigener Cutlists (27.12.2026)
 
@@ -46,4 +48,20 @@ Keine funktionale Änderung der Schnittlogik. Der bisherige Prüffall „Das Rei
 
 [Prüfbericht](docs/PRUEFBERICHT-BUILD77-FFMPEG-AAC-20261221.md) · [Release-Notes-Entwurf](docs/RELEASE-NOTES-BUILD77-ENTWURF.md)
 
-Weitere Änderungen und die vollständige Abnahme von Build 77 werden vor der Veröffentlichung ergänzt. Die bisherigen veröffentlichten Versionshinweise bleiben in [Release Notes 2.0](docs/RELEASE-NOTES-2.0.md) erhalten.
+### Cluster B4/B5/B6 – Kontrollplayer und ausdrückliche persönliche Freigabe (21.–22.12.2026)
+
+**Schließen** bzw. Esc/X beendet die Prüfung neutral; **Schließen und freigeben** gibt nur die konkret zugeordnete erfolgreich erzeugte unveränderte Ausgabe frei. Im Einzelschnitt schließt der zugehörige Abschlussdialog mit, Batch-CAN bleibt geöffnet. Erneute Prüfung möglich, keine zweite Ja-/Nein-Abfrage bei ausdrücklicher Freigabe oder Übernahme der geprüften Korrektur; bisheriger Film bleibt erhalten. Fehlerhafte/fehlende/veränderte Ausgaben und Playerfehler verhindern Freigabe. Batch-Fehlerhinweise deutsch, fett, dunkelrot und mit Dateipfad. [Prüfhinweise](docs/PRUEFHINWEISE-BUILD77-B4-B5-B6.md).
+
+### Cluster B3/B9 – Speicherstandard vor Einreihen (20.12.2026)
+
+In den Cutlist-Einstellungen persistenter Standard **Nachfragen** (Voreinstellung), **Lokal speichern** oder **Direkt einreihen** für bereits veröffentlichte unveränderte Cutlists ohne lokale Kopie. Passende lokale Cutlist hat Vorrang, bestehende Verlustwarnung, Speicherpflicht bei eigenen neuen Schnittständen und Fremd-/Überschreibschutz bleiben erhalten. [Prüfhinweise](docs/PRUEFHINWEISE-BUILD77-B3-B9.md).
+
+### Cluster B1/B2 – Erfolgreiches Cutlist-Laden und -Speichern (20.12.2026)
+
+Nicht blockierende einheitliche Statusmeldung anstelle redundanter OK-Abfrage bei erfolgreichem lokalem oder serverseitigem Laden (einschließlich Bildratenumrechnung) und erfolgreichem Speichern. Fehler bzw. wichtige Hinweise haben Vorrang. [Prüfhinweise](docs/PRUEFHINWEISE-BUILD77-B1-B2.md).
+
+### Cluster A – sichere Spur-Abwahl und Tonfehlerentscheidung (19.–20.12.2026)
+
+Verfügbare MP4Box-Alternative bei geeignetem Light-Tonfehler, geprüfte Spur-Abwahl nach ausdrücklicher Zustimmung mit strenger Paket-/Zeitstempelverifikation und Unterstützung des 20-ms-Rasters bei nachgewiesen konstanten 50 fps. Einheitlicher Dialog für Einzel- und Batch-Schnitt mit tatsächlichem Verfahrensnamen, konkreten fehlerhaften/verbleibenden Spuren, zwei gleichwertigen Optionen und sichtbarem Hinweis auf Grenzen von MP4Box. Nur betroffener Auftrag wird nach Zustimmung für nächsten Batch-Start eingereiht. [Prüfhinweise](docs/PRUEFHINWEISE-BUILD77-CLUSTER-A.md).
+
+Die bisherigen veröffentlichten Versionshinweise bleiben in [Release Notes 2.0 – Build 76 und frühere Stände](docs/RELEASE-NOTES-2.0.md) erhalten.

@@ -1,6 +1,6 @@
 # Cut Assistant Next 2.0.0.77 – Release-Notes-Entwurf
 
-**Noch nicht veröffentlicht.** Dieser Textbaustein ist für die nächste ausdrücklich freigegebene Veröffentlichung vorgesehen; die vollständigen Release Notes und Freigabenachweise werden erst nach Abschluss von Cluster B ergänzt.
+**Historischer Entwurf – noch nicht veröffentlicht.** Die vollständigen, konsolidierten Release Notes für Build 77 stehen jetzt in [RELEASE-NOTES-2.0.0.md](RELEASE-NOTES-2.0.0.md), einschließlich Cluster A, B1–B9 und der abschließenden Usability-Korrekturen. Der folgende Entwurf bleibt als Entwicklungsvorgeschichte nachvollziehbar. Finale Paket- und Veröffentlichungsfreigabe stehen aus.
 
 ## Wichtiger Anwenderhinweis
 

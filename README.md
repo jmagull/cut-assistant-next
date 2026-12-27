@@ -2,6 +2,8 @@
 
 Cut Assistant Next ist eine Windows-Anwendung für Videoschnitt, Cutlists, visuelle Werbesuche, Stapelverarbeitung und flexible Dateinamen. Die Wiedergabe verwendet libmpv, die Schnittgrenzen werden im Hauptfenster und im Kontrollplayer geprüft.
 
+**Aktueller Entwicklungsstand: Build 77 (2.0.0.77), funktional abgeschlossen und persönlich abgenommen, noch nicht veröffentlicht.** Build 76 bleibt die veröffentlichte stabile Fassung. [Neuerungen seit Build 76](docs/RELEASE-NOTES-2.0.0.md) · [Konsolidierungs- und Prüfbericht](docs/CAN-BUILD77-KONSOLIDIERUNG-20261227.md) · [Batch-CAN-Anleitung](docs/BATCH-CAN-BUILD77.md).
+
 | Integrierter Bereich | Aufgabe |
 | --- | --- |
 | MP4Box | Schneller, keyframe-orientierter MP4-Schnitt |
@@ -11,7 +13,7 @@ Cut Assistant Next ist eine Windows-Anwendung für Videoschnitt, Cutlists, visue
 | Batch-CAN | Serielle Schnittaufträge, Abschlusshinweis, persönliche Freigabe und optionaler Upload eigener Cutlists |
 | Script-CAN | Gemeinsame Namensskripte für Ausgaben und Cutlists |
 
-**Build 76 (2.0.0.76).** Eigene lokale Cutlists derselben Aufnahme lassen sich nach der üblichen Bestätigung wieder überschreiben. Fremde Vorlagen und Vorlagen anderer Aufnahmefassungen bleiben geschützt. CAN kann Cutlists zwischen 25 und 50 fps nach Bestätigung auf tatsächliche Bildgrenzen der Zielaufnahme abbilden. **otr-can Light** schneidet das Bild framegenau und kopiert die komprimierten Audio-Paketnutzdaten. Bei AC-3-Spuren mit Wechseln zwischen Stereo und Dolby Digital 5.1 kann der Schnitt kontrolliert abbrechen. Die persönliche Windows-11-Abnahme ist abgeschlossen. [Release Notes](docs/RELEASE-NOTES-2.0.md) · [Funktions-, Test- und Dokumentationsmatrix](docs/CAN-BUILD76-FUNKTIONS-TEST-DOKUMENTATIONSMATRIX.md)
+**Build 76 (2.0.0.76, veröffentlicht).** Eigene lokale Cutlists derselben Aufnahme lassen sich nach der üblichen Bestätigung wieder überschreiben. Fremde Vorlagen und Vorlagen anderer Aufnahmefassungen bleiben geschützt. CAN kann Cutlists zwischen 25 und 50 fps nach Bestätigung auf tatsächliche Bildgrenzen der Zielaufnahme abbilden. **otr-can Light** schneidet das Bild framegenau und kopiert die komprimierten Audio-Paketnutzdaten. Bei AC-3-Spuren mit Wechseln zwischen Stereo und Dolby Digital 5.1 kann der Schnitt kontrolliert abbrechen. Die persönliche Windows-11-Abnahme ist abgeschlossen. [Release Notes Build 76](docs/RELEASE-NOTES-2.0.md) · [Funktions-, Test- und Dokumentationsmatrix](docs/CAN-BUILD76-FUNKTIONS-TEST-DOKUMENTATIONSMATRIX.md)
 
 **Prüffassung 2.0.0.70, 27.11.2026.** CAN ordnet Server-Cutlists anhand der Ausstrahlung zu und prüft die Herkunft nochmals beim Laden. Die [technische Dokumentation](docs/CUTLIST-ZUORDNUNG-BUILD70-20261127.md) beschreibt den Fall zu CSI: Miami, die Formatregeln und die Offline-Prüfung.
 
@@ -51,6 +53,8 @@ Der Vergleich betrifft den unveröffentlichten Build 77; daraus ergibt sich kein
 
 **Unveröffentlichte Build-77-Prüffassung:** Bei eindeutig klassifizierten Bildzeitfehlern kann CAN nach sicherem Abbruch von otr-can bzw. otr-can Light eine ausdrücklich bestätigte keyframebasierte MP4Box-Alternative anbieten. Sie repariert die Bildzeiten nicht. [Technischer Prüfbericht und persönliche Prüfanleitung](docs/PRUEFHINWEISE-BUILD77-BILDZEIT-FALLBACK.md). Build 76 bleibt die veröffentlichte Fassung.
 
+**Build 77 – Weniger Klicks:** Einheitliche Tonfehlerdialoge für Einzel- und Batch-Schnitt, ausdrücklich gewählte Spur-Abwahl bzw. MP4Box-Alternative, kurze nicht blockierende Lade- und Speichermeldungen, wählbarer Speicherstandard für bereits veröffentlichte Cutlists ohne lokale Kopie und ausdrückliche persönliche Freigabe über **Schließen und freigeben** im Kontrollplayer. Die vorhandenen Dateischutz- und Sicherheitsprüfungen bleiben wirksam. [Nutzeranleitung](docs/NUTZERANLEITUNG.md).
+
 **Build 77 – B7:** Fremde Server-Cutlists können freiwillig direkt über **Cutlist bewerten …** bewertet werden. Keine Bewertungsabfrage beim Wechsel oder Beenden. Freiwillige Bewertungen und Uploads blockieren weder Freigabe noch Beenden. [Persönliche Kurzabnahme](docs/PRUEFHINWEISE-BUILD77-B7.md).
 
 **Build 77 – B8:** Persönlich geprüfte Filme in Batch-CAN unter „Prüfen“ bewusst mit Strg/Umschalt auswählen und über **Ausgewählte Filme als persönlich geprüft freigeben (n)** gesammelt freigeben. CAN prüft jede konkrete Ausgabe erneut; ungültige Ausgaben bleiben ungeprüft. Kein automatischer Versand, keine zusätzliche Bestätigung. [B8-Prüfhinweise](docs/PRUEFHINWEISE-BUILD77-B8.md).
@@ -65,7 +69,7 @@ Der Vergleich betrifft den unveröffentlichten Build 77; daraus ergibt sich kein
 - [Installation, Upgrade und Portable](docs/INSTALLATION-2.0.md) und [Tastenkürzel](docs/TASTENKUERZEL-2.0.md)
 - [Script-CAN mit ausführbaren Film- und Serienbeispielen](docs/NAMENSMASKE-II.md)
 - [Architektur und Build](docs/ARCHITECTURE.md), [Versionsübersicht](docs/VERSIONEN.md) und [Release Notes](docs/RELEASE-NOTES-2.0.md)
-- [Persönliche Windows-11-Abnahme](docs/WINDOWS-11-ABNAHME-2.0.md) und [Gegenprüfung der offenen Testfälle](docs/WINDOWS-11-GEGENPRUEFUNG-2.0.md)
+- [Persönlicher Build-77-Abnahmestand](docs/ABNAHMESTAND-BUILD77-ABSCHLUSS-20261227.md), [Windows-11-Paketabnahmen (historische Stände)](docs/WINDOWS-11-ABNAHME-2.0.md) und [Gegenprüfung](docs/WINDOWS-11-GEGENPRUEFUNG-2.0.md)
 - [Entwicklungsmerkliste](docs/CAN-2.0-MERKLISTE.md) und [Änderungshistorie 1.0.3](docs/RELEASE-NOTES-1.0.3.md)
 
 ## Quellen und Lizenzen

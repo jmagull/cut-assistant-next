@@ -2,7 +2,7 @@
 
 ## Build 77 · Weitere Entwicklungsplanung (22.12.2026)
 
-**Abschlussnachtrag 27.12.2026:** Build 77 ist laut Anwender funktional abgeschlossen und persönlich abgenommen; letzte Nachabnahme der Spaltenbreiten erfolgreich. [Entwicklungs- und Prüfnachweis zum Abschluss](ABNAHMESTAND-BUILD77-ABSCHLUSS-20261227.md). Weiterführende Merkliste-Punkte sind zukünftigen Builds vorbehalten. Keine Konsolidierung, Paketierung oder Veröffentlichung ohne neuen ausdrücklichen Auftrag.
+**Abschlussnachtrag 27.12.2026:** Build 77 ist laut Anwender funktional abgeschlossen und persönlich abgenommen; letzte Nachabnahme der Spaltenbreiten erfolgreich. Die ausdrücklich freigegebene Konsolidierung enthält keine Funktionsänderung; vollständige Regression 2.708/2.708 bestanden. [Entwicklungs- und Prüfnachweis](ABNAHMESTAND-BUILD77-ABSCHLUSS-20261227.md) · [Konsolidierungsbericht](CAN-BUILD77-KONSOLIDIERUNG-20261227.md). Alle weiterführenden Arbeitspakete sind zukünftigen Builds vorbehalten. Finale Paketierung und Veröffentlichung ausschließlich nach neuem ausdrücklichem Auftrag.
 
 B1/B2 kurzabgenommen und B3/B9 persönlich mit 11/11 Prüfpunkten abgenommen.
 Die [B3/B9-Prüfhinweise](PRUEFHINWEISE-BUILD77-B3-B9.md) dokumentieren
@@ -19,9 +19,22 @@ Nachweise und verbliebene Risiken. Keine Veröffentlichung.
 | Batch-CAN – Tableau-Erweiterung | Umgesetzt und persönlich abgenommen (27.12.2026): zusätzliche Spalte „Erledigt“, farbige Statuszähler, blaue Auswahl, neutrale Zustände. Freiwillige Aktionen bleiben zugänglich, keine automatischen Serveraktionen. Keine weiteren optischen Änderungen. [Prüfhinweise](PRUEFHINWEISE-BUILD77-TABLEAU.md). |
 | Batch-CAN – Erneuter Upload korrigierter eigener Cutlists | Umgesetzt und persönlich abgenommen (27.12.2026): fassungsbezogener Uploadnachweis für korrigierte Schnittgrenzen und bewusst geänderte veröffentlichte Angaben. Metadatenkorrektur bei passendem freigegebenem Film in „Erledigt“; Schnittkorrektur erst nach neuer persönlicher Freigabe. Alte Uploadhistorie, fremde Herkunft und Duplikatschutz bleiben berücksichtigt. [Prüfhinweise](PRUEFHINWEISE-BUILD77-UPLOAD-KORREKTUR.md). |
 | Usability – Dateiname kopieren / Tastenkürzel-Dialog | Beide persönlich abgenommen (27.12.2026). Spaltenbreiten: persönliche Erstabnahme nicht erfolgreich; Nachkorrektur speichert gemessene feste WPF-Breiten unabhängig von der Übernahme der Tastenkürzel. Speicherung nach CAN-Neustart erfolgreich nachabgenommen. [Erstprüfung](PRUEFHINWEISE-BUILD77-USABILITY.md) · [Nachkorrektur](PRUEFHINWEISE-BUILD77-SPALTENBREITEN.md). |
-| **P1 – Bildzeitfehler bei otr-can Light / otr-can: ausdrücklich bestätigter MP4Box-Fallback** | Analyse vom 22.12.2026 („Gletschergrab“ und „Star Wars – Die letzten Jedi“): periodische doppelte Bildzeiten bereits beim Lesen der AVI vorhanden, auch nach MP4-Umpacken; MP4Box repariert sie nicht. Allgemeines einheitliches Bedienkonzept für Einzelschnitt und Batch-CAN, unveränderte Zeitprüfung und Behaltebereiche, nur verfügbare und ausdrücklich bestätigte Alternativen, kein automatischer Motorwechsel. **Umgesetzt am 22.12.2026; persönliche Praxisabnahme der sechs zusammengefassten Fälle durch „alles check :-)“ bestätigt.** Nicht individuell gemeldete Sonderfallvarianten technisch abgedeckt, nicht persönlich bestanden. Vollständig grüner Regressionstest bleibt offen. [Prüfhinweise und Umsetzungsnachweis](PRUEFHINWEISE-BUILD77-BILDZEIT-FALLBACK.md). [Analyse und Regressionstest](PRUEFBERICHT-BUILD77-GLETSCHERGRAB-20261222.md). |
+| **P1 – Bildzeitfehler bei otr-can Light / otr-can: ausdrücklich bestätigter MP4Box-Fallback** | Analyse vom 22.12.2026 („Gletschergrab“ und „Star Wars – Die letzten Jedi“): periodische doppelte Bildzeiten bereits beim Lesen der AVI vorhanden, auch nach MP4-Umpacken; MP4Box repariert sie nicht. Allgemeines einheitliches Bedienkonzept für Einzelschnitt und Batch-CAN, unveränderte Zeitprüfung und Behaltebereiche, nur verfügbare und ausdrücklich bestätigte Alternativen, kein automatischer Motorwechsel. **Umgesetzt am 22.12.2026; persönliche Praxisabnahme der sechs zusammengefassten Fälle durch „alles check :-)“ bestätigt.** Nicht individuell gemeldete Sonderfallvarianten technisch abgedeckt, nicht persönlich bestanden. Vollständiger Build-77-Regressionslauf am 27.12. grün. [Prüfhinweise und Umsetzungsnachweis](PRUEFHINWEISE-BUILD77-BILDZEIT-FALLBACK.md). [Analyse und Regressionstest](PRUEFBERICHT-BUILD77-GLETSCHERGRAB-20261222.md). |
 | FFmpeg-Funktionsprüfung – AAC-Grenzfall | Offen, eigenständige spätere Arbeit nach Abstimmung: kurze synthetische MP4-Referenz mit AAC-Priming und verkürztem Endpaket prüfen. Die bestehende Sicherheitsprüfung unverändert lassen; keine pauschale Mindestversion und keine globale Sperre aus dem Einzelfall ableiten. [Technischer Befund vom 21.12.2026](PRUEFBERICHT-BUILD77-FFMPEG-AAC-20261221.md). |
-| **LosslessCut (LLC) Import/Export** | **Offen – eigenständiges Arbeitspaket nach Abschluss von Cluster B.** Zunächst den Import von LosslessCut-Schnittlisten untersuchen (Format, Zeit-/Schnittgrenzen und sichere Aufnahmezuordnung). Export und Formatkompatibilität anschließend auf Grundlage der Untersuchung gemeinsam abstimmen. Noch keine Umsetzung. |
+| **LosslessCut (LLC) Import/Export** | **Offen – eigenständiges Arbeitspaket eines zukünftigen Builds.** Zunächst den Import von LosslessCut-Schnittlisten untersuchen (Format, Zeit-/Schnittgrenzen und sichere Aufnahmezuordnung). Export und Formatkompatibilität anschließend auf Grundlage der Untersuchung gemeinsam abstimmen. Noch keine Umsetzung. |
+
+## Zukünftige Builds – neue Vormerkungen vom 27.12.2026
+
+| Arbeitspaket | Untersuchungs- und Abstimmungsumfang (noch nicht umgesetzt) |
+| --- | --- |
+| MPEG-2-Unterstützung | Neue OTR-R-Gruppen-Aufnahmen mit MPEG-2 untersuchen; Eignung von Medienanalyse, Navigation, Zeitbasis, Cutlist-Grenzen, vorhandenen Schnittmotoren und Ausgabeformaten prüfen. Keine pauschale Zusage der Kompatibilität. |
+| Optionale optimierte H.264-Arbeitskopie | Machbarkeit eines freiwillig gewählten, nachvollziehbaren Arbeitsformats untersuchen, insbesondere frame-/zeitgerechte Cutlist-Zuordnung, Qualität, Zeit- und Speicherbedarf sowie unveränderter Originalschutz. Keine automatische Neukodierung oder Aktivierung. |
+| Benutzerübergreifende Cutlist-Suche | Suchmodell für Cutlists anderer Benutzer prüfen und Zeitachsenkompatibilität zwischen Aufnahmevarianten systematisch untersuchen. Sichere Aufnahmezuordnung und Schutz fremder Vorlagen bleiben verbindlich; keine automatische Übernahme nicht kompatibler Schnittzeiten. |
+| Favorisierte Cutlist-Autoren | Übersichtliche freiwillige Favoriten und Sortier-/Filtermöglichkeiten abstimmen, ohne andere Treffer oder Herkunftsinformationen zu verbergen. |
+| Auto-Batch-CAN | Optionalen, ausdrücklich konfigurierten Automatisierungsgrad für Aufnahme/Cutlist-Auswahl und Batch-Vorbereitung untersuchen. Keine stillschweigende Freigabe, Bewertung, Upload oder Veränderung von Originalen; Entscheidungen und Schutzmechanismen bleiben erhalten. |
+| Schnittvorschau aller Übergänge | Zusammenhängende persönliche Kontrollvorschau aller Schnittübergänge mit einstellbarer Wiedergabedauer konzipieren. Keine automatische Freigabe durch Wiedergabe. |
+
+Reihenfolge, Prioritäten und konkrete Abnahmekriterien werden erst für die jeweiligen zukünftigen Builds abgestimmt. Keine dieser Vormerkungen wird in Build 77 begonnen.
 
 ## Vorgemerkte Arbeiten nach Build 76
 
@@ -33,9 +46,9 @@ Nachweise und verbliebene Risiken. Keine Veröffentlichung.
 | Sekundensprungweite | Das Auswahlfeld kompakter gestalten. |
 | Einzelbildsprung | Eine schnellere Wiederholung untersuchen. |
 | Fremde Cutlists | Die Originalkommentare übernommener Cutlists abrufbar machen. |
-| Schnittprotokolle | Abruf nach persönlicher Freigabe prüfen. |
+| Schnittprotokolle | Abruf nach persönlicher Freigabe im Build-77-Tableau verwirklicht und persönlich abgenommen; weitere Wünsche bleiben gesonderte Folgeaufgaben. |
 | MP4Box | Den Installationshinweis bei gültiger erfolgreicher Funktionsprüfung ausblenden. |
-| otr-can Light · Fehlerdialog | Bei geeigneten Fehlern einen verständlichen Dialog mit ausdrücklich bestätigtem MP4Box-Fallback anbieten, analog zu regulärem otr-can. |
+| otr-can Light · Fehlerdialog | In Build 77 umgesetzt (Cluster A und P1); historische Vormerkung erfüllt. Keine darüber hinausgehende Änderung ohne Folgeauftrag. |
 | Audio-Paketkopie | Die sichere, unveränderte Übernahme komprimierter Audiopakete bei wechselnden Kanalkonfigurationen allgemein untersuchen. Bestehende Sicherheitsprüfungen sind dabei maßgeblich. |
 | Community | Rückmeldungen nach Veröffentlichung sammeln und gemeinsam bewerten. |
 

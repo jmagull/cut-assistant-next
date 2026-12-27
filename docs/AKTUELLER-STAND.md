@@ -1,5 +1,9 @@
 # Aktueller Projektstand
 
+## Cut Assistant Next 2.0 Build 77 – konsolidierter Entwicklungsstand
+
+Stand 27.12.2026. Persönlich abgenommener Funktionscommit `882d5d160c5610eff851f8d90f01f01834296c20`, nur nachfolgende Dokumentation. Release-Build 2.0.0.77, 2.708/2.708 Tests bestanden; 7 NU1900-Warnungen (NuGet-Sicherheitsdatenquelle nicht erreichbar). Keine neuen Funktionen, keine finale Paketierung oder Veröffentlichung. [Konsolidierungsbericht](CAN-BUILD77-KONSOLIDIERUNG-20261227.md) · [Persönliche Abnahme](ABNAHMESTAND-BUILD77-ABSCHLUSS-20261227.md) · [Neuerungen](RELEASE-NOTES-2.0.0.md) · [Batch-CAN-Anleitung](BATCH-CAN-BUILD77.md).
+
 ## Cut Assistant Next 2.0 Build 76 – lokaler Paketsatz
 
 Stand 17.12.2026. Die Dateiversion lautet **2.0.0.76**. Build 76 enthält die Korrektur des Überschreibschutzes für eigene lokale Cutlists. Die persönliche Abnahme wurde abgeschlossen. Die VM bestätigte alle 87 Paket- und 319 Programmdateien. Die Release Notes beschreiben die Änderungen gegenüber Build 73 und die dokumentierte Einschränkung bei wechselnder AC-3-Kanalkonfiguration. [Release Notes](RELEASE-NOTES-2.0.md) · [Windows-11-Paketabnahme](WINDOWS-11-ABNAHME-2.0.md)
@@ -14,7 +18,7 @@ Die lokale Prüffassung hat die Dateiversion **1.0.3.58** und ist für die absch
 
 - **MP4Box:** CAN importiert das erste Segment mit `-add`, hängt weitere mit `-cat` an und erzeugt die Ausgabe mit `-new`. Zuvor konnte GPAC bei gleichartigen AAC-Spuren beide Eingabespuren einer Zielspur zuordnen. Geprüft sind AAC, AAC+AC-3, AAC+AAC und AC-3+AC-3. Die bekannten Keyframe-Werbeblitzer können weiterhin auftreten. [Ursache, Paketvergleich und Praxistests](MP4BOX-WILD-CARD-ZUSAMMENFUEHRUNG-BUILD56.md)
 - **Spotlight-CAN:** Einen offenen Entfernen-Bereich mit **Schnitt bis Videoende abschließen** bis zur tatsächlichen Dateidauer schließen. **Videoanfang** in CAN setzt die Grenze auf **00:00:00.000**. [Bedienung](SPOTLIGHT-README.md)
-- **Cutlist-Bewertung:** Im unveröffentlichten Build 77 B7 freiwillig über **Cutlist bewerten …**, ohne Abfrage beim Wechsel oder Beenden. Der historische persönliche Versandnachweis früherer Builds bleibt erhalten; die persönliche B7-Abnahme ist offen. [Bewertungsablauf B7](PRUEFHINWEISE-BUILD77-B7.md)
+- **Cutlist-Bewertung:** Im damaligen Stand freiwillige Bewertung; siehe den aktuellen, persönlich abgenommenen Build-77-Workflow über **Cutlist bewerten …** ohne Abfrage beim Wechsel oder Beenden. [Bewertungsablauf B7](PRUEFHINWEISE-BUILD77-B7.md)
 - **Schnittshuffle:** Einen vollständigen roten oder grünen Schnittbereich auswählen und mit **←** oder **→** zu seiner Grenze springen. Auswahl, Bearbeitungskante und gespeicherte Grenzen bleiben erhalten. [Schnittshuffle in den drei Ansichten](SCHNITTSHUFFLE-BUILD57.md)
 - **Hauptplayer am Filmende:** Die Datei bleibt am tatsächlichen Ende geladen und der Player pausiert. Mit dem Slider zurück in den Film springen und Play betätigen. Der Anwender hat den Ablauf mit einem Realfilm in Build 58 bestätigt. [Fehleranalyse und Praxistest](PLAYER-FILMENDE-BUILD58.md)
 - **Namensmaske:** Bei fremden Cutlists bleibt der übernommene Namensvorschlag zunächst erhalten. **Aus obigen Eingaben neu erzeugen** verwendet die aktuell gespeicherte Standardmaske. Bei eigenen Cutlists die gewünschten Namensbestandteile ausfüllen. Der Ausgabedateiname bleibt im Schneidedialog frei bearbeitbar.

@@ -1,0 +1,15 @@
+# Cut Assistant Next 2.0.0.77 – Prüfhinweise
+
+27.12.2026 · Konsolidierter Entwicklungsstand, noch nicht veröffentlicht.
+
+Die funktionale persönliche Abnahme einschließlich der letzten Spaltenbreiten-Nachkorrektur ist abgeschlossen. Eine erneute umfassende persönliche Testserie bereits abgenommener Funktionen ist nicht erforderlich. Der vollständige Release-Regressionslauf enthält 2.708/2.708 bestandene Tests ohne Fehler oder übersprungene Tests. Der Build weist 0 Fehler und 7 bekannte NU1900-Warnungen beim Abruf der NuGet-Sicherheitsdaten aus.
+
+Wichtige Bedienhinweise:
+
+- Ton- und Bildzeitfehler werden weiterhin streng geprüft. Nur bei geeigneter Diagnose und verfügbarer Alternative wird ein ausdrücklich bestätigter Folgeversuch angeboten. MP4Box repariert vorhandene Ton- oder Bildzeitfehler nicht; Bild, Ton, Synchronität und alle Schnittübergänge persönlich prüfen.
+- Beim Kontrollplayer bedeutet **Schließen** keine persönliche Freigabe. **Schließen und freigeben** bzw. die ausdrückliche Sammelfreigabe in Batch-CAN sind die bewussten Entscheidungen nach der persönlichen Prüfung. Nur gültige zugeordnete Ausgaben können freigegeben werden.
+- Bewertung und Upload von Cutlists sind freiwillig; keine automatische Übertragung oder Freigabe. „Entfernen“ nimmt nur den freigegebenen Auftrag aus der Batch-Arbeitsliste, nicht die Datei.
+
+Der finale Setup-/Portable-Paketsatz wurde noch nicht erzeugt. Nach ausdrücklicher Paketfreigabe sind die Version 2.0.0.77, Paket-/Programmdateimanifeste, Setup/Upgrade, Portable-Start und die benutzerprofilbezogene Übernahme gezielt zu prüfen. Die bestehende Prüffassung ist davon getrennt. Die historische persönliche Abnahme von Build 76 wird nicht als Paketabnahme von Build 77 gewertet.
+
+[Release Notes](RELEASE-NOTES-2.0.0.md) · [Nutzeranleitung](NUTZERANLEITUNG.md) · [Batch-CAN-Anleitung](BATCH-CAN-BUILD77.md) · [Persönlicher Abnahmestand](ABNAHMESTAND-BUILD77-ABSCHLUSS-20261227.md) · [Konsolidierungs- und Prüfbericht](CAN-BUILD77-KONSOLIDIERUNG-20261227.md).

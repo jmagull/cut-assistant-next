@@ -1,8 +1,10 @@
-# Cut Assistant Next 2.0 – Fensterkatalog Build 72
+# Cut Assistant Next 2.0 – Fensterkatalog (Stand Build 77)
 
 Die 27 größenveränderbaren Fenster bilden 28 gespeicherte Rollen. Der Script-CAN-Katalog verwendet eine Fensterklasse für zwei Rollen. Jede Rolle speichert Normalgröße, Bildschirmposition und den letzten normalen oder maximierten Zustand im gemeinsamen Setup- und Portable-Benutzerprofil. Die Kennungen bleiben bei Änderungen an Beschriftungen oder Klassennamen gültig.
 
 Die Dateien liegen in `%LOCALAPPDATA%\Cut Assistant Next\Settings`. Für die neun bereits in Build 71 gespeicherten Fenster wurden die vorhandenen Dateinamen übernommen. Das Hauptfenster und der Skripteditor behalten zusätzlich ihre bisherigen Wiedergabe- beziehungsweise Layoutwerte.
+
+Der Tastenkürzel-Dialog speichert ab Build 77 auch seine vier tatsächlich dargestellten Spaltenbreiten in `shortcut-window-settings.json`, getrennt von der Belegungsdatei `shortcuts.json`. Die frühere feste Vorschaltabfrage zum Bewerten/Ohne Bewertung fortfahren entfällt, die drei unten aufgeführten Ausnahmen bleiben.
 
 | Fensterrolle | WPF-Klasse | Kennung | Einstellungsdatei |
 | --- | --- | --- | --- |
