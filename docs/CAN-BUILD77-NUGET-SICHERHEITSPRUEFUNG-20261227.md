@@ -1,6 +1,6 @@
 # CAN 2.0.0.77 – NuGet-Sicherheitsdatenabgleich
 
-Stand: 27.12.2026. **Teilprüfung abgeschlossen; vollständiger maschinenlesbarer NuGet-Audit noch offen.** Keine funktionalen Änderungen, keine Paketupdates, keine erneute Regression und keine Paketierung oder Veröffentlichung.
+Stand: 27.12.2026. **Abgeschlossen.** Persönlicher Sicherheitsdatenabgleich außerhalb der Sandbox am 27.12.2026 erfolgreich; 11/11 Projekte einschließlich transitiver Abhängigkeiten, keine anfälligen Pakete, keine Warnungen oder Abruffehler, Exitcode 0. Keine funktionalen Änderungen oder Paketupdates.
 
 ## Ausgangsstand und Prüfbereich
 
@@ -53,10 +53,25 @@ Ergebnis: Exitcode 1, Zugriff auf das Verzeichnis `C:\Users\joerg\AppData\Roamin
 
 Über die öffentliche Web-Recherche war der [NuGet-Schwachstellenindex](https://api.nuget.org/v3/vulnerabilities/index.json) mit Basis- und Aktualisierungsstand 24.12.2026 (03:31 UTC) erreichbar. Die beiden dort angegebenen eigentlichen Datendateien waren jedoch über diesen Recherchezugang nicht abrufbar. Nach [offizieller API-Spezifikation](https://learn.microsoft.com/en-us/nuget/api/vulnerability-info) werden beide Datenbestände zusammen ausgewertet. Nur der Index ist daher kein vollständiger Sicherheitsabgleich. Auch der alternative öffentliche GitHub-Advisory-API-Abruf für eine exakte Paketversion war nicht verfügbar.
 
-## Noch offener Nachweis und weiteres Vorgehen
+## Historischer Zwischenstand vor dem persönlichen Gegenlauf
 
 Die lokale NuGet-Abfrage in einer regulären PowerShell mit funktionierendem Netzwerkzugang und Zugriff auf die eigene NuGet-Konfiguration ausführen. Kein Restore, kein Update, kein Build, kein Testlauf erforderlich. Exitcode und vollständige Ausgabe prüfen; insbesondere dürfen keine NU1900- oder anderen Datenquellenfehler vorhanden sein. Ein Exitcode 0 allein ist kein ausreichender Nachweis, falls Sicherheitsmeldungen oder Datenquellenwarnungen auftreten. Falls betroffene Versionen gemeldet werden, diese einschließlich Schweregrad und Advisory-URL vor einer Entscheidung über Maßnahmen dokumentieren. Keine automatischen Updates.
 
-Die sieben Warnungen sind fachlich eingeordnet, der abschließende Live-Audit bleibt aus technischen Gründen offen. Erst nach gültigem Datenabgleich und ausdrücklicher Freigabe mit der finalen Paketierung beginnen. Der zuvor vollständig grüne Regressionstest bleibt gültig; seit dem abgenommenen Funktionsstand werden keine Abhängigkeiten oder Programmbestandteile geändert.
+Die sieben Warnungen waren fachlich eingeordnet; der Live-Audit blieb zu diesem Zeitpunkt aus technischen Gründen offen. Der nachfolgende persönliche Gegenlauf hat diesen Prüfpunkt abgeschlossen.
 
 Lokaler Nachweisordner: `artifacts/nuget-audit-build77-20261227`, einschließlich Paketliste, SHA-256-Vergleich der Assets-Dateien, CLI-Ausgaben, Gallery-Prüfbefunden und Prüfsummenmanifest.
+
+## Persönlicher Abschlussnachweis vom 27.12.2026
+
+Der Anwender hat den regulären NuGet-Sicherheitsdatenabgleich außerhalb der Sandbox ausdrücklich als erfolgreich gemeldet:
+
+| Merkmal | Persönlich gemeldeter Befund |
+| --- | --- |
+| Prüfdatum | 27.12.2026 |
+| Quelle | https://api.nuget.org/v3/index.json |
+| Projekte | 11/11, einschließlich transitiver Abhängigkeiten |
+| Anfällige Pakete | Keine gemeldet |
+| Warnungen / Abruffehler | Keine |
+| Exitcode | 0 |
+
+Die sieben NU1900-Warnungen des früheren Builds bleiben historisch dokumentiert und sind durch den erfolgreichen persönlichen Gegenlauf fachlich abgeschlossen. Die Angabe beruht auf der ausdrücklichen Rückmeldung des Anwenders, nicht auf einem neu lokal ausgeführten Audit. Es wurden keine Paketupdates oder Abhängigkeitsänderungen vorgenommen. Die vollständige Regression 2.708/2.708 bleibt gültig. Der Anwender hat die finale Paketierung nach diesem Gegenlauf ausdrücklich freigegeben. Die Veröffentlichungsentscheidung bleibt separat.

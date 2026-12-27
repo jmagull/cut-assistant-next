@@ -1,6 +1,6 @@
 # Cut Assistant Next 2.0 – Installation, Upgrade und Portable
 
-Stand: Build 77 (2.0.0.77, unveröffentlichter konsolidierter Entwicklungsstand). Die folgende Anleitung gilt für den später ausdrücklich freigegebenen Paketsatz; bis dahin bleibt Build 76 die veröffentlichte Fassung. Die bestehende Build-77-Portable-Prüffassung ist davon getrennt. Es wurden noch kein finales Setup und kein finales ZIP erzeugt.
+Stand: Build 77 (2.0.0.77, unveröffentlicht). Die finale Paketierung ist am 27.12.2026 ausdrücklich freigegeben. Die folgende Anleitung gilt für den zur persönlichen Abnahme vorgesehenen finalen Paketsatz; Build 76 bleibt die veröffentlichte Fassung. Die bisherigen Build-77-Portable-Prüffassungen sind davon getrennt.
 
 ## Voraussetzungen
 
@@ -12,7 +12,7 @@ Stand: Build 77 (2.0.0.77, unveröffentlichter konsolidierter Entwicklungsstand)
 1. CAN, Spotlight-CAN und den Kontrollplayer schließen und laufende Schnitte abwarten.
 2. Die SHA-256-Prüfsumme der Setup-EXE mit `SHA256SUMS.txt` aus demselben Paketsatz vergleichen. In PowerShell liefert `Get-FileHash .\CutAssistantNext-2.0.0-win-x64-Setup.exe -Algorithm SHA256` den Wert.
 3. Das Setup öffnen und den Assistenten durchgehen. Der reguläre Installationsordner ist `C:\Program Files\Cut Assistant Next`. Das Setup fragt bei einem regulär installierten Vorgänger vor dem Upgrade nach.
-4. CAN über **Start → Cut Assistant Next → Cut Assistant Next** öffnen. Die Anwendung zeigt **2.0**, die Dateiversion des späteren Build-77-Paketsatzes lautet **2.0.0.77**. Die Hauptfenster-Kopfzeile zeigt **Build 77**. Für den bereits veröffentlichten Build 76 lauten diese Angaben weiterhin 2.0.0.76 und Build 76.
+4. CAN über **Start → Cut Assistant Next → Cut Assistant Next** öffnen. Die Anwendung zeigt **2.0**, die Dateiversion des Build-77-Paketsatzes lautet **2.0.0.77**. Die Hauptfenster-Kopfzeile zeigt **Build 77**. Für den bereits veröffentlichten Build 76 lauten diese Angaben weiterhin 2.0.0.76 und Build 76.
 5. In **Einstellungen** Standardordner, Werkzeuge und Tastenkürzel kontrollieren. Das Programm verwendet weiterhin das Benutzerprofil der angemeldeten Person. Vorhandene Fenstereinstellungen werden aus den bisherigen Dateien übernommen.
 
 Für eine Deinstallation **Windows-Einstellungen → Apps → Installierte Apps → Cut Assistant Next** öffnen und **Deinstallieren** wählen. Getrennt installierte ältere Prüffassungen haben eigene Einträge. Die [Windows-11-Abnahmeanleitung](WINDOWS-11-ABNAHME-2.0.md) führt durch die Prüfung von Neuinstallation, Upgrade und Deinstallation.

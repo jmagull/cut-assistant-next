@@ -2,7 +2,7 @@
 
 ## 2.0.0.77 – konsolidierter Entwicklungsstand (27.12.2026, unveröffentlicht)
 
-Persönliche Funktionsabnahme abgeschlossen. Vollständiger Release-Regressionslauf: 2.708/2.708 bestanden, 0 Fehler, 0 übersprungen; 7 NU1900-Warnungen beim Abruf der NuGet-Sicherheitsdaten. Finales Setup und ZIP sowie Veröffentlichung erst nach gesonderter Freigabe. [Release Notes](docs/RELEASE-NOTES-2.0.0.md) · [Konsolidierungsbericht](docs/CAN-BUILD77-KONSOLIDIERUNG-20261227.md).
+Persönliche Funktionsabnahme abgeschlossen. Vollständiger Release-Regressionslauf: 2.708/2.708 bestanden, 0 Fehler, 0 übersprungen; 7 NU1900-Warnungen beim Abruf der NuGet-Sicherheitsdaten. Der persönliche NuGet-Gegenlauf am 27.12.2026 bestätigte 11/11 Projekte einschließlich transitiver Abhängigkeiten ohne anfällige Pakete, Warnungen oder Abruffehler (Exitcode 0). Finale Paketierung freigegeben; persönliche Paketabnahme und Veröffentlichung bleiben getrennte Schritte. [Release Notes](docs/RELEASE-NOTES-2.0.0.md) · [Konsolidierungsbericht](docs/CAN-BUILD77-KONSOLIDIERUNG-20261227.md).
 
 ### Zwei Usability-Korrekturen (27.12.2026)
 

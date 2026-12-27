@@ -1,78 +1,55 @@
-Cut Assistant Next – Einmalig benötigte Programme
+﻿Cut Assistant Next – Voraussetzungen und Hinweise
+Version 2.0.0.77 (Build 77), finaler Paketsatz zur persönlichen Abnahme.
+Build 76 bleibt bis zur gesonderten Veröffentlichung die öffentliche stabile Version.
 
-Cut Assistant Next 1.0.3 Build 61 – zur Veröffentlichungsfreigabe vorbereitet.
-Windows 11 x64 ist die geprüfte Zielplattform; Windows 10 ist nicht persönlich validiert.
-Audio-Fehlerbehandlung und Spotlight-CAN sind Funktionen dieser einen Anwendung.
-
-Für diese laufzeitabhängige CAN-Ausgabe wird die .NET 10 Desktop Runtime
-für Windows x64 separat benötigt. Bitte die Variante "Desktop Runtime"
-auswählen; die einfache ".NET Runtime" reicht für CANs Oberfläche nicht.
-
-.NET 10 Desktop Runtime (Windows x64):
+Windows 11 x64; .NET 10 Desktop Runtime für Windows x64 separat installieren
+(Desktop Runtime, nicht nur die einfache .NET Runtime):
 https://dotnet.microsoft.com/en-us/download/dotnet/10.0
 
-FFmpeg einschließlich ffprobe (nicht im CAN-Paket enthalten):
-https://ffmpeg.org/download.html
-Auf dieser Seite sind Links zu fertigen Windows-Versionen angegeben.
-FFmpeg und ffprobe: Version größer als 5.1 erforderlich, ab 9.0.2 empfohlen.
-Unter Einstellungen > FFmpeg-Werkzeuge "Version prüfen" und "Funktion prüfen" verwenden.
-Git-Entwicklungsbuilds werden anhand ihres Bibliotheksstands gesondert bewertet.
-
-GPAC einschließlich MP4Box (nicht im CAN-Paket enthalten):
-https://gpac.io/downloads/gpac-nightly-builds/
-Im Abschnitt "Current Stable Installers" die stabile Windows-64-Bit-Version wählen.
-Unter Einstellungen > Schnittanwendung "MP4Box-Funktion prüfen" verwenden.
-
-Optionaler Schnittmotor otr-can 0.1.6-audio-diag.1:
-Im Paket unter tools\otr-can\otr_can.exe enthalten und von CAN automatisch
-als passender mitgelieferter Motor verwendet. Gespeicherte Werkzeugpfade
-werden dafür nicht überschrieben. FFMS2/ffmsindex weiterhin konfigurieren.
-Die zugehörigen Quellen und Lizenzhinweise liegen im selben Unterordner.
-Bei einem Audiofehler sind Abbrechen, bestätigter MP4Box-Neustart und bei
-geeignetem Befund eine ausdrücklich zu bestätigende experimentelle
-AAC-Lückenreparatur oder Tonspur-Abwahl möglich. Keine automatische Reparatur.
-
-Experimentelle Unterstützung geeigneter älterer H.264-AVI-Aufnahmen:
-CAN packt Video und Ton mit FFmpeg ohne Neukodierung in eine temporäre MP4-Datei.
-MP3 wird danach im Motor einmal nach AAC-LC kodiert (Stereo 192 kbit/s,
-Mono 96 kbit/s). Diese Tonkodierung ist verlustbehaftet; eine zusätzliche
-AAC-Kodierung bei der Vorbereitung entfällt. Originale und Schnittpunkte
-bleiben erhalten. Bestehende AAC-/AC3-Tonspuren behalten ihren Schnittablauf.
-Die Vorbereitung ist experimentell; ungeeignete Zeitstrukturen werden abgelehnt.
-Bitte Anfang, Ende, alle Schnittübergänge und die Tonsynchronität jeder Tonspur
-persönlich kontrollieren. Grenzen und der bekannte technische Zeitstempelbefund
-stehen in der beiliegenden Nutzeranleitung.
-
-Zusätzlich für den Motor: Microsoft Visual C++ v14 Redistributable (x64).
-Die Motor-EXE benötigt VCRUNTIME140.dll; falls sie auf dem Testrechner fehlt,
-das aktuelle x64-Paket von Microsoft installieren:
+Enthalten: libmpv 0.41.0 und otr-can 0.1.7 einschließlich otr-can Light.
+Für otr-can wird Microsoft Visual C++ v14 Redistributable (x64) benötigt:
 https://aka.ms/vc14/vc_redist.x64.exe
-Übersicht: https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist
-Die Visual-C++-Laufzeit wird in diesem CAN-Paket nicht mitgeliefert.
 
-Optional für den OTR-CAN-Schnittmotor: FFMS2 / ffmsindex
-(nicht im CAN-Paket enthalten):
+Separat einzurichtende Werkzeuge:
+
+FFmpeg und ffprobe:
+https://ffmpeg.org/download.html
+Beide EXE-Dateien aus demselben vollständigen Build auswählen.
+Unter Einstellungen > FFmpeg-Werkzeuge Version und Funktion prüfen.
+
+GPAC / MP4Box:
+https://gpac.io/downloads/gpac-nightly-builds/
+Das passende Windows-x64-Paket verwenden, MP4Box unter Einstellungen >
+Schnittanwendung auswählen und die MP4Box-Funktion prüfen.
+
+FFMS2 / ffmsindex:
 https://github.com/ffms/ffms2/releases
-Das Windows-64-Bit-Paket vollständig einschließlich seiner DLLs entpacken.
-Die Datei ffmsindex.exe gehört zum entpackten Paket. Es ist keine WSL-
-Installation erforderlich. Für MP4Box und die Cutlist-Bearbeitung wird
-FFMS2 nicht benötigt.
+Das vollständige Windows-x64-Paket einschließlich DLLs entpacken.
+FFMS2 und den mitgelieferten otr-can unter Einstellungen > OTR-CAN-Werkzeuge prüfen.
+Der Motor liegt unter tools\otr-can\otr_can.exe. Gespeicherte Werkzeugpfade
+werden nicht automatisch überschrieben.
 
-Nach der Installation die Pfade in CAN prüfen:
+MP4Box schneidet keyframebasiert. otr-can und otr-can Light schneiden
+framegenau bei unterstützten Quellen. CAN prüft die Originale, Schnittbereiche,
+Tonspuren und Zeitstempel streng. Bei Fehlern gibt es nur geeignete, ausdrücklich
+wählbare Alternativen. MP4Box repariert vorhandene Ton- oder Bildzeitfehler nicht.
+Bild, Ton, Synchronität und sämtliche Schnittübergänge persönlich prüfen.
 
-FFmpeg und ffprobe: Einstellungen > FFmpeg-Werkzeuge
-MP4Box: Einstellungen > Schnittanwendung
-OTR-CAN und ffmsindex: Einstellungen > OTR-CAN-Werkzeuge
-Die dortige Prüfung verwendet auch die bestehenden FFmpeg-/ffprobe-Pfade.
-Die Motorwahl erfolgt pro Auftrag über "Schneiden MP4Box (schnell)"
-oder "Schneiden otr-can (framegenau, langsam)" unter der Schnittliste.
-MP4Box bleibt Standardschnittmotor.
+Hinweis zu FFmpeg und otr-can Light:
+Bei bestimmten Aufnahmen kann die verlustfreie Abwahl einer fehlerhaften Tonspur
+aufgrund versionsabhängiger Unterschiede in der FFmpeg-MP4-Verarbeitung scheitern.
+Mit dem FFmpeg-Git-Build vom 21.12.2026 (2d91dece3c) konnte ein zuvor
+fehlgeschlagener Schnitt erfolgreich durchgeführt werden.
+Bei entsprechenden Problemen eine aktuelle, zusammengehörige FFmpeg-/ffprobe-
+Version testen. Keine allgemeine Mindestversion aus diesem Prüffall ableiten.
+Alle vorhandenen Sicherheitsprüfungen bleiben uneingeschränkt erhalten.
 
-Die Wiedergabe benötigt FFmpeg und GPAC nicht; für die Analyse wird ffprobe
-benötigt. Beim Schneiden werden die Werkzeuge des gewählten Motors benötigt.
-Veröffentlichter Vorgänger (Build 58):
-https://github.com/jmagull/cut-assistant-next/releases/tag/v1.0.3-build58
-Die AAC-Zeitlückenreparatur bleibt experimentell und benötigt Zustimmung.
+Setup und Portable nutzen das Benutzerprofil des angemeldeten Windows-Benutzers.
+Portable vollständig in einen eigenen Ordner entpacken und die Anwendung starten.
+Die persönliche Freigabe, Cutlist-Bewertung und Uploads erfordern weiterhin eine
+ausdrückliche Anwenderaktion. Keine automatische Veröffentlichung.
 
-EAC3-Tonspuren:
-Der mitgelieferte otr-can-Motor unterstützt EAC3 derzeit nicht. Bei ausdrücklicher Codec-Ablehnung erklärt CAN dies und bietet einen vollständigen MP4Box-Neustart ausschließlich nach Bestätigung an. Abbrechen bleibt möglich. MP4Box ist kein allgemeines Reparaturverfahren für beschädigten Ton. Die Motorunterstützung wurde durch den neuen Hinweis nicht erweitert.
+Dokumentation: README.md, docs\NUTZERANLEITUNG.md,
+docs\INSTALLATION-2.0.md, docs\BATCH-CAN-BUILD77.md und
+docs\WINDOWS-11-ABNAHME-2.0.md.
+Lizenz-/Quellenhinweise: third-party und tools\otr-can.

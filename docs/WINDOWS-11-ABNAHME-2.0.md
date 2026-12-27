@@ -4,13 +4,23 @@ Verwende für Installation, Upgrade und Deinstallation eine Windows-11-x64-VM mi
 
 ## Status der persönlichen Abnahme
 
-**Build 77 (27.12.2026, noch nicht veröffentlicht):** Persönliche Funktionsabnahme abgeschlossen, vollständige Regression 2.708/2.708 bestanden. Keine umfassende erneute persönliche Funktionsprüfung verlangt. Die nachfolgenden Paketprüfungen beziehen sich auf Build 76 und andere historische Stände, nicht auf das noch nicht erzeugte finale Build-77-Setup oder ZIP. Deren gezielte Integritäts-, Installations-, Upgrade- und Startprüfung bleibt ein eigenständiger Schritt nach gesonderter Paketfreigabe. [Build-77-Abnahme](ABNAHMESTAND-BUILD77-ABSCHLUSS-20261227.md) · [Konsolidierungsbericht](CAN-BUILD77-KONSOLIDIERUNG-20261227.md)
+**Build 77 (27.12.2026, noch nicht veröffentlicht):** Persönliche Funktionsabnahme abgeschlossen, vollständige Regression 2.708/2.708 bestanden. Keine umfassende erneute persönliche Funktionsprüfung verlangt. Die finale Build-77-Paketierung ist ausdrücklich freigegeben. Die nachfolgenden historischen Paketprüfungen beziehen sich auf Build 76 und frühere Stände, nicht auf den neuen Build-77-Paketsatz. Für Build 77 gilt ausschließlich die nachstehende gezielte Paketabnahme. [Build-77-Abnahme](ABNAHMESTAND-BUILD77-ABSCHLUSS-20261227.md) · [Konsolidierungsbericht](CAN-BUILD77-KONSOLIDIERUNG-20261227.md)
 
 Die persönliche Abnahme von **Cut Assistant Next 2.0.0.76** ist abgeschlossen. Die VM bestätigte **87/87** Paketdateien, **319/319** Programmdateien und Dateiversion **2.0.0.76**. Für den Schutz fremder Vorlagen, anderer Aufnahmequalitäten und Bildratenumrechnungen wurden die automatisierten Nachweise akzeptiert. Die neun VM-Systemprüfungen von Build 75 und die sechs persönlichen Schritte zum Überschreiben aus der damaligen Korrektur bleiben historische Nachweise. [Praxisnachweise](CAN-BUILD76-PRAXISNACHWEISE-20261217.md)
 
 Die Paketabnahme umfasst Setup-Upgrade auf dem Arbeitsrechner, Portable-Start und die VM-Prüfung mit Setup, Upgrade und Deinstallation. `Test-Can76Package.ps1` prüft die Paketdateien und mit `-ProductDir` die entpackte oder installierte Programmablage. [Windows-11-Gegenprüfung](WINDOWS-11-GEGENPRUEFUNG-2.0.md)
 
-## Kompakte Checkliste
+
+## Build 77 – persönliche Paketabnahme (offen)
+
+- [ ] Arbeitsrechner: veröffentlichte Vorgängerversion regulär aktualisieren; vor dem Upgrade ausdrückliche Zustimmungsabfrage prüfen. CAN schließen, zuvor vorhandene Einstellungen, Fensterpositionen, Werkzeuge, Tastenkürzelspalten und Namensskripte kontrollieren. Start, Anzeige 2.0 / Build 77 und Dateiversion 2.0.0.77 bestätigen.
+- [ ] Portable: das vollständige ZIP frisch in einen eigenen Ordner entpacken; Manifest prüfen, CAN starten, Version und kurzen normalen Bedienablauf prüfen. Portable verwendet dasselbe Benutzerprofil; für Isolation eigenes Windows-Konto/VM nutzen.
+- [ ] Windows-11-VM: frische Installation und gegebenenfalls Upgrade im vorgesehenen VM-Snapshot, Start, Verknüpfungen, Versionsanzeige, Werkzeugkonfiguration und Programmdateimanifest prüfen. Deinstallation in der VM kontrollieren; keine Originalaufnahmen oder Cutlists löschen.
+- [ ] In beiden Umgebungen die Paketprüfsummen vor Installation vergleichen und die tatsächlich installierten/entpackten Dateien anhand des Paketprüfskripts bestätigen. Im Paketsatz: `pwsh -NoProfile -File .\Test-Can77Package.ps1` und zusätzlich mit `-ProductDir 'C:\Pfad\zum\Programmordner'` für Portable bzw. Installation.
+
+Die bereits bestandenen 2.708 automatisierten Tests und persönlichen Funktionsabnahmen werden nicht erneut verlangt. Die nachfolgende Build-76-Checkliste ist historisch.
+
+## Kompakte Checkliste (historisch: Build 76)
 
 - [x] Paketsatz und SHA-256-Manifest in der Windows-11-VM vollständig geprüft.
 - [ ] Setup-Upgrade auf dem Arbeitsrechner durchführen und Version 2.0.0.76, Benutzereinstellungen, Fensterpositionen, Werkzeuge und Skripte prüfen. Installierten Programmordner mit `-ProductDir` abgleichen.
