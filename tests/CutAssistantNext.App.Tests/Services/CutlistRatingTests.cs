@@ -192,6 +192,10 @@ public sealed class CutlistRatingTests : IDisposable
         Assert.False((await restarted.SubmitAsync(Source(), 4)).Accepted);
         Assert.Equal(1, calls);
         Assert.Equal(CutlistRatingState.Accepted, new CutlistRatingSettingsStore(FilePath).Get(Source().Key));
+        var workflow = new CutlistRatingWorkflow(new CutlistRatingSettingsStore(FilePath));
+        workflow.Use(Source(), "Film.mp4", "Ich", "Community");
+        Assert.True(await workflow.WasAcceptedAsync(workflow.Current!));
+        Assert.False(await workflow.IsAvailableAsync(workflow.Current!));
         var persisted = await File.ReadAllTextAsync(FilePath);
         Assert.DoesNotContain(Fred, persisted); Assert.DoesNotContain("http", persisted);
         Assert.DoesNotContain(Fred, Source().ToString());
@@ -206,6 +210,7 @@ public sealed class CutlistRatingTests : IDisposable
         var workflow = new CutlistRatingWorkflow(new CutlistRatingSettingsStore(FilePath));
         workflow.Use(Source(), "Film.mp4", "Ich", "Community");
         Assert.False(await workflow.IsAvailableAsync(workflow.Current!));
+        Assert.False(await workflow.WasAcceptedAsync(workflow.Current!));
     }
 
     [Fact]

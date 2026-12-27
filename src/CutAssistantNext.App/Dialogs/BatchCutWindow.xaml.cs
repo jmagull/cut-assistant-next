@@ -4,8 +4,11 @@ using System.ComponentModel;
 using System.IO;
 using System.Runtime.InteropServices;
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Controls;
+using System.Windows.Documents;
 using System.Windows.Interop;
+using System.Windows.Media;
 using System.Windows.Threading;
 using CutAssistantNext.App.Controls;
 using CutAssistantNext.App.Services;
@@ -20,13 +23,14 @@ namespace CutAssistantNext.App.Dialogs;
 public partial class BatchCutWindow : GeometryWindow
 {
     private readonly List<BatchCutRow> _rows = [];
-    private readonly ObservableCollection<BatchCutRow>[] _columns = [[], [], [], []];
+    private readonly ObservableCollection<BatchCutRow>[] _columns = [[], [], [], [], []];
     private readonly Func<bool> _canStart;
     private readonly Func<CutReviewContext, int, Task>? _review;
     private readonly Func<BatchCutlistUpload, Task<CutlistUploadResult>>? _upload;
     private readonly Func<string, bool> _wasUploaded;
     private readonly HashSet<string> _uploadedInThisWindow = [];
     private readonly HashSet<string> _resolvedRatings = [];
+    private readonly HashSet<string> _ratedInThisWindow = [];
     private readonly Func<UsedCutlistRatingContext, Task<bool>>? _rate;
     private readonly Func<UsedCutlistRatingContext, Task<bool>>? _ratingAvailable;
     private readonly Func<Func<BatchCutJob, IProgress<CutProgressUpdate>, ICutEngine>>? _captureEngines;
@@ -79,7 +83,7 @@ public partial class BatchCutWindow : GeometryWindow
         _endRevision = endRevision;
         _completeRevision = completeRevision;
         InitializeComponent();
-        _boxes = [CutJobs, ReviewJobs, DecisionJobs, FailedJobs];
+        _boxes = [CutJobs, ReviewJobs, DecisionJobs, FailedJobs, CompletedJobs];
         for (var index = 0; index < _boxes.Length; index++)
             _boxes[index].ItemsSource = _columns[index];
         Activated += async (_, _) =>
@@ -120,10 +124,10 @@ public partial class BatchCutWindow : GeometryWindow
     private void AddRow(BatchCutRow row)
     {
         _rows.Add(row);
-        var column = Column(row.State);
+        var column = Column(row);
         _columns[column].Add(row);
         // A newly completed or restored film must not enter an approval selection automatically.
-        if (column != 1)
+        if (column is not (1 or 4))
         {
             _boxes[column].SelectedItem = row;
             _boxes[column].ScrollIntoView(row);
@@ -189,21 +193,22 @@ public partial class BatchCutWindow : GeometryWindow
             while (updates.Messages.TryDequeue(out var update))
             {
                 var row = pending[update.JobNumber - 1];
-                var before = Column(row.State);
+                var before = Column(row);
                 row.Apply(update);
                 if (update.Status == BatchCutStatus.Running)
                     _activeJob = (update.JobNumber, pending.Length, row);
-                var after = Column(row.State);
+                var after = Column(row);
                 selectedChanged |= ReferenceEquals(_selected, row);
                 if (after == before) continue;
                 var wasSelected = ReferenceEquals(_selected, row);
                 _columns[before].Remove(row);
                 _columns[after].Add(row);
                 if (wasSelected && after != 1) _boxes[after].SelectedItem = row;
-                selectedChanged |= after == 1;
+                selectedChanged = true;
             }
             RefreshRunBanner();
             if (selectedChanged) Refresh();
+            else RefreshCounters();
             TryShowNextAudioDecision();
         }
     }
@@ -320,7 +325,7 @@ public partial class BatchCutWindow : GeometryWindow
         if (row.IsApproved)
         {
             // End optional follow-up work without deleting files or losing the session count.
-            _columns[1].Remove(row);
+            _columns[4].Remove(row);
             Refresh();
         }
         else RemoveRow(row);
@@ -330,7 +335,7 @@ public partial class BatchCutWindow : GeometryWindow
         !_uploadInProgress && !_ratingInProgress && !_reviewInProgress && !_approvalInProgress &&
         !_openingRevision && row is not null && _rows.Contains(row) &&
         (row is { IsApproved: true, UnderRevision: false, State: BatchCutStatus.Succeeded }
-            ? _columns[1].Contains(row)
+            ? _columns[4].Contains(row)
             : row.State != BatchCutStatus.Succeeded && row.RevisionParent is null);
 
     private bool CanReturnToPrevious(BatchCutRow? row) => !_closingFromOwner && row is
@@ -367,11 +372,11 @@ public partial class BatchCutWindow : GeometryWindow
     {
         if (ReferenceEquals(_audioDecisionRow, row)) _audioDecisionWindow?.Close();
         _rows.Remove(row);
-        _columns[Column(row.State)].Remove(row);
+        _columns[Column(row)].Remove(row);
         Refresh();
     }
 
-    private static int Column(BatchCutStatus state) => state switch
+    private static int Column(BatchCutRow row) => row.IsApproved ? 4 : row.State switch
     {
         BatchCutStatus.Succeeded => 1,
         BatchCutStatus.DecisionRequired => 2,
@@ -418,6 +423,8 @@ public partial class BatchCutWindow : GeometryWindow
     {
         if (!CanApproveRow(row, result)) return false;
         row.MarkApproved();
+        _columns[1].Remove(row);
+        _columns[4].Add(row);
         Refresh();
         return true;
     }
@@ -559,15 +566,6 @@ public partial class BatchCutWindow : GeometryWindow
     private bool RatingPending(BatchCutRow row) => _rate is not null && row.Job.CutlistRating is { } context &&
         !_resolvedRatings.Contains(context.Source.Key);
 
-    private void RemoveCompletedReviewRows()
-    {
-        if (_uploadInProgress || _ratingInProgress) return;
-        // Keep the approved count for this session, but not completed work in the review list.
-        foreach (var row in _columns[1].Where(row => row.IsApproved && !row.UnderRevision &&
-                     !UploadPending(row) && !RatingPending(row)).ToArray())
-            _columns[1].Remove(row);
-    }
-
     private async Task RefreshRatingAvailabilityAsync()
     {
         if (_ratingAvailable is null || _ratingInProgress || _closingFromOwner) return;
@@ -577,14 +575,13 @@ public partial class BatchCutWindow : GeometryWindow
             if (!await _ratingAvailable(context)) _resolvedRatings.Add(context.Source.Key);
         if (!_closingFromOwner)
         {
-            RemoveCompletedReviewRows();
             RefreshServerActions();
         }
     }
 
     internal bool CanUploadReviewed(BatchCutRow? row) =>
         !_closingFromOwner && !_uploadInProgress && !_ratingInProgress &&
-        row is { IsApproved: true } && _columns[1].Contains(row) && UploadPending(row);
+        row is { IsApproved: true } && _columns[4].Contains(row) && UploadPending(row);
 
     internal async Task<bool> UploadReviewedAsync(BatchCutRow row, Func<bool> confirm)
     {
@@ -649,6 +646,7 @@ public partial class BatchCutWindow : GeometryWindow
                 return false;
             }
             _resolvedRatings.Add(context.Source.Key);
+            _ratedInThisWindow.Add(context.Source.Key);
             row.RatingMessage = CutlistFeedbackBanner.RatingSentMessage; // protocol only; transient banner confirms success
             RatingFeedback.ShowRatingSent(operation);
             return true;
@@ -663,7 +661,6 @@ public partial class BatchCutWindow : GeometryWindow
             _ratingInProgress = false;
             if (!_closingFromOwner)
             {
-                RemoveCompletedReviewRows();
                 RefreshServerActions();
                 RefreshProtocol();
             }
@@ -673,7 +670,7 @@ public partial class BatchCutWindow : GeometryWindow
     internal bool CanRateReviewed(BatchCutRow? row) =>
         !_closingFromOwner && !_ratingInProgress && !_uploadInProgress &&
         row is { State: BatchCutStatus.Succeeded, UnderRevision: false, Result: not null } &&
-        _columns[1].Contains(row) && RatingPending(row);
+        (_columns[1].Contains(row) || _columns[4].Contains(row)) && RatingPending(row);
 
     private async void RateCutlist_Click(object sender, RoutedEventArgs e)
     {
@@ -1027,7 +1024,6 @@ public partial class BatchCutWindow : GeometryWindow
     private void Refresh()
     {
         if (StartQueueButton is null) return;
-        RemoveCompletedReviewRows();
         if (CompletionNotice is not null) SetCompletionNotice(CreateCompletionNotice());
         var waiting = _rows.Count(row => row.State == BatchCutStatus.NotStarted);
         StartQueueButton.IsEnabled = !IsRunning && waiting > 0;
@@ -1039,7 +1035,8 @@ public partial class BatchCutWindow : GeometryWindow
         var eligible = SelectedApprovalCandidates().Length;
         ApproveButton.Content = $"Ausgewählte Filme als persönlich geprüft freigeben ({eligible})";
         ApproveButton.IsEnabled = CanStartSelectedApproval && eligible > 0;
-        ReviewActions.Visibility = ReviewJobs.Items.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+        ApproveButton.Visibility = ReviewJobs.Items.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+        ReviewActions.Visibility = ReviewJobs.Items.Count > 0 || _selected?.Result is not null ? Visibility.Visible : Visibility.Collapsed;
         RefreshServerActions();
         RetryButton.IsEnabled = !IsRunning && _selected is { CanRetry: true };
         var canAuthorizeEac3 = _selected is { State: BatchCutStatus.DecisionRequired, Decision.CanAuthorizeEac3Reencode: true };
@@ -1068,13 +1065,7 @@ public partial class BatchCutWindow : GeometryWindow
         QueueStatus.Text = _cancellation is { IsCancellationRequested: true } ? "Batch wird abgebrochen …"
             : IsRunning ? "Batch läuft …"
             : _runError is not null ? _runError
-            : _rows.Count == 0 ? "Die Warteschlange ist leer."
-            : $"Wartend: {waiting} | Prüfen: {_rows.Count(row => row.State == BatchCutStatus.Succeeded && !row.IsApproved && !row.UnderRevision)}"
-                + $" | Überarbeitung: {_rows.Count(row => row.UnderRevision)}"
-                + $" | Freigegeben: {_rows.Count(row => row.IsApproved)}"
-                + $" | Entscheidungen: {_rows.Count(row => row.State == BatchCutStatus.DecisionRequired)}"
-                + $" | Fehler: {_rows.Count(row => row.State == BatchCutStatus.Failed)}"
-                + $" | Abgebrochen: {_rows.Count(row => row.State == BatchCutStatus.Cancelled)}";
+            : _rows.Count == 0 ? "Die Warteschlange ist leer." : string.Empty;
         RefreshProtocol();
 
         static void SetAction(Button button, bool visible, bool enabled)
@@ -1086,6 +1077,12 @@ public partial class BatchCutWindow : GeometryWindow
 
     private void RefreshServerActions()
     {
+        foreach (var row in _rows)
+            row.SetFollowUpSummary(
+                row.Job.CutlistAlreadyRated || (row.Job.RatingHistoryKey ?? row.Job.CutlistRating?.Source.Key) is { } key &&
+                    _ratedInThisWindow.Contains(key),
+                row.Job.CutlistAlreadyUploaded || row.Job.OwnCutlistUpload is { } upload && WasUploaded(upload.Fingerprint));
+        RefreshCounters();
         RemoveButton.IsEnabled = CanRemoveRow(_selected);
         UploadCutlistButton.Visibility = CanUploadReviewed(_selected) ? Visibility.Visible : Visibility.Collapsed;
         RateCutlistButton.Visibility = CanRateReviewed(_selected) ? Visibility.Visible : Visibility.Collapsed;
@@ -1093,6 +1090,31 @@ public partial class BatchCutWindow : GeometryWindow
             ?? _selected?.UploadMessage ?? (_selected?.Job.OwnCutlistUpload is { } attached &&
             _selected.IsApproved && WasUploaded(attached.Fingerprint) ? "Cutlist bereits hochgeladen." : string.Empty);
         UploadFeedback.Visibility = string.IsNullOrWhiteSpace(UploadFeedback.Text) ? Visibility.Collapsed : Visibility.Visible;
+    }
+
+    private void RefreshCounters()
+    {
+        QueueCounters.Inlines.Clear();
+        Add("Wartend", _rows.Count(row => row.State == BatchCutStatus.NotStarted), "#000000");
+        Add("Prüfen", _rows.Count(row => row.State == BatchCutStatus.Succeeded && !row.IsApproved && !row.UnderRevision), "#000000");
+        Add("Überarbeitung", _rows.Count(row => row.UnderRevision), "#000000");
+        Add("Freigegeben", _rows.Count(row => row.IsApproved), "#166534");
+        Add("Cutlists bewertet", _ratedInThisWindow.Count, "#166534");
+        Add("Cutlists hochgeladen", _uploadedInThisWindow.Count, "#166534");
+        Add("Entscheidungen", _rows.Count(row => row.State == BatchCutStatus.DecisionRequired), "#9A3412");
+        Add("Fehler", _rows.Count(row => row.State == BatchCutStatus.Failed), "#B91C1C");
+        Add("Abgebrochen", _rows.Count(row => row.State == BatchCutStatus.Cancelled), "#B91C1C");
+        AutomationProperties.SetName(QueueCounters, string.Concat(QueueCounters.Inlines.OfType<Run>().Select(run => run.Text)));
+
+        void Add(string caption, int count, string color)
+        {
+            if (QueueCounters.Inlines.Count != 0)
+                QueueCounters.Inlines.Add(new Run(" | ") { Foreground = Brushes.SlateGray });
+            QueueCounters.Inlines.Add(new Run($"{caption}: {count}")
+            {
+                Foreground = (Brush)new BrushConverter().ConvertFromString(count == 0 ? "#64748B" : color)!,
+            });
+        }
     }
 
     private void RefreshProtocol()
@@ -1147,6 +1169,13 @@ internal sealed class BatchCutRow(BatchCutJob job, Func<IProgress<CutProgressUpd
     public string OutputName => Path.GetFileName(Job.Request.OutputFilePath);
     public string TargetDirectory => Path.GetDirectoryName(Job.Request.OutputFilePath)!;
     public string EngineName => Job.Engine.DisplayName();
+    public string StatusTone => IsApproved ? "Approved" : State switch
+    {
+        BatchCutStatus.DecisionRequired => "Decision",
+        BatchCutStatus.Failed or BatchCutStatus.Cancelled => "Error",
+        _ => "Normal",
+    };
+    public string FollowUpSummary { get; private set; } = string.Empty;
     public string StatusText => State switch
     {
         BatchCutStatus.Running => _runningStatus,
@@ -1159,6 +1188,15 @@ internal sealed class BatchCutRow(BatchCutJob job, Func<IProgress<CutProgressUpd
     };
 
     public event PropertyChangedEventHandler? PropertyChanged;
+
+    internal void SetFollowUpSummary(bool rated, bool uploaded)
+    {
+        var summary = rated && uploaded ? "Cutlist bewertet · Cutlist hochgeladen"
+            : rated ? "Cutlist bewertet" : uploaded ? "Cutlist hochgeladen" : string.Empty;
+        if (FollowUpSummary == summary) return;
+        FollowUpSummary = summary;
+        PropertyChanged?.Invoke(this, new(nameof(FollowUpSummary)));
+    }
 
     internal void SetRevision(bool active)
     {
@@ -1175,12 +1213,14 @@ internal sealed class BatchCutRow(BatchCutJob job, Func<IProgress<CutProgressUpd
     {
         State = BatchCutStatus.Cancelled;
         PropertyChanged?.Invoke(this, new(nameof(StatusText)));
+        PropertyChanged?.Invoke(this, new(nameof(StatusTone)));
     }
 
     internal void MarkApproved()
     {
         IsApproved = true;
         PropertyChanged?.Invoke(this, new(nameof(StatusText)));
+        PropertyChanged?.Invoke(this, new(nameof(StatusTone)));
     }
 
     internal void Apply(BatchCutUpdate update)
@@ -1206,7 +1246,11 @@ internal sealed class BatchCutRow(BatchCutJob job, Func<IProgress<CutProgressUpd
             CurrentPercentage = null;
             _latestPhase = "Auftrag beendet …";
         }
-        if (StatusText != previous) PropertyChanged?.Invoke(this, new(nameof(StatusText)));
+        if (StatusText != previous)
+        {
+            PropertyChanged?.Invoke(this, new(nameof(StatusText)));
+            PropertyChanged?.Invoke(this, new(nameof(StatusTone)));
+        }
     }
 
     internal string DescribeProtocol(bool includeRevisionParent = true)
@@ -1232,6 +1276,7 @@ internal sealed class BatchCutRow(BatchCutJob job, Func<IProgress<CutProgressUpd
             lines.Add("Arbeitsschritt: " + _latestPhase);
         if (!string.IsNullOrWhiteSpace(UploadMessage)) lines.Add(UploadMessage);
         if (!string.IsNullOrWhiteSpace(RatingMessage)) lines.Add(RatingMessage);
+        if (!string.IsNullOrWhiteSpace(FollowUpSummary)) lines.Add(FollowUpSummary);
         lines.AddRange(RevisionNotes);
         if (_outcome is not null)
         {

@@ -102,8 +102,9 @@ public partial class MainWindow
             var url = new CutlistServerSettingsStore().Load()?.PersonalServerUrl;
             var scope = CutlistServerSettingsValidator.TryValidatePersonalServerUrl(url, out _)
                 ? CutlistUploadHistory.ServerScope(url!) : null;
-            return (Scope: scope, Published: fromServer || _cutlistUploadHistory.HasPublishedRanges(
-                source, analysis.FileSizeBytes, stand.Key, scope, importedDocument, savedDocument),
+            var uploaded = _cutlistUploadHistory.HasPublishedRanges(
+                source, analysis.FileSizeBytes, stand.Key, scope, importedDocument, savedDocument);
+            return (Scope: scope, Published: fromServer || uploaded, Uploaded: uploaded,
                 PublishedDefault: new CutlistSettingsStore().Load()?.PublishedBatchStorage ?? BatchPublishedStoragePreference.Ask);
         });
         if (!CanQueueCurrentCut()) return false;
@@ -125,9 +126,15 @@ public partial class MainWindow
         if (!CanQueueCurrentCut()) return false;
 
         var rating = _cutlistRatings.Current ?? (_batchEditorUsesOriginalCutlist ? revision?.CutlistRating : null);
-        if (rating is not null && (!StringComparer.OrdinalIgnoreCase.Equals(rating.MediaPath, source) ||
-            !await _cutlistRatings.IsAvailableAsync(rating)))
+        if (rating is not null && !StringComparer.OrdinalIgnoreCase.Equals(rating.MediaPath, source))
             rating = null;
+        var ratingHistoryKey = rating?.Source.Key;
+        var alreadyRated = false;
+        if (rating is not null && !await _cutlistRatings.IsAvailableAsync(rating))
+        {
+            alreadyRated = await _cutlistRatings.WasAcceptedAsync(rating);
+            rating = null;
+        }
         await Task.Run(() => preparation.SourceIdentity.VerifyMetadata(source));
         if (!CanQueueCurrentCut()) return false;
 
@@ -138,6 +145,7 @@ public partial class MainWindow
             DirectCutlistMode = selection.DirectMode,
             OwnCutlistUpload = ownUpload,
             CutlistRating = rating,
+            RatingHistoryKey = ratingHistoryKey, CutlistAlreadyRated = alreadyRated, CutlistAlreadyUploaded = publication.Uploaded,
             PreviousJobId = revision?.Id,
             EditorSnapshot = new(preparation.SourceIdentity, plan.MediaDuration, _cutlistWork.Capture(), namingDraft,
                 _loadedCutlistAuthor, _loadedIntendedCutApplicationName, publication.Published,
@@ -268,14 +276,21 @@ public partial class MainWindow
                 var url = new CutlistServerSettingsStore().Load()?.PersonalServerUrl;
                 var scope = CutlistServerSettingsValidator.TryValidatePersonalServerUrl(url, out _)
                     ? CutlistUploadHistory.ServerScope(url!) : null;
-                var published = fromServer || _cutlistUploadHistory.HasPublishedRanges(source, analysis.FileSizeBytes,
+                var uploaded = _cutlistUploadHistory.HasPublishedRanges(source, analysis.FileSizeBytes,
                     CutlistRangeSnapshot.FromPlan(plan).Key, scope, work.ImportedDocument, work.SavedDocument);
+                var published = fromServer || uploaded;
                 var upload = CaptureBatchUpload(path, source, analysis.FileSizeBytes, plan, canClaimOwn && !published, scope);
-                return (Identity: identity, Path: path, Published: published, Upload: upload);
+                return (Identity: identity, Path: path, Published: published, Upload: upload, Uploaded: uploaded);
             });
-            if (rating is not null && (!StringComparer.OrdinalIgnoreCase.Equals(rating.MediaPath, source) ||
-                !await _cutlistRatings.IsAvailableAsync(rating)))
+            if (rating is not null && !StringComparer.OrdinalIgnoreCase.Equals(rating.MediaPath, source))
                 rating = null;
+            var ratingHistoryKey = rating?.Source.Key;
+            var alreadyRated = false;
+            if (rating is not null && !await _cutlistRatings.IsAvailableAsync(rating))
+            {
+                alreadyRated = await _cutlistRatings.WasAcceptedAsync(rating);
+                rating = null;
+            }
             if (_isClosed || !ReferenceEquals(previous, _batchEditorJob)) return;
             var originalRequest = new CutRequest(source, result.OutputFilePath, request.KeepSegments,
                 request.FramesPerSecond, workingDirectory: request.WorkingDirectory);
@@ -285,6 +300,7 @@ public partial class MainWindow
                 DirectCutlistMode = stored.Path is not null ? null : stored.Published
                     ? BatchCutlistStorage.Published : BatchCutlistStorage.Modified,
                 OwnCutlistUpload = stored.Upload, CutlistRating = rating,
+                RatingHistoryKey = ratingHistoryKey, CutlistAlreadyRated = alreadyRated, CutlistAlreadyUploaded = stored.Uploaded,
                 EditorSnapshot = new(original.Source, plan.MediaDuration, work, naming, author, intended,
                     stored.Published, CutlistImportReview.NeedsTailProbe(CutlistKeepSegmentBuilder.Build(plan),
                         CutlistImportReview.GetVideoEnd(analysis, plan.MediaDuration))),

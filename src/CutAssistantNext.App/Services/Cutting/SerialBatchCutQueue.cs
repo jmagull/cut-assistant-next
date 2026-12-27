@@ -13,6 +13,10 @@ internal sealed record BatchCutJob(CutEngineKind Engine, CutRequest Request)
     internal BatchCutlistStorage? DirectCutlistMode { get; init; }
     internal BatchCutlistUpload? OwnCutlistUpload { get; init; }
     internal UsedCutlistRatingContext? CutlistRating { get; init; }
+    // Display-only history; never grants permission to send a server request.
+    internal string? RatingHistoryKey { get; init; }
+    internal bool CutlistAlreadyRated { get; init; }
+    internal bool CutlistAlreadyUploaded { get; init; }
     internal string? AacRepairConsent { get; init; }
     internal string? TrackRecoveryConsent { get; init; }
     internal bool UseMp4BoxFallback { get; init; }

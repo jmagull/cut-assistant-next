@@ -3,7 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:windows="clr-namespace:CutAssistantNext.App.Dialogs"
         xmlns:controls="clr-namespace:CutAssistantNext.App.Controls"
-        Title="Batch-CAN – Schnittaufträge" Width="1100" Height="620" MinWidth="790" MinHeight="460"
+        Title="Batch-CAN – Schnittaufträge" Width="1240" Height="620" MinWidth="790" MinHeight="460"
         WindowStartupLocation="CenterOwner" Background="#F4F6F8">
     <windows:GeometryWindow.Resources>
         <Style x:Key="QueueColumn" TargetType="ListBox">
@@ -13,12 +13,47 @@
             <Setter Property="ItemTemplate">
                 <Setter.Value>
                     <DataTemplate>
-                        <StackPanel Margin="6,5" ToolTip="{Binding TargetDirectory}">
-                            <TextBlock Text="{Binding OutputName}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                        <Border x:Name="JobCard" Margin="2" Padding="5,4" BorderThickness="3,0,0,0"
+                                BorderBrush="Transparent" Background="White" ToolTip="{Binding TargetDirectory}">
+                        <StackPanel>
+                            <TextBlock Text="{Binding OutputName}" Foreground="#111827" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
                             <TextBlock Text="{Binding EngineName}" Foreground="#475569" />
-                            <TextBlock Text="{Binding StatusText}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                            <TextBlock x:Name="JobStatus" Text="{Binding StatusText}" Foreground="#111827" FontWeight="SemiBold" TextWrapping="Wrap" />
+                            <TextBlock Text="{Binding FollowUpSummary}" Foreground="#166534" FontWeight="SemiBold" TextWrapping="Wrap">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock">
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding FollowUpSummary}" Value="">
+                                                <Setter Property="Visibility" Value="Collapsed" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
                             <TextBlock Text="{Binding TargetDirectory}" Foreground="#475569" TextTrimming="CharacterEllipsis" />
                         </StackPanel>
+                        </Border>
+                        <DataTemplate.Triggers>
+                            <DataTrigger Binding="{Binding StatusTone}" Value="Approved">
+                                <Setter TargetName="JobCard" Property="Background" Value="#F0FDF4" />
+                                <Setter TargetName="JobCard" Property="BorderBrush" Value="#16A34A" />
+                                <Setter TargetName="JobStatus" Property="Foreground" Value="#166534" />
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding StatusTone}" Value="Decision">
+                                <Setter TargetName="JobCard" Property="Background" Value="#FFF7ED" />
+                                <Setter TargetName="JobCard" Property="BorderBrush" Value="#EA580C" />
+                                <Setter TargetName="JobStatus" Property="Foreground" Value="#9A3412" />
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding StatusTone}" Value="Error">
+                                <Setter TargetName="JobCard" Property="Background" Value="#FEF2F2" />
+                                <Setter TargetName="JobCard" Property="BorderBrush" Value="#B91C1C" />
+                                <Setter TargetName="JobStatus" Property="Foreground" Value="#B91C1C" />
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" Value="True">
+                                <Setter TargetName="JobCard" Property="Background" Value="#DBEAFE" />
+                                <Setter TargetName="JobCard" Property="BorderBrush" Value="#2563EB" />
+                            </DataTrigger>
+                        </DataTemplate.Triggers>
                     </DataTemplate>
                 </Setter.Value>
             </Setter>
@@ -26,6 +61,7 @@
         <Style x:Key="ColumnHeading" TargetType="TextBlock">
             <Setter Property="FontWeight" Value="SemiBold" />
             <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="MinHeight" Value="34" />
             <Setter Property="Margin" Value="0,0,0,6" />
             <Setter Property="Foreground" Value="#1F2937" />
         </Style>
@@ -47,7 +83,7 @@
                        Text="Die Warteschlange gilt für diese Sitzung. Nach dem Beenden oder einem Absturz können gespeicherte Cutlists erneut eingereiht werden." />
             <controls:BatchRunBanner x:Name="RunBanner" Margin="0,10,0,0" />
         </StackPanel>
-        <UniformGrid Grid.Row="1" Rows="1" Columns="4">
+        <UniformGrid Grid.Row="1" Rows="1" Columns="5">
             <DockPanel Margin="0,0,8,0">
                 <TextBlock DockPanel.Dock="Top" Text="Schneiden" Style="{StaticResource ColumnHeading}" />
                 <ListBox x:Name="CutJobs" Style="{StaticResource QueueColumn}" AutomationProperties.Name="Schneiden" SelectionChanged="Jobs_SelectionChanged" />
@@ -60,9 +96,13 @@
                 <TextBlock DockPanel.Dock="Top" Text="Entscheidung erforderlich" Style="{StaticResource ColumnHeading}" />
                 <ListBox x:Name="DecisionJobs" Style="{StaticResource QueueColumn}" AutomationProperties.Name="Entscheidung erforderlich" SelectionChanged="Jobs_SelectionChanged" />
             </DockPanel>
-            <DockPanel>
+            <DockPanel Margin="0,0,8,0">
                 <TextBlock DockPanel.Dock="Top" Text="Fehlgeschlagen" Style="{StaticResource ColumnHeading}" />
                 <ListBox x:Name="FailedJobs" Style="{StaticResource QueueColumn}" AutomationProperties.Name="Fehlgeschlagen" SelectionChanged="Jobs_SelectionChanged" />
+            </DockPanel>
+            <DockPanel>
+                <TextBlock DockPanel.Dock="Top" Text="Erledigt" Style="{StaticResource ColumnHeading}" />
+                <ListBox x:Name="CompletedJobs" Style="{StaticResource QueueColumn}" AutomationProperties.Name="Erledigt" SelectionChanged="Jobs_SelectionChanged" />
             </DockPanel>
         </UniformGrid>
         <TextBlock Grid.Row="2" Margin="0,14,0,5" Text="Protokoll des ausgewählten Auftrags"
@@ -120,7 +160,9 @@
             <TextBlock x:Name="UploadFeedback" Padding="0,5,0,0" TextWrapping="Wrap" MaxWidth="560"
                        Foreground="#1F2937" Visibility="Collapsed" />
         </WrapPanel>
-        <DockPanel Grid.Row="5" Margin="0,8,0,0" LastChildFill="True">
+        <StackPanel Grid.Row="5" Margin="0,8,0,0">
+        <TextBlock x:Name="QueueCounters" FontWeight="Bold" FontSize="13" TextWrapping="Wrap" Margin="0,0,0,8" />
+        <DockPanel LastChildFill="True">
             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
                 <Button x:Name="RemoveButton" Content="Entfernen" Click="RemoveButton_Click" Padding="12,6" Margin="8,0,0,0" />
                 <Button x:Name="StartQueueButton" Content="Batch starten" Click="StartQueueButton_Click" Padding="12,6" Margin="8,0,0,0" />
@@ -142,5 +184,6 @@
                 </TextBlock.Style>
             </TextBlock>
         </DockPanel>
+        </StackPanel>
     </Grid>
 </windows:GeometryWindow>

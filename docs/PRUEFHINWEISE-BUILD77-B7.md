@@ -2,6 +2,8 @@
 
 22.12.2026 · Entwicklungsstand (unveröffentlicht), Basis `69d9c3a463be3e8079e66199a883753e5160040e`.
 
+**Nachtrag 27.12.2026:** B7/B8 persönlich abgenommen. Die folgenden Prüfschritte dokumentieren den damaligen Stand. Im neuen Tableau wechseln persönlich freigegebene Filme unmittelbar nach „Erledigt“ und bleiben dort auch ohne freiwillige Aktionen sichtbar. [Aktuelle Tableau-Prüfhinweise](PRUEFHINWEISE-BUILD77-TABLEAU.md).
+
 ## Persönliche Kurzabnahme (abgenommen)
 
 **26.12.2026:** Der Anwender hat B7 einschließlich der Abschlusskorrektur ausdrücklich als persönlich erfolgreich getestet und abgenommen. Die gemeldete Gesamtabnahme ist dokumentiert; nicht separat berichtete Detailfälle werden nicht zusätzlich als einzeln bestanden behauptet.

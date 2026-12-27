@@ -2,6 +2,8 @@
 
 26.12.2026 · Unveröffentlichte Prüffassung · Ausgangsstand `02856592dc29ea2b9f3351180ddd558a8209ccec` (B7 persönlich erfolgreich getestet und abgenommen).
 
+**Nachtrag 27.12.2026:** B7 und B8 ausdrücklich persönlich erfolgreich getestet und abgenommen. Nicht separat gemeldete Details werden nicht als einzeln persönlich bestanden behauptet. Die unten beschriebene damalige B7-Abschlussanzeige wird durch das Tableau ersetzt: Freigegebene Filme wechseln nach „Erledigt“ und bleiben dort erreichbar. [Aktuelle Tableau-Prüfhinweise](PRUEFHINWEISE-BUILD77-TABLEAU.md).
+
 ## Persönliche Kurzabnahme (offen)
 
 1. Im normalen Batch mindestens zwei erfolgreich geschnittene Filme persönlich prüfen. Den Kontrollplayer mit **Schließen** neutral verlassen. In „Prüfen“ sind die Filme weiterhin ungeprüft; neu fertig geschnittene Filme werden nicht automatisch ausgewählt. Falls vorhanden, einen weiteren ungeprüften Film nicht auswählen.
@@ -30,4 +32,4 @@ B7-Abschlusslogik, Schnittmotoren, Schnittgrenzen, Originalschutz und Identität
 
 Die drei neuen B8-Tests prüfen die echte WPF-Mehrfachauswahl mit Zähler 0/1/n, gemischte Auswahl inklusive bereits freigegebener Filme, fehlender Identität und Überarbeitung, keine automatische Auswahl/Freigabe, Einzelaktionsschutz sowie B7-Folgeaktionen. Weitere Fälle: feste Auswahl beim Klick trotz Auswahl- und Statuswechsel, Wiederholungsversuch während der Freigabe, fehlende, gleich große und zeitstempelgleiche aber inhaltlich veränderte sowie gesperrte Ausgaben, Teilerfolg mit konkreten Dateipfaden, laufende, abgebrochene und wartende Aufträge. Die vorhandenen B7- und Ausgabeidentitätsprüfungen bestätigen den unveränderten Schutz sowie freiwillige Bewertungen und Uploads; keine Übertragung an einen echten Server. Der ergänzende Kontrollplayerlauf enthält die zwölf vorhandenen Varianten der Einzelfreigabe einschließlich neutralem Schließen und Fehlerfällen.
 
-Die portable Prüffassung und die beiden TRX-Dateien, die Protokolle, das Git-Bundle und die SHA-256-Nachweise werden im separaten lokalen Paketordner `artifacts/prueffassung-2.0.0-build77-b8` gesichert. Die persönliche B8-Abnahme steht noch aus.
+Die portable Prüffassung und die beiden TRX-Dateien, die Protokolle, das Git-Bundle und die SHA-256-Nachweise wurden im separaten lokalen Paketordner `artifacts/prueffassung-2.0.0-build77-b8` gesichert. Persönliche Gesamtabnahme am 27.12.2026 bestätigt (siehe Nachtrag).

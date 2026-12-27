@@ -79,4 +79,10 @@ internal sealed class CutlistRatingWorkflow(ICutlistRatingStore store)
         try { return await IsPendingAsync(context); }
         catch { return false; }
     }
+
+    internal async Task<bool> WasAcceptedAsync(UsedCutlistRatingContext context)
+    {
+        try { return await Task.Run(() => store.Get(context.Source.Key) == CutlistRatingState.Accepted); }
+        catch { return false; }
+    }
 }
