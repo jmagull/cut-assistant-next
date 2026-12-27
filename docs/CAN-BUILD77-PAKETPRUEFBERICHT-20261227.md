@@ -67,3 +67,7 @@ Die für den aktuellen Nutzer- und Versionsstand relevanten Dokumente sind entha
    - Erwartet: 637/637 Manifestdateien, Version 2.0.0.77. Zusätzliche Installationsdateien, etwa die Deinstallation, werden bewusst nicht gelöscht oder als Programmdateien gezählt.
 
 Keine persönliche Vollregression der bereits abgenommenen Cluster A/B erforderlich. Nur relevante Installations-/Upgrade-/Start-/Integritätsbefunde melden. Veröffentlichung und Übernahme nach main bedürfen weiterhin eigener ausdrücklicher Freigabe.
+
+## Endgültige Release-Freigabe – 27.12.2026
+
+Der Anwender hat die persönliche Funktions- und Paketabnahme ausdrücklich bestätigt: Setup und Portable erfolgreich, Installation, Start, Einstellungen und Deinstallation geprüft. 8/8 Paketsatz-Prüfsummen, 637/637 Portable-ZIP-Dateien und 637/637 installierte Manifestdateien in der Windows-11-VM; Programm und Setup 2.0.0.77. Regression 2.708/2.708 und persönlicher NuGet-Audit 11/11 bleiben gültig. Endgültige Freigabe zur Übernahme nach GitHub main, Veröffentlichung und Latest-Status erteilt. Keine erneute Kompilierung, Paketierung oder Regression. Der frühere Paketsatz und sein eingebetteter Dokumentationsstand bleiben byteidentisch; dieser Nachtrag dokumentiert die nach der Paketierung erfolgte Abnahme. Eine tatsächlich erfolgte Veröffentlichung wird erst durch Remote-Prüfnachweise bestätigt.

@@ -8,13 +8,13 @@
 | Paket- und Assemblyreihe | 2.0.0 |
 | Technische Dateiversion des lokalen Release-Builds | 2.0.0.77 |
 | Informationsversion | 2.0.0+build.77 |
-| Letzte veröffentlichte stabile Fassung | 2.0.0.76 (`v2.0.0-build76`) |
+| Release-Freigabe | 2.0.0.77 (`v2.0.0-build77`); vorherige Fassung 2.0.0.76 bleibt erhalten |
 | libmpv | 0.41.0, unveränderter geprüfter Vier-DLL-Stack |
 | otr-can | 0.1.7 mit regulärem otr-can und otr-can Light |
 | Herkunft | Build 64 mit E-AC-3-Korrektur, Paket 2 / Build 65 mit Script-CAN |
-| Freigabestatus | Persönliche Funktionsabnahme abgeschlossen, vollständige Regression 2.708/2.708 bestanden. NuGet-Gegenlauf abgeschlossen, finale Paketierung freigegeben; persönliche Paketabnahme und Veröffentlichung offen. |
+| Freigabestatus | Persönliche Funktionsabnahme abgeschlossen, vollständige Regression 2.708/2.708 bestanden. NuGet-Gegenlauf und persönliche Setup-/Portable-Abnahme abgeschlossen; endgültige Release-Freigabe 27.12.2026. |
 
-Die letzte stabil veröffentlichte Ausgabe ist [2.0.0.76](https://github.com/jmagull/cut-assistant-next/releases/tag/v2.0.0-build76) (zugeordneter eingefrorener Commit `697830b7279310419196e94ee9d62309ea6199cc`). Build 77 wurde im Entwicklungsordner ausdrücklich mit `-p:CanBuildNumber=77` gebaut und vollständig getestet. Mit der ausdrücklich freigegebenen Paketierungsphase wird der Standardwert in `Version.props` auf 77 gesetzt; die getesteten Programmdateien bleiben unverändert und werden für beide Pakete übernommen. [Release Notes Build 77](RELEASE-NOTES-2.0.0.md) · [Abnahme](ABNAHMESTAND-BUILD77-ABSCHLUSS-20261227.md) · [Konsolidierung](CAN-BUILD77-KONSOLIDIERUNG-20261227.md) · [Historische Build-76-Release-Notes](RELEASE-NOTES-2.0.md).
+Die vorherige stabile Ausgabe ist [2.0.0.76](https://github.com/jmagull/cut-assistant-next/releases/tag/v2.0.0-build76) (zugeordneter eingefrorener Commit `697830b7279310419196e94ee9d62309ea6199cc`). Build 77 wurde im Entwicklungsordner ausdrücklich mit `-p:CanBuildNumber=77` gebaut und vollständig getestet. Mit der ausdrücklich freigegebenen Paketierungsphase wird der Standardwert in `Version.props` auf 77 gesetzt; die getesteten Programmdateien bleiben unverändert und werden für beide Pakete übernommen. [Release Notes Build 77](RELEASE-NOTES-2.0.0.md) · [Abnahme](ABNAHMESTAND-BUILD77-ABSCHLUSS-20261227.md) · [Konsolidierung](CAN-BUILD77-KONSOLIDIERUNG-20261227.md) · [Historische Build-76-Release-Notes](RELEASE-NOTES-2.0.md).
 
 ## Historische Versionsstände
 

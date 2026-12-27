@@ -1,6 +1,6 @@
 # Nutzeranleitung – Cut Assistant Next 2.0
 
-Stand: Build 77 (2.0.0.77, finale Paketierung freigegeben, unveröffentlicht). [Neuerungen seit Build 76](RELEASE-NOTES-2.0.0.md) · [Batch-CAN kompakt](BATCH-CAN-BUILD77.md).
+Stand: Build 77 (2.0.0.77), endgültige Release-Freigabe 27.12.2026. [Neuerungen seit Build 76](RELEASE-NOTES-2.0.0.md) · [Batch-CAN kompakt](BATCH-CAN-BUILD77.md).
 
 ## Fenstergröße und Position
 

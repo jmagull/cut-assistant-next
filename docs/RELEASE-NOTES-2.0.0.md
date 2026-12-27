@@ -1,6 +1,6 @@
 # Cut Assistant Next 2.0.0 Build 77
 
-Stand 27.12.2026 – konsolidierter, persönlich abgenommener Entwicklungsstand. **Noch nicht veröffentlicht.** Build 76 bleibt die veröffentlichte stabile Fassung. Das finale Setup und Portable-ZIP sind zur persönlichen Paketabnahme freigegeben, nicht zur Veröffentlichung.
+Stand 27.12.2026 – **endgültig zur Veröffentlichung freigegeben.** Die persönliche Funktions-, Setup- und Portable-Abnahme ist erfolgreich abgeschlossen. Build 76 und frühere Releases bleiben unverändert erhalten.
 
 ## Neuerungen gegenüber Build 76
 
@@ -44,6 +44,6 @@ Unter **Einstellungen → FFmpeg-Werkzeuge** beide EXE-Dateien aus demselben vol
 
 Windows 11 x64, .NET 10 Desktop Runtime x64 und Visual C++ v14 Redistributable x64. Mitgeliefert: libmpv 0.41.0 und otr-can 0.1.7 einschließlich Light; FFmpeg/ffprobe, FFMS2 und GPAC/MP4Box separat einrichten. Die bekannten paket-/keyframebezogenen Grenzen der Schnittmotoren bleiben bestehen. CAN ändert keine Originalaufnahme und ersetzt bestehende Ziele nicht ohne die vorgesehenen geschützten Entscheidungen.
 
-Die funktionale persönliche Abnahme ist abgeschlossen; nicht einzeln bestätigte Sonderfälle bleiben separat dokumentiert. Vollständiger Release-Regressionslauf: 2.708/2.708 Tests bestanden, keine Fehler oder übersprungenen Tests. Sieben NU1900-Warnungen des früheren Release-Builds betrafen die nicht erreichbare NuGet-Sicherheitsdatenquelle und nicht Compilerfehler. Der persönliche Sicherheitsdatenabgleich vom 27.12.2026 über nuget.org bestätigte 11/11 Projekte einschließlich transitiver Abhängigkeiten ohne anfällige Pakete, Warnungen oder Abruffehler (Exitcode 0). Die finale Paketierung ist freigegeben; persönliche Paketabnahme und Veröffentlichung stehen noch aus. [Sicherheitsprüfbericht](CAN-BUILD77-NUGET-SICHERHEITSPRUEFUNG-20261227.md).
+Die funktionale persönliche Abnahme ist abgeschlossen; nicht einzeln bestätigte Sonderfälle bleiben separat dokumentiert. Vollständiger Release-Regressionslauf: 2.708/2.708 Tests bestanden, keine Fehler oder übersprungenen Tests. Sieben NU1900-Warnungen des früheren Release-Builds betrafen die nicht erreichbare NuGet-Sicherheitsdatenquelle und nicht Compilerfehler. Der persönliche Sicherheitsdatenabgleich vom 27.12.2026 über nuget.org bestätigte 11/11 Projekte einschließlich transitiver Abhängigkeiten ohne anfällige Pakete, Warnungen oder Abruffehler (Exitcode 0). Die persönliche Paketabnahme bestätigt Setup- und Portable-Start, Installation, Einstellungen und Deinstallation; die Windows-11-VM bestätigte 637/637 installierte Manifestdateien, 8/8 Paketsatz-Prüfsummen und die Version 2.0.0.77. Die endgültige Release-Freigabe wurde am 27.12.2026 erteilt. [Sicherheitsprüfbericht](CAN-BUILD77-NUGET-SICHERHEITSPRUEFUNG-20261227.md).
 
 [Nutzeranleitung](NUTZERANLEITUNG.md) · [Batch-CAN Build 77](BATCH-CAN-BUILD77.md) · [Persönlicher Abnahmestand](ABNAHMESTAND-BUILD77-ABSCHLUSS-20261227.md) · [Entwicklungs- und Prüfbericht](CAN-BUILD77-KONSOLIDIERUNG-20261227.md) · [Historische Build-76-Release-Notes](RELEASE-NOTES-2.0.md).

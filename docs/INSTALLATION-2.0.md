@@ -1,6 +1,6 @@
 # Cut Assistant Next 2.0 – Installation, Upgrade und Portable
 
-Stand: Build 77 (2.0.0.77, unveröffentlicht). Die finale Paketierung ist am 27.12.2026 ausdrücklich freigegeben. Die folgende Anleitung gilt für den zur persönlichen Abnahme vorgesehenen finalen Paketsatz; Build 76 bleibt die veröffentlichte Fassung. Die bisherigen Build-77-Portable-Prüffassungen sind davon getrennt.
+Stand: Build 77 (2.0.0.77), endgültige Release-Freigabe am 27.12.2026 nach erfolgreicher persönlicher Setup- und Portable-Abnahme. Die folgende Anleitung gilt für den finalen Paketsatz. Die bisherigen Build-77-Portable-Prüffassungen und der frühere Build 76 sind davon getrennt.
 
 ## Voraussetzungen
 

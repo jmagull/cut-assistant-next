@@ -2,7 +2,7 @@
 
 Cut Assistant Next ist eine Windows-Anwendung für Videoschnitt, Cutlists, visuelle Werbesuche, Stapelverarbeitung und flexible Dateinamen. Die Wiedergabe verwendet libmpv, die Schnittgrenzen werden im Hauptfenster und im Kontrollplayer geprüft.
 
-**Aktueller Entwicklungsstand: Build 77 (2.0.0.77), funktional abgeschlossen und persönlich abgenommen, zur finalen Paketierung freigegeben, noch nicht veröffentlicht.** Build 76 bleibt die veröffentlichte stabile Fassung. [Neuerungen seit Build 76](docs/RELEASE-NOTES-2.0.0.md) · [Konsolidierungs- und Prüfbericht](docs/CAN-BUILD77-KONSOLIDIERUNG-20261227.md) · [Batch-CAN-Anleitung](docs/BATCH-CAN-BUILD77.md).
+**Build 77 (2.0.0.77) – endgültige Release-Freigabe vom 27.12.2026.** Persönliche Funktions-, Setup- und Portable-Abnahme abgeschlossen. [GitHub-Release Build 77](https://github.com/jmagull/cut-assistant-next/releases/tag/v2.0.0-build77). Der frühere Build 76 bleibt unverändert erhalten. [Neuerungen seit Build 76](docs/RELEASE-NOTES-2.0.0.md) · [Konsolidierungs- und Prüfbericht](docs/CAN-BUILD77-KONSOLIDIERUNG-20261227.md) · [Batch-CAN-Anleitung](docs/BATCH-CAN-BUILD77.md).
 
 | Integrierter Bereich | Aufgabe |
 | --- | --- |
@@ -37,7 +37,7 @@ Bei entsprechenden Problemen empfiehlt sich daher ein Test mit einer aktuellen F
 
 Die vorhandenen Sicherheitsprüfungen bleiben uneingeschränkt erhalten.
 
-Der Vergleich betrifft den unveröffentlichten Build 77; daraus ergibt sich keine allgemeine neue FFmpeg-Mindestversion. [Werkzeugkonfiguration](docs/BUILD63-WERKZEUGE.md) · [Technischer Prüfnachweis](docs/PRUEFBERICHT-BUILD77-FFMPEG-AAC-20261221.md) · [Release-Notes-Entwurf](docs/RELEASE-NOTES-BUILD77-ENTWURF.md)
+Der Vergleich betrifft den Build 77; daraus ergibt sich keine allgemeine neue FFmpeg-Mindestversion. [Werkzeugkonfiguration](docs/BUILD63-WERKZEUGE.md) · [Technischer Prüfnachweis](docs/PRUEFBERICHT-BUILD77-FFMPEG-AAC-20261221.md) · [Release-Notes-Entwurf](docs/RELEASE-NOTES-BUILD77-ENTWURF.md)
 
 - **Setup** öffnet nach Bestätigung den Installationsassistenten. Der Standardordner ist `C:\Program Files\Cut Assistant Next`. Im Startmenü steht **Cut Assistant Next → Cut Assistant Next**. Bei einem vorhandenen regulären CAN fragt das Setup vor dem Upgrade nach. Alte getrennte Prüfinstallationen sind über ihren eigenen Deinstallationseintrag verwaltbar.
 - **Portable** vollständig in einen eigenen Ordner entpacken und dort `CutAssistantNext.App.exe` öffnen. Beide Fassungen verwenden die gespeicherten CAN-Einstellungen des aktuellen Windows-Benutzers.
@@ -51,7 +51,7 @@ Der Vergleich betrifft den unveröffentlichten Build 77; daraus ergibt sich kein
 
 ## Dokumentation
 
-**Unveröffentlichte Build-77-Prüffassung:** Bei eindeutig klassifizierten Bildzeitfehlern kann CAN nach sicherem Abbruch von otr-can bzw. otr-can Light eine ausdrücklich bestätigte keyframebasierte MP4Box-Alternative anbieten. Sie repariert die Bildzeiten nicht. [Technischer Prüfbericht und persönliche Prüfanleitung](docs/PRUEFHINWEISE-BUILD77-BILDZEIT-FALLBACK.md). Build 76 bleibt die veröffentlichte Fassung.
+**Build 77:** Bei eindeutig klassifizierten Bildzeitfehlern kann CAN nach sicherem Abbruch von otr-can bzw. otr-can Light eine ausdrücklich bestätigte keyframebasierte MP4Box-Alternative anbieten. Sie repariert die Bildzeiten nicht. [Technischer Prüfbericht und persönliche Prüfanleitung](docs/PRUEFHINWEISE-BUILD77-BILDZEIT-FALLBACK.md). Build 76 bleibt als vorherige Version unverändert erhalten.
 
 **Build 77 – Weniger Klicks:** Einheitliche Tonfehlerdialoge für Einzel- und Batch-Schnitt, ausdrücklich gewählte Spur-Abwahl bzw. MP4Box-Alternative, kurze nicht blockierende Lade- und Speichermeldungen, wählbarer Speicherstandard für bereits veröffentlichte Cutlists ohne lokale Kopie und ausdrückliche persönliche Freigabe über **Schließen und freigeben** im Kontrollplayer. Die vorhandenen Dateischutz- und Sicherheitsprüfungen bleiben wirksam. [Nutzeranleitung](docs/NUTZERANLEITUNG.md).
 

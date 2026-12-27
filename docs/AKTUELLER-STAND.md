@@ -2,7 +2,7 @@
 
 ## Cut Assistant Next 2.0 Build 77 – konsolidierter Entwicklungsstand
 
-Stand 27.12.2026. Persönlich abgenommener Funktionscommit `882d5d160c5610eff851f8d90f01f01834296c20`, danach nur Dokumentation und Versionsmetadaten. Release-Build 2.0.0.77, 2.708/2.708 Tests bestanden; 7 historische NU1900-Warnungen. Persönlicher NuGet-Gegenlauf am 27.12.2026: 11/11 Projekte ohne Sicherheitsmeldungen, Warnungen oder Abruffehler. Finale Paketierung freigegeben, persönliche Paketabnahme und Veröffentlichung noch ausstehend. [Konsolidierungsbericht](CAN-BUILD77-KONSOLIDIERUNG-20261227.md) · [Persönliche Abnahme](ABNAHMESTAND-BUILD77-ABSCHLUSS-20261227.md) · [Neuerungen](RELEASE-NOTES-2.0.0.md) · [Batch-CAN-Anleitung](BATCH-CAN-BUILD77.md).
+Stand 27.12.2026. Persönlich abgenommener Funktionscommit `882d5d160c5610eff851f8d90f01f01834296c20`, danach nur Dokumentation und Versionsmetadaten. Release-Build 2.0.0.77, 2.708/2.708 Tests bestanden; 7 historische NU1900-Warnungen. Persönlicher NuGet-Gegenlauf am 27.12.2026: 11/11 Projekte ohne Sicherheitsmeldungen, Warnungen oder Abruffehler. Persönliche Setup- und Portable-Abnahme erfolgreich abgeschlossen; 8/8 Paketsatzprüfsummen, 637/637 ZIP- und installierte Manifestdateien der Windows-11-VM bestätigt. Endgültige Release-Freigabe am 27.12.2026. [Konsolidierungsbericht](CAN-BUILD77-KONSOLIDIERUNG-20261227.md) · [Persönliche Abnahme](ABNAHMESTAND-BUILD77-ABSCHLUSS-20261227.md) · [Neuerungen](RELEASE-NOTES-2.0.0.md) · [Batch-CAN-Anleitung](BATCH-CAN-BUILD77.md).
 
 ## Cut Assistant Next 2.0 Build 76 – lokaler Paketsatz
 
