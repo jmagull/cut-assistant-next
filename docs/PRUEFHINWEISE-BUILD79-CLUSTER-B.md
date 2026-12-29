@@ -42,7 +42,7 @@ Sind einzelne passende Server-Treffer nicht verfügbar, den entsprechenden Prüf
 
 **Automatisierte Prüfung:** Release-Build 2.0.0.79 ohne Restore, 0 Fehler, 0 Warnungen. App-Regression **683/683**, Dateigrößen-Kompatibilität **5/5**, OTR-Dateinamensparser **6/6**; zusammen **694/694**, keine Fehler oder übersprungenen Tests. Gegenüber dem ursprünglichen B-App-Lauf 19 zusätzliche Prüffälle: unterschiedliche User-ID-Längen, Länder-/Qualitätsfilter, beide Suchordner, gleiche Inhalte, abweichende Ausstrahlung, klassische Dateinamen mit `_user` im Titel, falsche/fehlende konkrete Herkunft, veränderte Dateien, A6-Kombinationen und 25/50-fps-Umrechnung in beiden Richtungen auch für lokale Listen, direktes Öffnen, unveränderter Vorlageninhalt und Schutz der fremden Quelle. Die vorhandenen Serverfälle laufen weiterhin. Testdateien und Bildraster sind simuliert; keine persönlichen Ergebnisse für die neue lokale Ergänzung vorweggenommen.
 
-**Kompakte persönliche Nachabnahme:**
+**Kompakte persönliche Nachabnahme (damaliger Prüfvorschlag, vor der Klarstellung des Anwenders):**
 
 1. „The Christmas Chalet“ mit der eigenen User-ID öffnen und suchen: die eigene lokale Cutlist und die lokal gespeicherte Cutlist der anderen User-ID erscheinen getrennt gekennzeichnet (genau passend bzw. Vorlage); Server- und Lokal-Treffer bleiben getrennt. Anschließend die andere Originalaufnahme öffnen und Gegenrichtung prüfen. Voraussetzung: beide Cutlists liegen im konfigurierten Cutlist- oder Aufnahmeordner.
 2. Qualitätsoption aus-/einschalten: Vorlagen gleicher Qualität bleiben sichtbar; andere Qualitäten nur bei aktivierter Option, sofern passende Vorlagen vorhanden sind.
@@ -50,3 +50,15 @@ Sind einzelne passende Server-Treffer nicht verfügbar, den entsprechenden Prüf
 4. Klassische OTR-Aufnahme ohne User-ID als kurze Gegenprobe suchen.
 
 Portable: `artifacts/prueffassung-2.0.0-build79-cluster-b-lokal/Portable/CutAssistantNext.App.exe`. Die vorherige B-Prüffassung bleibt erhalten. Keine Installation, kein Merge nach main, keine Veröffentlichung.
+
+## Persönlicher Tagesabschluss 29.12.2026
+
+- „The Christmas Chalet“: beide User-IDs wechselseitig auf dem Server und lokal gefunden – persönlich bestanden.
+- „Eine Weihnachtsgala für Olivia“: HQ/HQk gefunden und unterschieden – persönlich bestanden.
+- Exakt passende Cutlists und alternative Schnittvorlagen korrekt gekennzeichnet – persönlich bestanden.
+- „Konklave“: klassische OTR-Suche ohne User-ID und Einlesen der Cutlist von witty – persönlich bestanden.
+- **Offen:** persönliche Übernahme einer individualisierten Schnittvorlage mit anderer User-ID. Kein weiterer persönlicher Lade-/Schutzprüfpunkt als bestanden abgeleitet.
+- **Klarstellung:** Alle verfügbaren Qualitäten derselben Ausstrahlung sollen in beiden Suchquellen grundsätzlich erscheinen. Die bisherige, standardmäßig aktivierte Checkbox `IncludeOtherQualities` kann bei gespeichertem `false` andere Qualitäten aus beiden Suchquellen ausschließen. A6 regelt nur das Laden. Korrektur dieses alten Filters nach Folgeauftrag offen; keinerlei Funktionsänderung oder Testwiederholung am Tagesabschluss.
+- Technischer Nachweis unverändert: 694/694 gezielte Tests bestanden, keine Fehler/übersprungenen Tests. Vollständige Regression und Release-Vorbereitung später.
+
+Siehe [Tagesabschluss mit Quellcodebefund und offenen Punkten](ABNAHMESTAND-BUILD79-TAGESABSCHLUSS-20261229.md).
