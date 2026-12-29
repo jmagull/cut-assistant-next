@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.ComponentModel;
 using System.IO;
 using System.Reflection;
 using System.Runtime.ExceptionServices;
@@ -467,13 +468,31 @@ public sealed class CutToolLayoutTests
         var batchBanner = Get<BatchRunBanner>(window, "RunBanner");
         var mainBar = (ProgressBar)mainBanner.FindName("BatchProgress");
         var batchBar = (ProgressBar)batchBanner.FindName("BatchProgress");
+        var mainHeading = Assert.IsType<TextBlock>(mainBanner.FindName("RunningHeading"));
+        var mainDetail = Assert.IsType<TextBlock>(mainBanner.FindName("BatchDetail"));
+        var mainPercent = Assert.IsType<TextBlock>(mainBanner.FindName("BatchPercent"));
+        var mainDetails = Assert.IsType<StackPanel>(mainBanner.FindName("RunningDetails"));
+        var mainRunning = Assert.IsType<Border>(mainBanner.FindName("RunningBorder"));
+        var batchDetails = Assert.IsType<StackPanel>(batchBanner.FindName("RunningDetails"));
         var measured = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var advance = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var measuredAgain = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var finish = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         window.RunningStatusChanged += status =>
         {
             if (status?.Percentage == 42 && status.Detail.Contains("Auftrag 2 von 2", StringComparison.Ordinal))
                 measured.TrySetResult();
+            if (status?.Percentage == 73) measuredAgain.TrySetResult();
         };
+        var changes = 0;
+        EventHandler changed = (_, _) => changes++;
+        var watched = new (DependencyObject Target, DependencyProperty Property)[]
+        {
+            (mainHeading, TextBlock.TextProperty), (mainDetail, TextBlock.TextProperty),
+            (mainPercent, TextBlock.TextProperty), (mainBar, ProgressBar.ValueProperty),
+            (mainBar, ProgressBar.IsIndeterminateProperty), (mainDetails, UIElement.VisibilityProperty),
+            (mainRunning, UIElement.VisibilityProperty), (mainBanner, UIElement.VisibilityProperty)
+        }.Select(w => (w.Target, Descriptor: DependencyPropertyDescriptor.FromProperty(w.Property, w.Target.GetType()))).ToArray();
         var source = Path.GetTempFileName();
         var first = Job("first", CutEngineKind.Mp4Box);
         var second = Job("second", CutEngineKind.OtrCan);
@@ -483,6 +502,8 @@ public sealed class CutToolLayoutTests
             window.Enqueue(second, _ => new BatchTestEngine(async (request, progress, token) =>
             {
                 progress?.Report(new(CutProgressKind.Progress, "Segmente verarbeiten") { Percentage = 42 });
+                await advance.Task.WaitAsync(token);
+                progress?.Report(new(CutProgressKind.Progress, "Ausgabe prüfen") { Percentage = 73 });
                 await finish.Task.WaitAsync(token);
                 File.WriteAllText(request.OutputFilePath, "Ergebnis");
             }));
@@ -490,8 +511,16 @@ public sealed class CutToolLayoutTests
             var run = Dispatcher.CurrentDispatcher.Invoke(window.StartWaitingAsync);
             Assert.Equal(Visibility.Visible, mainBanner.Visibility);
             Assert.Equal(Visibility.Visible, batchBanner.Visibility);
-            Assert.True(mainBar.IsIndeterminate);
+            Assert.True(mainBanner.SummaryOnly);
+            Assert.False(batchBanner.SummaryOnly);
+            Assert.Equal("BATCH-CAN LÄUFT – BITTE CAN NICHT BEENDEN!", mainHeading.Text);
+            Assert.Equal(FontWeights.Bold, mainHeading.FontWeight);
+            Assert.Equal(Color.FromRgb(185, 28, 28), Assert.IsType<SolidColorBrush>(mainHeading.Foreground).Color);
+            Assert.Equal(Visibility.Collapsed, mainDetails.Visibility);
+            Assert.Equal(Visibility.Visible, batchDetails.Visibility);
+            Assert.False(mainBar.IsIndeterminate);
             Assert.True(batchBar.IsIndeterminate);
+            foreach (var (target, descriptor) in watched) descriptor.AddValueChanged(target, changed);
             if (hideBatch)
             {
                 window.Close();
@@ -501,13 +530,23 @@ public sealed class CutToolLayoutTests
             Assert.False(host.ConfirmBatchDeparture(() => false));
             Assert.True(window.IsRunning);
             RunOnDispatcher(() => measured.Task);
-            var detail = Assert.IsType<TextBlock>(mainBanner.FindName("BatchDetail")).Text;
+            var detail = Assert.IsType<TextBlock>(batchBanner.FindName("BatchDetail")).Text;
             Assert.Contains(Path.GetFileName(second.Request.OutputFilePath), detail);
             Assert.Contains("otr-can", detail, StringComparison.OrdinalIgnoreCase);
             Assert.Contains("Segmente verarbeiten", detail);
+            Assert.False(batchBar.IsIndeterminate);
+            Assert.Equal(42, batchBar.Value);
+            advance.TrySetResult();
+            RunOnDispatcher(() => measuredAgain.Task);
+            Assert.Equal(73, batchBar.Value);
+            Assert.Contains("Ausgabe prüfen", Assert.IsType<TextBlock>(batchBanner.FindName("BatchDetail")).Text);
+            Assert.Equal(0, changes);
+            Assert.Equal(string.Empty, mainDetail.Text);
+            Assert.Equal(string.Empty, mainPercent.Text);
             Assert.False(mainBar.IsIndeterminate);
-            Assert.Equal(42, mainBar.Value);
-            Assert.Equal(mainBar.Value, batchBar.Value);
+            Assert.Equal(0, mainBar.Value);
+            Assert.Equal(Visibility.Visible, mainRunning.Visibility);
+            Assert.Equal(Visibility.Collapsed, mainDetails.Visibility);
             var ownerWasActive = host.IsActive;
             var batchWasActive = window.IsActive;
             var activationChanges = 0;
@@ -522,6 +561,7 @@ public sealed class CutToolLayoutTests
             Assert.Equal(batchWasActive, window.IsActive);
             Assert.False(host.Topmost);
             Assert.Equal(Visibility.Visible, mainBanner.Visibility);
+            Assert.Equal(Visibility.Collapsed, mainRunning.Visibility);
             Assert.Equal(Visibility.Collapsed, batchBanner.Visibility);
             Assert.Equal(!hideBatch, window.IsVisible);
             Assert.Equal(1, window.CompletionNotice!.Ready);
@@ -536,6 +576,7 @@ public sealed class CutToolLayoutTests
         }
         finally
         {
+            foreach (var (target, descriptor) in watched) descriptor.RemoveValueChanged(target, changed);
             RunOnDispatcher(window.CloseFromOwnerAsync);
             typeof(MainWindow).GetField("_batchCutWindow", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(host, null);
             File.Delete(first.Request.OutputFilePath);
@@ -545,6 +586,65 @@ public sealed class CutToolLayoutTests
 
         BatchCutJob Job(string name, CutEngineKind kind) => new(kind,
             new CutRequest(source, source + "." + name + ".mp4", [new(TimeSpan.Zero, TimeSpan.FromSeconds(1))], 25));
+    });
+
+    [Fact]
+    public void BatchMainWarningRemainsStaticUntilCancelledRunHasFinished() => OnUiThread(host =>
+    {
+        host.ShowActivated = false;
+        host.ShowInTaskbar = false;
+        host.Show();
+        Get<MenuItem>(host, "BatchCutMenuItem").RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+        var window = Field<BatchCutWindow>(host, "_batchCutWindow");
+        var mainBanner = Get<BatchRunBanner>(host, "MainBatchBanner");
+        var batchBanner = Get<BatchRunBanner>(window, "RunBanner");
+        var warning = Assert.IsType<Border>(mainBanner.FindName("RunningBorder"));
+        var heading = Assert.IsType<TextBlock>(mainBanner.FindName("RunningHeading"));
+        var source = Path.GetTempFileName();
+        var job = new BatchCutJob(CutEngineKind.OtrCanLight,
+            new CutRequest(source, source + ".mp4", [new(TimeSpan.Zero, TimeSpan.FromSeconds(1))], 25));
+        var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var cleaningUp = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        try
+        {
+            window.Enqueue(job, _ => new BatchTestEngine(async (_, _, token) =>
+            {
+                entered.TrySetResult();
+                try { await Task.Delay(Timeout.Infinite, token); }
+                catch (OperationCanceledException)
+                {
+                    cleaningUp.TrySetResult();
+                    await release.Task;
+                    throw;
+                }
+            }));
+            var run = Dispatcher.CurrentDispatcher.Invoke(window.StartWaitingAsync);
+            RunOnDispatcher(() => entered.Task);
+            window.CancelRun();
+            RunOnDispatcher(() => cleaningUp.Task);
+            Assert.True(window.IsRunning);
+            Assert.False(host.ConfirmBatchDeparture(() => false));
+            Assert.Equal(Visibility.Visible, warning.Visibility);
+            Assert.Equal("BATCH-CAN LÄUFT – BITTE CAN NICHT BEENDEN!", heading.Text);
+            Assert.Equal(string.Empty, Assert.IsType<TextBlock>(mainBanner.FindName("BatchDetail")).Text);
+            Assert.False(Assert.IsType<ProgressBar>(mainBanner.FindName("BatchProgress")).IsIndeterminate);
+            Assert.Contains("Schnitt wird abgebrochen", Assert.IsType<TextBlock>(batchBanner.FindName("BatchDetail")).Text);
+            release.TrySetResult();
+            RunOnDispatcher(() => run);
+            Assert.False(window.IsRunning);
+            Assert.Equal(Visibility.Collapsed, warning.Visibility);
+            Assert.Equal(Visibility.Visible, Assert.IsType<Border>(mainBanner.FindName("CompletionBorder")).Visibility);
+            Assert.Equal(1, window.CompletionNotice!.Cancelled);
+        }
+        finally
+        {
+            release.TrySetResult();
+            RunOnDispatcher(window.CloseFromOwnerAsync);
+            typeof(MainWindow).GetField("_batchCutWindow", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(host, null);
+            File.Delete(job.Request.OutputFilePath);
+            File.Delete(source);
+        }
     });
 
     [Fact]

@@ -119,7 +119,7 @@
         </Menu>
 
         <StackPanel Grid.Row="1">
-            <controls:BatchRunBanner x:Name="MainBatchBanner" Margin="12,6,12,0" />
+            <controls:BatchRunBanner x:Name="MainBatchBanner" SummaryOnly="True" Margin="12,6,12,0" />
             <controls:CutlistFeedbackBanner x:Name="CutlistFeedback" Margin="12,6,12,0" />
         </StackPanel>
         <ScrollViewer x:Name="MainContentScrollViewer"
