@@ -582,7 +582,8 @@ public sealed class CutToolLayoutTests
             var done = Get<ListBox>(window, "CompletedJobs");
             var approve = Get<Button>(window, "ApproveButton");
             Assert.Equal(SelectionMode.Extended, list.SelectionMode);
-            Assert.All(new[] { cut, failed, decisions, done }, box => Assert.Equal(SelectionMode.Single, box.SelectionMode));
+            Assert.Equal(SelectionMode.Extended, done.SelectionMode);
+            Assert.All(new[] { cut, failed, decisions }, box => Assert.Equal(SelectionMode.Single, box.SelectionMode));
             Assert.Empty(list.SelectedItems); // Finishing a cut never selects it for approval.
             AssertCount(0);
             var rows = list.Items.Cast<BatchCutRow>().ToArray();
@@ -1293,6 +1294,136 @@ public sealed class CutToolLayoutTests
         Assert.Equal((Color)ColorConverter.ConvertFromString(color), Assert.IsType<SolidColorBrush>(run.Foreground).Color);
     }
 
+    [Fact]
+    public void Build79BatchUploadConfirmsOnceProtectsSnapshotsAndReportsEachResult() => OnUiThread(_ =>
+    {
+        var root = Directory.CreateTempSubdirectory("can-b79-upload-").FullName;
+        var source = Path.Combine(root, "movie.mp4");
+        File.WriteAllText(source, "source");
+        var sent = new List<string>();
+        var confirmations = 0;
+        var window = new BatchCutWindow(() => true, upload: upload =>
+        {
+            sent.Add(upload.Fingerprint);
+            return upload.Fingerprint == "failed" ? throw new IOException("Testfehler") : Task.FromResult(new CutlistUploadResult("42", "OK"));
+        });
+        try
+        {
+            foreach (var name in new[] { "ok", "failed", "changed", "unselected", "unapproved" })
+            {
+                var job = new BatchCutJob(CutEngineKind.Mp4Box,
+                    new CutRequest(source, Path.Combine(root, name + ".mp4"), [new(TimeSpan.Zero, TimeSpan.FromSeconds(1))], 25))
+                    { OwnCutlistUpload = new(name + ".cutlist", "movie.mp4", name, [1]) };
+                window.Enqueue(job, _ => new BatchTestEngine((request, _, _) =>
+                {
+                    File.WriteAllText(request.OutputFilePath, "result");
+                    return Task.CompletedTask;
+                }));
+            }
+            RunOnDispatcher(window.StartWaitingAsync);
+            var review = Get<ListBox>(window, "ReviewJobs");
+            var rows = review.Items.Cast<BatchCutRow>().ToArray();
+            foreach (var row in rows.Take(4)) RunOnDispatcher(async () => Assert.True(await window.ApproveReviewedAsync(row)));
+            var done = Get<ListBox>(window, "CompletedJobs");
+            foreach (var row in rows.Take(3)) done.SelectedItems.Add(row);
+            Assert.Equal("Ausgewählte Cutlists hochladen (3)", Get<Button>(window, "UploadCutlistButton").Content);
+            RunOnDispatcher(async () => Assert.Equal(0, await window.UploadSelectedAsync(() => { confirmations++; return false; })));
+            Assert.Empty(sent);
+            RunOnDispatcher(async () => Assert.Equal(1, await window.UploadSelectedAsync(() =>
+            {
+                confirmations++;
+                rows[2].UpdateUploadCandidate(new("changed.cutlist", "movie.mp4", "new-revision", [2]), false);
+                done.SelectedItem = rows[3]; // neither selection change nor a new revision extends consent
+                return true;
+            })));
+            Assert.Equal(2, confirmations);
+            Assert.Equal(new[] { "ok", "failed" }, sent);
+            Assert.Contains("Server-ID 42", rows[0].UploadMessage);
+            Assert.Contains("Testfehler", rows[1].UploadMessage);
+            Assert.Contains(rows[2].RevisionNotes, message => message.Contains("nicht ausgeführt"));
+            Assert.True(window.CanUploadReviewed(rows[2]));
+            Assert.False(window.CanUploadReviewed(rows[0]));
+            Assert.False(window.CanUploadReviewed(rows[4]));
+            Assert.Equal("Error", Get<TextBlock>(window, "UploadFeedback").Tag);
+            AssertCounter(window, "Cutlists hochgeladen: 1", "#166534");
+            Assert.Equal(4, done.Items.Count);
+            Assert.Single(review.Items);
+            // Removing completed entries is independent of follow-up actions and keeps all files/session counts.
+            Assert.Equal(4, window.RemoveCompleted());
+            Assert.Empty(done.Items);
+            Assert.Same(rows[4], Assert.Single(review.Items.Cast<BatchCutRow>()));
+            Assert.All(rows, row => Assert.Equal("result", File.ReadAllText(row.Job.Request.OutputFilePath)));
+            Assert.Equal("source", File.ReadAllText(source));
+            AssertCounter(window, "Freigegeben: 4", "#166534");
+            AssertCounter(window, "Cutlists hochgeladen: 1", "#166534");
+        }
+        finally
+        {
+            RunOnDispatcher(window.CloseFromOwnerAsync);
+            Directory.Delete(root, recursive: true);
+        }
+    });
+
+    [Fact]
+    public void Build79BatchProgressKeepsCounterRunsSelectionAndBackgroundSession() => OnUiThread(_ =>
+    {
+        var root = Directory.CreateTempSubdirectory("can-b79-refresh-").FullName;
+        var source = Path.Combine(root, "movie.mp4");
+        File.WriteAllText(source, "source");
+        var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var finish = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var window = new BatchCutWindow(() => true) { ShowActivated = false, ShowInTaskbar = false };
+        try
+        {
+            BatchCutJob Make(string name) => new(CutEngineKind.Mp4Box,
+                new CutRequest(source, Path.Combine(root, name + ".mp4"), [new(TimeSpan.Zero, TimeSpan.FromSeconds(1))], 25));
+            window.Show();
+            window.Enqueue(Make("first"), _ => new BatchTestEngine((request, _, _) =>
+            {
+                File.WriteAllText(request.OutputFilePath, "result");
+                return Task.CompletedTask;
+            }));
+            window.Enqueue(Make("second"), _ => new BatchTestEngine(async (request, progress, token) =>
+            {
+                progress!.Report(new(CutProgressKind.Progress, "Testschritt") { Percentage = 12 });
+                entered.SetResult();
+                await finish.Task.WaitAsync(token);
+                progress.Report(new(CutProgressKind.Progress, "Testschritt") { Percentage = 90 });
+                File.WriteAllText(request.OutputFilePath, "result");
+            }));
+            var review = Get<ListBox>(window, "ReviewJobs");
+            var counters = Get<TextBlock>(window, "QueueCounters");
+            var runs = counters.Inlines.OfType<Run>().ToArray();
+            var operation = window.Dispatcher.Invoke(window.StartWaitingAsync);
+            RunOnDispatcher(async () => { await entered.Task; await Task.Delay(400); });
+            var first = Assert.IsType<BatchCutRow>(Assert.Single(review.Items));
+            review.SelectedItem = first;
+            var protocol = Get<TextBox>(window, "ProtocolBox");
+            protocol.Select(0, 7);
+            Assert.Equal("In den Hintergrund", Get<Button>(window, "CloseButton").Content);
+            Get<Button>(window, "CloseButton").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Assert.False(window.IsVisible);
+            Assert.True(window.IsRunning);
+            window.Show();
+            Assert.Same(first, review.SelectedItem);
+            finish.SetResult();
+            RunOnDispatcher(() => operation);
+            Assert.Equal(2, review.Items.Count);
+            Assert.Same(first, review.SelectedItem);
+            Assert.Equal(7, protocol.SelectionLength);
+            Assert.Equal(runs, counters.Inlines.OfType<Run>().ToArray());
+            AssertCounter(window, "Prüfen: 2", "#000000");
+            Assert.False(first.IsApproved);
+            Assert.Equal(0, window.RemoveCompleted());
+        }
+        finally
+        {
+            finish.TrySetResult();
+            RunOnDispatcher(window.CloseFromOwnerAsync);
+            Directory.Delete(root, recursive: true);
+        }
+    });
+
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
@@ -1392,6 +1523,8 @@ public sealed class CutToolLayoutTests
                 await started.Task;
                 Assert.True(window.HasOpenJobs);
                 Assert.False(Get<Button>(window, "RemoveButton").IsEnabled);
+                Assert.False(Get<Button>(window, "RemoveCompletedButton").IsEnabled);
+                Assert.Equal(0, window.RemoveCompleted());
                 Get<Button>(window, "RemoveButton").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
                 Assert.Same(row, Assert.Single(list.Items.Cast<object>()));
                 Assert.False(await window.RateReviewedAsync(row));

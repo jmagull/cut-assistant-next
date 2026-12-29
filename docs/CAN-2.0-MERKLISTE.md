@@ -1,5 +1,9 @@
 # Entwicklungsmerkliste – Cut Assistant Next 2.0
 
+## Build 79 · Cluster A (29.12.2026)
+
+Verbindliche Basis: veröffentlichter Build 77. Build 78 bleibt ein separater, nicht übernommener Entwicklungsstand. Die Arbeiten A1–A5 sind für die persönliche Abnahme als Portable-Prüffassung vorgesehen: flackerarme inkrementelle Aktualisierung, Sammelupload mit gemeinsamer Bestätigung, nicht blockierende Upload-Erfolgsmeldungen, gemeinsames Entfernen erledigter Einträge und Hintergrundbetrieb bei erhaltener Batch-Sitzung. [Prüfhinweise](PRUEFHINWEISE-BUILD79-CLUSTER-A.md). Persönliche Abnahme ausstehend; Cluster B und alle übrigen Vormerkungen bleiben zurückgestellt.
+
 ## Build 77 · Weitere Entwicklungsplanung (22.12.2026)
 
 **Abschlussnachtrag 27.12.2026:** Build 77 ist laut Anwender funktional abgeschlossen und persönlich abgenommen; letzte Nachabnahme der Spaltenbreiten erfolgreich. Die ausdrücklich freigegebene Konsolidierung enthält keine Funktionsänderung; vollständige Regression 2.708/2.708 bestanden. [Entwicklungs- und Prüfnachweis](ABNAHMESTAND-BUILD77-ABSCHLUSS-20261227.md) · [Konsolidierungsbericht](CAN-BUILD77-KONSOLIDIERUNG-20261227.md). Alle weiterführenden Arbeitspakete sind zukünftigen Builds vorbehalten. Finale Paketierung und Veröffentlichung ausschließlich nach neuem ausdrücklichem Auftrag.
@@ -40,7 +44,7 @@ Reihenfolge, Prioritäten und konkrete Abnahmekriterien werden erst für die jew
 
 | Thema | Vorgemerkter Wunsch |
 | --- | --- |
-| Batch-CAN | Hintergrundverarbeitung untersuchen. |
+| Batch-CAN | Hintergrundverarbeitung: bestehender Sitzungserhalt in Build 79 Cluster A durch „In den Hintergrund“ ausdrücklich zugänglich; persönliche Abnahme ausstehend. Auto-Batch-CAN bleibt eigenständig offen. |
 | Halbierungssuche | Wahlweise sekundenbasiert suchen und die schnelle zeitbasierte Navigation nutzen. |
 | Mausbedienung | Die Reihenfolge Sekundensprung, Keyframe, Einzelbild prüfen. |
 | Sekundensprungweite | Das Auswahlfeld kompakter gestalten. |

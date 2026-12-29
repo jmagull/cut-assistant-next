@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.0.0.79 – Cluster A (Prüffassung, 29.12.2026)
+
+- Batch-CAN aktualisiert die bestehenden Statuszähler und Auftragskarten inkrementell; unveränderte Inhalte werden nicht neu aufgebaut. Auswahl und Protokollposition bleiben bei Aktualisierungen anderer Aufträge erhalten.
+- Mehrfachauswahl in „Erledigt“: ausgewählte, hochladbare Cutlist-Fassungen gemeinsam bestätigen und nacheinander übertragen. Erfolg im Statusbereich, Fehler pro Auftrag und in der Zusammenfassung; keine zusätzlichen OK-Dialoge. Der Herkunfts- und Duplikatschutz bleibt erhalten.
+- „Erledigte entfernen“ blendet abgeschlossene Auftragseinträge gemeinsam aus, ohne Dateien zu löschen oder Sitzungszähler zurückzusetzen. Offene Aufträge und laufende Vorgänge bleiben geschützt.
+- „In den Hintergrund“ behält die aktuelle Batch-Sitzung und einen laufenden Schnitt bei; Wiederöffnung über das Hauptfenster. Das Verhalten beim Anwendungsende bleibt unverändert.
+- Basis ist der veröffentlichte Build 77. Build 78 wird übersprungen; keine Änderungen an den Schnittmotoren. Persönliche Abnahme von Cluster A steht aus. [Prüfhinweise](docs/PRUEFHINWEISE-BUILD79-CLUSTER-A.md).
+
 ## 2.0.0.77 – endgültige Release-Freigabe (27.12.2026)
 
 Persönliche Funktionsabnahme abgeschlossen. Vollständiger Release-Regressionslauf: 2.708/2.708 bestanden, 0 Fehler, 0 übersprungen; 7 NU1900-Warnungen beim Abruf der NuGet-Sicherheitsdaten. Der persönliche NuGet-Gegenlauf am 27.12.2026 bestätigte 11/11 Projekte einschließlich transitiver Abhängigkeiten ohne anfällige Pakete, Warnungen oder Abruffehler (Exitcode 0). Persönliche Setup- und Portable-Abnahme erfolgreich; Installation, Start, Einstellungen und Deinstallation geprüft, 8/8 Paketprüfsummen und 637/637 installierte Manifestdateien in der Windows-11-VM bestätigt. Endgültige Release-Freigabe am 27.12.2026. [Release Notes](docs/RELEASE-NOTES-2.0.0.md) · [Konsolidierungsbericht](docs/CAN-BUILD77-KONSOLIDIERUNG-20261227.md).

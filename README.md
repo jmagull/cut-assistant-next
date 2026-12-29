@@ -2,6 +2,8 @@
 
 Cut Assistant Next ist eine Windows-Anwendung für Videoschnitt, Cutlists, visuelle Werbesuche, Stapelverarbeitung und flexible Dateinamen. Die Wiedergabe verwendet libmpv, die Schnittgrenzen werden im Hauptfenster und im Kontrollplayer geprüft.
 
+**Entwicklungsstand Build 79 (2.0.0.79, Cluster A, noch nicht veröffentlicht):** Batch-CAN mit inkrementellen Statusaktualisierungen, Sammelupload, nicht blockierenden Upload-Erfolgsmeldungen, gemeinsamem Entfernen erledigter Aufträge und ausdrücklichem Hintergrundbetrieb. Basis ist Build 77; Build 78 wird nicht übernommen. [Persönliche Prüfhinweise](docs/PRUEFHINWEISE-BUILD79-CLUSTER-A.md).
+
 **Build 77 (2.0.0.77) – endgültige Release-Freigabe vom 27.12.2026.** Persönliche Funktions-, Setup- und Portable-Abnahme abgeschlossen. [GitHub-Release Build 77](https://github.com/jmagull/cut-assistant-next/releases/tag/v2.0.0-build77). Der frühere Build 76 bleibt unverändert erhalten. [Neuerungen seit Build 76](docs/RELEASE-NOTES-2.0.0.md) · [Konsolidierungs- und Prüfbericht](docs/CAN-BUILD77-KONSOLIDIERUNG-20261227.md) · [Batch-CAN-Anleitung](docs/BATCH-CAN-BUILD77.md).
 
 | Integrierter Bereich | Aufgabe |

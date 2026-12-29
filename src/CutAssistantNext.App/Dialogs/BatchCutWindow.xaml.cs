@@ -59,6 +59,10 @@ public partial class BatchCutWindow : GeometryWindow
     private string? _runError;
     private (int Number, int Total, BatchCutRow Row)? _activeJob;
     private BatchRunStatus? _publishedStatus;
+    private readonly Dictionary<string, Run> _counterRuns = [];
+    private BatchCutRow? _protocolRow;
+    private string? _uploadSummary;
+    private bool _uploadSummaryError;
 
     internal event Action<BatchRunStatus?>? RunningStatusChanged;
     internal event Action<BatchCompletionNotice?>? CompletionChanged;
@@ -190,26 +194,43 @@ public partial class BatchCutWindow : GeometryWindow
 
         void ApplyUpdates()
         {
-            var selectedChanged = false;
+            var stateChanged = false;
+            var protocolChanged = false;
             while (updates.Messages.TryDequeue(out var update))
             {
                 var row = pending[update.JobNumber - 1];
                 var before = Column(row);
+                var previousState = row.State;
                 row.Apply(update);
                 if (update.Status == BatchCutStatus.Running)
                     _activeJob = (update.JobNumber, pending.Length, row);
                 var after = Column(row);
-                selectedChanged |= ReferenceEquals(_selected, row);
+                stateChanged |= row.State != previousState;
+                protocolChanged |= ReferenceEquals(_selected, row);
                 if (after == before) continue;
                 var wasSelected = ReferenceEquals(_selected, row);
-                _columns[before].Remove(row);
-                _columns[after].Add(row);
-                if (wasSelected && after != 1) _boxes[after].SelectedItem = row;
-                selectedChanged = true;
+                // Moving an unrelated job must not clear a selection in another column.
+                _changingSelection = true;
+                try
+                {
+                    _columns[before].Remove(row);
+                    _columns[after].Add(row);
+                    if (wasSelected)
+                    {
+                        _selected = null;
+                        if (after != 1)
+                        {
+                            _boxes[after].SelectedItem = row;
+                            _selected = row;
+                        }
+                    }
+                }
+                finally { _changingSelection = false; }
+                stateChanged = true;
             }
             RefreshRunBanner();
-            if (selectedChanged) Refresh();
-            else RefreshCounters();
+            if (stateChanged) Refresh();
+            else if (protocolChanged) RefreshProtocol();
             TryShowNextAudioDecision();
         }
     }
@@ -311,7 +332,7 @@ public partial class BatchCutWindow : GeometryWindow
         try
         {
             // All existing single-row commands remain unambiguous during multi-selection.
-            _selected = box == ReviewJobs && ReviewJobs.SelectedItems.Count > 1
+            _selected = box.SelectedItems.Count > 1
                 ? null : box.SelectedItem as BatchCutRow;
             foreach (var other in _boxes)
                 if (other != box) other.SelectedItem = null;
@@ -338,6 +359,24 @@ public partial class BatchCutWindow : GeometryWindow
         (row is { IsApproved: true, UnderRevision: false, State: BatchCutStatus.Succeeded }
             ? _columns[4].Contains(row)
             : row.State != BatchCutStatus.Succeeded && row.RevisionParent is null);
+
+    internal int RemoveCompleted()
+    {
+        var completed = _columns[4].Where(CanRemoveRow).ToArray();
+        if (completed.Length == 0) return 0;
+        _changingSelection = true;
+        try
+        {
+            foreach (var row in completed) _columns[4].Remove(row);
+            if (_selected is { } selected && completed.Contains(selected)) _selected = null;
+        }
+        finally { _changingSelection = false; }
+        // Keep the session history and counters, just as with individual removal.
+        Refresh();
+        return completed.Length;
+    }
+
+    private void RemoveCompleted_Click(object sender, RoutedEventArgs e) => RemoveCompleted();
 
     private bool CanReturnToPrevious(BatchCutRow? row) => !_closingFromOwner && row is
         { RevisionParent: not null, State: BatchCutStatus.Failed or BatchCutStatus.Cancelled or
@@ -603,51 +642,93 @@ public partial class BatchCutWindow : GeometryWindow
         }
     }
 
-    internal bool CanUploadReviewed(BatchCutRow? row) =>
-        !_closingFromOwner && !_uploadInProgress && !_ratingInProgress &&
-        row is { IsApproved: true } && _columns[4].Contains(row) && UploadPending(row);
+    internal bool CanUploadReviewed(BatchCutRow? row) => !_uploadInProgress && IsUploadEligible(row);
+
+    private bool IsUploadEligible(BatchCutRow? row) => !_closingFromOwner && !_ratingInProgress &&
+        row is { IsApproved: true, UnderRevision: false, State: BatchCutStatus.Succeeded } &&
+        _columns[4].Contains(row) && UploadPending(row);
+
+    private sealed record UploadCandidate(BatchCutRow Row, BatchCutlistUpload Upload);
+
+    private UploadCandidate[] SelectedUploads() => CompletedJobs.SelectedItems.OfType<BatchCutRow>()
+        .Where(CanUploadReviewed).Select(row => new UploadCandidate(row, row.UploadCandidate!))
+        .DistinctBy(candidate => candidate.Upload.Fingerprint).ToArray();
 
     internal async Task<bool> UploadReviewedAsync(BatchCutRow row, Func<bool> confirm)
     {
         if (!CanUploadReviewed(row)) return false;
-        var upload = row.UploadCandidate!;
-        if (!confirm() || !CanUploadReviewed(row) || !ReferenceEquals(row.UploadCandidate, upload)) return false;
+        return await UploadConfirmedAsync([new(row, row.UploadCandidate!)], confirm) == 1;
+    }
+
+    internal Task<int> UploadSelectedAsync(Func<bool> confirm) => UploadConfirmedAsync(SelectedUploads(), confirm);
+
+    private async Task<int> UploadConfirmedAsync(UploadCandidate[] candidates, Func<bool> confirm)
+    {
+        if (candidates.Length == 0 || _uploadInProgress || !confirm() || _uploadInProgress || _closingFromOwner) return 0;
         _uploadInProgress = true;
-        row.UploadMessage = "Cutlist wird hochgeladen …";
+        _uploadSummary = $"Cutlists werden hochgeladen (0/{candidates.Length}) …";
+        _uploadSummaryError = false;
         Refresh();
+        var successful = 0;
+        var errors = new List<string>();
         try
         {
-            var result = await _upload!(upload);
-            _uploadedInThisWindow.Add(upload.Fingerprint);
-            if (upload.RecordingFingerprint is { } recording) _uploadedRecordingsInThisWindow.Add(recording);
-            row.ReportUploadOutcome(upload, $"Cutlist erfolgreich hochgeladen. Server-ID {result.CutlistId}.");
-            return true;
-        }
-        catch (Exception error)
-        {
-            row.ReportUploadOutcome(upload, "Upload fehlgeschlagen. Erneut versuchen. " + error.Message);
-            return false;
+            foreach (var (row, upload) in candidates)
+            {
+                if (_closingFromOwner) break;
+                // Consent refers only to the exact snapshot shown before confirmation.
+                if (!IsUploadEligible(row) || !ReferenceEquals(row.UploadCandidate, upload))
+                {
+                    var reason = "Upload nicht ausgeführt: Der bestätigte Cutlist-Stand ist nicht mehr verfügbar oder bereits hochgeladen.";
+                    row.ReportUploadOutcome(upload, reason);
+                    errors.Add(upload.FileName + ": " + reason);
+                    continue;
+                }
+                row.UploadMessage = "Cutlist wird hochgeladen …";
+                Refresh();
+                try
+                {
+                    var result = await _upload!(upload);
+                    _uploadedInThisWindow.Add(upload.Fingerprint);
+                    if (upload.RecordingFingerprint is { } recording) _uploadedRecordingsInThisWindow.Add(recording);
+                    row.ReportUploadOutcome(upload, $"Cutlist erfolgreich hochgeladen. Server-ID {result.CutlistId}.");
+                    successful++;
+                }
+                catch (Exception error)
+                {
+                    var reason = "Upload fehlgeschlagen. Erneut versuchen. " + error.Message;
+                    row.ReportUploadOutcome(upload, reason);
+                    errors.Add(upload.FileName + ": " + reason);
+                }
+                _uploadSummary = $"Cutlist-Uploads: {successful} erfolgreich, {errors.Count} nicht ausgeführt/fehlgeschlagen ({candidates.Length} bestätigt).";
+                _uploadSummaryError = errors.Count > 0;
+                if (!_closingFromOwner) Refresh();
+            }
+            return successful;
         }
         finally
         {
             _uploadInProgress = false;
+            _uploadSummary = $"{successful} von {candidates.Length} Cutlists erfolgreich hochgeladen.";
+            _uploadSummaryError = errors.Count > 0;
+            if (errors.Count > 0) _uploadSummary += "\n" + string.Join("\n", errors);
             if (!_closingFromOwner)
-            {
                 Refresh();
-                if (WasUploaded(upload.Fingerprint) && ReferenceEquals(row.UploadCandidate, upload) && row.UploadMessage is { } success)
-                    QueueStatus.Text += " · " + success;
-            }
         }
     }
 
     private async void UploadCutlist_Click(object sender, RoutedEventArgs e)
     {
-        if (_selected is not { UploadCandidate: { } upload } row) return;
-        _activeUpload = UploadReviewedAsync(row, () =>
+        var candidates = SelectedUploads();
+        if (candidates.Length == 0) return;
+        var names = string.Join("\n", candidates.Take(12).Select(candidate =>
+            $"{candidate.Upload.FileName} – {candidate.Upload.OriginalFileName}"));
+        if (candidates.Length > 12) names += $"\n… und {candidates.Length - 12} weitere ausgewählte Cutlists";
+        _activeUpload = UploadConfirmedAsync(candidates, () =>
             MessageBox.Show(this,
-                (IsChangedUpload(upload) ? "Geänderte Cutlist-Fassung erneut veröffentlichen? Die bisherige Server-Cutlist bleibt erhalten.\n\n" : "") +
-                (upload.IsLegacyRevision ? "Der ältere Uploadnachweis kennt nur die Schnittgrenzen. Bitte prüfe, ob diese korrigierte Fassung noch nicht veröffentlicht wurde.\n\n" : "") +
-                $"„{upload.FileName}“ für „{upload.OriginalFileName}“ auf den persönlichen Cutlist-Server hochladen?",
+                (candidates.Any(candidate => IsChangedUpload(candidate.Upload)) ? "Geänderte Cutlist-Fassungen erneut veröffentlichen? Bisherige Server-Cutlists bleiben erhalten.\n\n" : "") +
+                (candidates.Any(candidate => candidate.Upload.IsLegacyRevision) ? "Ältere Uploadnachweise kennen nur die Schnittgrenzen. Bitte prüfe, ob diese korrigierten Fassungen noch nicht veröffentlicht wurden.\n\n" : "") +
+                $"{candidates.Length} ausgewählte, hochladbare Cutlist(s) auf den persönlichen Cutlist-Server hochladen?\n\n{names}",
                 "Cutlist hochladen", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) == MessageBoxResult.Yes);
         await _activeUpload;
     }
@@ -1114,17 +1195,22 @@ public partial class BatchCutWindow : GeometryWindow
                 row.IsApproved);
         RefreshCounters();
         RemoveButton.IsEnabled = CanRemoveRow(_selected);
-        UploadCutlistButton.Visibility = CanUploadReviewed(_selected) ? Visibility.Visible : Visibility.Collapsed;
+        RemoveCompletedButton.IsEnabled = _columns[4].Any(CanRemoveRow);
+        var uploads = SelectedUploads().Length;
+        UploadCutlistButton.Content = uploads > 1 ? $"Ausgewählte Cutlists hochladen ({uploads})" : "Cutlist auf Server hochladen";
+        UploadCutlistButton.Visibility = uploads > 0 ? Visibility.Visible : Visibility.Collapsed;
         RateCutlistButton.Visibility = CanRateReviewed(_selected) ? Visibility.Visible : Visibility.Collapsed;
-        UploadFeedback.Text = (_selected?.RatingMessage == CutlistFeedbackBanner.RatingSentMessage ? null : _selected?.RatingMessage)
+        var rowFeedback = (_selected?.RatingMessage == CutlistFeedbackBanner.RatingSentMessage ? null : _selected?.RatingMessage)
             ?? _selected?.UploadMessage ?? (_selected?.UploadCandidate is { } attached &&
             _selected.IsApproved && WasUploaded(attached.Fingerprint) ? "Cutlist bereits hochgeladen." : string.Empty);
+        UploadFeedback.Text = string.Join("\n", new[] { _uploadSummary, rowFeedback }.Where(message => !string.IsNullOrWhiteSpace(message)));
+        UploadFeedback.Tag = _uploadSummaryError || rowFeedback.StartsWith("Upload fehlgeschlagen", StringComparison.Ordinal) ||
+            rowFeedback.StartsWith("Upload nicht ausgeführt", StringComparison.Ordinal) ? "Error" : null;
         UploadFeedback.Visibility = string.IsNullOrWhiteSpace(UploadFeedback.Text) ? Visibility.Collapsed : Visibility.Visible;
     }
 
     private void RefreshCounters()
     {
-        QueueCounters.Inlines.Clear();
         Add("Wartend", _rows.Count(row => row.State == BatchCutStatus.NotStarted), "#000000");
         Add("Prüfen", _rows.Count(row => row.State == BatchCutStatus.Succeeded && !row.IsApproved && !row.UnderRevision), "#000000");
         Add("Überarbeitung", _rows.Count(row => row.UnderRevision), "#000000");
@@ -1134,16 +1220,29 @@ public partial class BatchCutWindow : GeometryWindow
         Add("Entscheidungen", _rows.Count(row => row.State == BatchCutStatus.DecisionRequired), "#9A3412");
         Add("Fehler", _rows.Count(row => row.State == BatchCutStatus.Failed), "#B91C1C");
         Add("Abgebrochen", _rows.Count(row => row.State == BatchCutStatus.Cancelled), "#B91C1C");
-        AutomationProperties.SetName(QueueCounters, string.Concat(QueueCounters.Inlines.OfType<Run>().Select(run => run.Text)));
+        var accessibleName = string.Concat(QueueCounters.Inlines.OfType<Run>().Select(run => run.Text));
+        if (AutomationProperties.GetName(QueueCounters) != accessibleName)
+            AutomationProperties.SetName(QueueCounters, accessibleName);
 
         void Add(string caption, int count, string color)
         {
-            if (QueueCounters.Inlines.Count != 0)
-                QueueCounters.Inlines.Add(new Run(" | ") { Foreground = Brushes.SlateGray });
-            QueueCounters.Inlines.Add(new Run($"{caption}: {count}")
+            var text = $"{caption}: {count}";
+            if (!_counterRuns.TryGetValue(caption, out var run))
             {
-                Foreground = (Brush)new BrushConverter().ConvertFromString(count == 0 ? "#64748B" : color)!,
-            });
+                if (QueueCounters.Inlines.Count != 0)
+                    QueueCounters.Inlines.Add(new Run(" | ") { Foreground = Brushes.SlateGray });
+                run = new Run();
+                _counterRuns.Add(caption, run);
+                QueueCounters.Inlines.Add(run);
+            }
+            if (run.Text != text) run.Text = text;
+            var foreground = (Color)ColorConverter.ConvertFromString(count == 0 ? "#64748B" : color);
+            if (run.Foreground is not SolidColorBrush brush || brush.Color != foreground)
+            {
+                var next = new SolidColorBrush(foreground);
+                next.Freeze();
+                run.Foreground = next;
+            }
         }
     }
 
@@ -1151,9 +1250,24 @@ public partial class BatchCutWindow : GeometryWindow
     {
         var text = _selected is { } row
             ? row.DescribeProtocol()
-            : ReviewJobs.SelectedItems.Count > 1 ? "Wähle einen einzelnen Auftrag für das Protokoll aus."
+            : _boxes.Any(box => box.SelectedItems.Count > 1) ? "Wähle einen einzelnen Auftrag für das Protokoll aus."
             : "Wähle einen Auftrag aus.";
-        if (ProtocolBox.Text != text) ProtocolBox.Text = text;
+        var sameRow = ReferenceEquals(_selected, _protocolRow);
+        _protocolRow = _selected;
+        if (ProtocolBox.Text == text) return;
+        if (!sameRow)
+        {
+            ProtocolBox.Text = text;
+            return;
+        }
+        var start = ProtocolBox.SelectionStart;
+        var length = ProtocolBox.SelectionLength;
+        var vertical = ProtocolBox.VerticalOffset;
+        var horizontal = ProtocolBox.HorizontalOffset;
+        ProtocolBox.Text = text;
+        ProtocolBox.Select(Math.Min(start, text.Length), Math.Min(length, Math.Max(0, text.Length - start)));
+        ProtocolBox.ScrollToVerticalOffset(vertical);
+        ProtocolBox.ScrollToHorizontalOffset(horizontal);
     }
 
     private sealed class BatchProgress : IProgress<BatchCutUpdate>
@@ -1276,6 +1390,7 @@ internal sealed class BatchCutRow(BatchCutJob job, Func<IProgress<CutProgressUpd
     {
         if (_outcome is not null) return;
         var previous = StatusText;
+        var previousTone = StatusTone;
         State = update.Status;
         _outcome = update.Outcome;
         if (update.Progress is { Kind: CutProgressKind.Progress } progress)
@@ -1296,10 +1411,9 @@ internal sealed class BatchCutRow(BatchCutJob job, Func<IProgress<CutProgressUpd
             _latestPhase = "Auftrag beendet …";
         }
         if (StatusText != previous)
-        {
             PropertyChanged?.Invoke(this, new(nameof(StatusText)));
+        if (StatusTone != previousTone)
             PropertyChanged?.Invoke(this, new(nameof(StatusTone)));
-        }
     }
 
     internal string DescribeProtocol(bool includeRevisionParent = true)

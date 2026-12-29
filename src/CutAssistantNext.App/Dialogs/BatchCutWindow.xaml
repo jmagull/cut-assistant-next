@@ -102,7 +102,7 @@
             </DockPanel>
             <DockPanel>
                 <TextBlock DockPanel.Dock="Top" Text="Erledigt" Style="{StaticResource ColumnHeading}" />
-                <ListBox x:Name="CompletedJobs" Style="{StaticResource QueueColumn}" AutomationProperties.Name="Erledigt" SelectionChanged="Jobs_SelectionChanged" />
+                <ListBox x:Name="CompletedJobs" Style="{StaticResource QueueColumn}" AutomationProperties.Name="Erledigt" SelectionMode="Extended" SelectionChanged="Jobs_SelectionChanged" />
             </DockPanel>
         </UniformGrid>
         <TextBlock Grid.Row="2" Margin="0,14,0,5" Text="Protokoll des ausgewählten Auftrags"
@@ -157,17 +157,29 @@
             <Button x:Name="UploadCutlistButton" Content="Cutlist auf Server hochladen" Click="UploadCutlist_Click"
                     Padding="10,5" Margin="0,0,8,4" Visibility="Collapsed" />
             <controls:CutlistFeedbackBanner x:Name="RatingFeedback" Margin="0,0,8,4" />
-            <TextBlock x:Name="UploadFeedback" Padding="0,5,0,0" TextWrapping="Wrap" MaxWidth="560"
-                       Foreground="#1F2937" Visibility="Collapsed" />
+            <TextBlock x:Name="UploadFeedback" Padding="0,5,0,0" TextWrapping="Wrap" MaxWidth="560" Visibility="Collapsed">
+                <TextBlock.Style>
+                    <Style TargetType="TextBlock">
+                        <Setter Property="Foreground" Value="#1F2937" />
+                        <Style.Triggers>
+                            <Trigger Property="Tag" Value="Error">
+                                <Setter Property="Foreground" Value="#B91C1C" />
+                                <Setter Property="FontWeight" Value="Bold" />
+                            </Trigger>
+                        </Style.Triggers>
+                    </Style>
+                </TextBlock.Style>
+            </TextBlock>
         </WrapPanel>
         <StackPanel Grid.Row="5" Margin="0,8,0,0">
         <TextBlock x:Name="QueueCounters" FontWeight="Bold" FontSize="13" TextWrapping="Wrap" Margin="0,0,0,8" />
         <DockPanel LastChildFill="True">
             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
                 <Button x:Name="RemoveButton" Content="Entfernen" Click="RemoveButton_Click" Padding="12,6" Margin="8,0,0,0" />
+                <Button x:Name="RemoveCompletedButton" Content="Erledigte entfernen" Click="RemoveCompleted_Click" Padding="12,6" Margin="8,0,0,0" />
                 <Button x:Name="StartQueueButton" Content="Batch starten" Click="StartQueueButton_Click" Padding="12,6" Margin="8,0,0,0" />
                 <Button x:Name="CancelQueueButton" Content="Batch abbrechen" Click="CancelQueueButton_Click" Padding="12,6" Margin="8,0,0,0" />
-                <Button x:Name="CloseButton" Content="Schließen" Click="CloseButton_Click" Padding="12,6" Margin="8,0,0,0" />
+                <Button x:Name="CloseButton" Content="In den Hintergrund" Click="CloseButton_Click" Padding="12,6" Margin="8,0,0,0" />
             </StackPanel>
             <TextBlock x:Name="QueueStatus" VerticalAlignment="Center" TextWrapping="Wrap">
                 <TextBlock.Style>
