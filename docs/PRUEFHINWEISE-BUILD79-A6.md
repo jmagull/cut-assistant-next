@@ -1,6 +1,6 @@
 # Build 79 – A6: Cutlist-Laderückfragen
 
-Stand: 29.12.2026. Portable-Prüffassung 2.0.0.79, aufgebaut auf dem persönlich abgenommenen A1–A5-Funktionsstand `e9da2232b9a02371a8bd4961b89b8e14d684632a` und dessen Dokumentationscommit `fa2b5a065332a71502557c601962d65fd441a12d`. Die ursprüngliche Portable und ihre 5/5-Abnahme bleiben unverändert erhalten. A6 ist eigenständig abzunehmen.
+Stand: 29.12.2026. Portable-Prüffassung 2.0.0.79, aufgebaut auf dem persönlich abgenommenen A1–A5-Funktionsstand `e9da2232b9a02371a8bd4961b89b8e14d684632a` und dessen Dokumentationscommit `fa2b5a065332a71502557c601962d65fd441a12d`. Die ursprüngliche Portable und ihre 5/5-Abnahme bleiben unverändert erhalten. A6 wurde nach der Nachkorrektur eigenständig mit 5/5 Prüfpunkten persönlich abgenommen; siehe Abschlussnachweis unten.
 
 ## Persönliche Prüfanleitung
 
@@ -15,7 +15,7 @@ Nur eigene Prüffälle bzw. vorhandene passende lokale/Server-Cutlists verwenden
 | A6.5 | CAN vollständig schließen, erneut starten; Einstellungen und Laden kontrollieren. Danach gegebenenfalls auf „Nachfragen“ zurückstellen. | Beide Einstellungen bleiben unabhängig erhalten. Auch beim Laden eines passenden Server-Treffers gilt die Wahl. |
 | A6.6 | Mit ungesicherter Schnittarbeit eine andere Cutlist laden und die Ersatzfrage mit Nein beantworten; anschließend normale Bedienung fortsetzen. | Keine automatische Übernahme, keine Änderung der Original-Cutlist; Meldungen ruhig und keine zusätzlichen Erfolgsdialoge. |
 
-Persönlicher Status (29.12.2026): Darstellung der beiden Einstellungen, automatische 25 → 50-fps-Umrechnung ohne Bestätigungsabfrage und dezente Statushinweise erfolgreich persönlich geprüft. Der erste A6-Stand zeigte noch die Dialoge „Alternative Cutlist“ und „Cutlist laden“ in bestimmten Ladeabläufen; daher keine vollständige Abnahme. **Nachprüfung der korrigierten Ladewege offen.** Die automatisierten Tests nutzen synthetische, nachweisbare Bildraster und simulierte Serverantworten; echte Filmübergänge und visuelle Ruhe werden persönlich geprüft. Keine Pflicht, bereits persönlich abgenommene A1–A5 erneut umfassend zu testen.
+Persönlicher Zwischenstand vor der Nachkorrektur (29.12.2026): Darstellung der beiden Einstellungen, automatische 25 → 50-fps-Umrechnung ohne Bestätigungsabfrage und dezente Statushinweise erfolgreich persönlich geprüft. Der erste A6-Stand zeigte noch die Dialoge „Alternative Cutlist“ und „Cutlist laden“ in bestimmten Ladeabläufen; die vollständige Abnahme wurde deshalb zunächst zurückgestellt. Die abschließende Nachprüfung ist unten dokumentiert. Die automatisierten Tests nutzen synthetische, nachweisbare Bildraster und simulierte Serverantworten; echte Filmübergänge und visuelle Ruhe werden persönlich geprüft. Keine Pflicht, bereits persönlich abgenommene A1–A5 erneut umfassend zu testen.
 
 ## Technischer Umfang
 
@@ -57,3 +57,15 @@ Technischer Nachweis der Nachkorrektur:
 - Persönliche Nachprüfung: mit den bereits verwendeten alternativen Cutlists die vier Varianten aus der Tabelle prüfen. Besonders bei beiden aktiven Automatiken einmal über die Server-/lokale Suche und einmal direkt lokal laden. Die tatsächliche visuelle Darstellung und die Persistenz im regulären Benutzerprofil nach CAN-Neustart bleiben persönlich prüfbar.
 
 Neue Portable: `artifacts/prueffassung-2.0.0-build79-a6-nachkorrektur/Portable/CutAssistantNext.App.exe`; TRX, Buildprotokoll, Dateimanifest und Sicherung befinden sich im zugehörigen Paketordner. Keine Installation oder Veröffentlichung; Cluster B bleibt zurückgestellt.
+
+## Persönliche Abschlussabnahme A6 (29.12.2026)
+
+Der Anwender hat die fünf Prüfpunkte der kompakten Nachprüfcheckliste zur Portable-Prüffassung der Nachkorrektur (Funktionscommit `17a9874ee9ad2df23ede3df609cf248a874f350a`) ausdrücklich als erfolgreich gemeldet:
+
+1. **OK:** Beide Einstellungen auf „Nachfragen“: bisherige Rückfragen erscheinen.
+2. **OK:** Nur „Direkt laden“: ausschließlich notwendige Bildratenrückfrage erscheint.
+3. **OK:** Nur automatische Bildratenumrechnung: ausschließlich Größen-/Qualitätsrückfragen erscheinen.
+4. **OK:** Beide Automatiken aktiv: keine zusätzlichen informativen Rückfragen; Statushinweise bleiben sichtbar.
+5. **OK:** CAN-Neustart: Einstellungen bleiben erhalten.
+
+**Ergebnis: 5/5 persönliche Nachprüfpunkte bestanden. A6 und damit Cluster A (A1–A6) sind im vereinbarten Umfang persönlich abgenommen.** Die bereits persönlich erfolgreichen Prüfungen des ersten A6-Stands bleiben gültig. Nicht ausdrücklich einzeln gemeldete Ladewege, Umrechnungsrichtungen, Schutz- und Fehlerfälle werden nicht zusätzlich als persönlich geprüft gewertet; dafür gelten die gezielten automatisierten Nachweise (637/637). Kein vollständiger Regressionstest. Die geprüfte Portable einschließlich des historischen Paketberichts bleibt unverändert. Kein neuer Build, keine Paketierung, keine Veröffentlichung, kein Merge nach main und keine Freigabe für Cluster B aus dieser Rückmeldung ableiten.
