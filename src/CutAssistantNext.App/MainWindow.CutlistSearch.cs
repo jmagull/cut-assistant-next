@@ -61,25 +61,8 @@ public partial class MainWindow
             await search;
             if (!accepted || dialog.SelectedResult is not { } selected || !IsCurrentCutlistContext(context)) return;
 
-            if (selected.IsAlternative)
-            {
-                var warning = selected.IsAlternativeQuality
-                    ? "Die Cutlist stammt aus einer anderen Aufnahmequalität. " +
-                      "Eine abweichende Dateigröße ist dabei erwartbar. Bitte kontrolliere Bildrate und Schnittgrenzen.\n\nCutlist laden?"
-                    : "Die Cutlist stammt aus einem anderen Containerformat. " +
-                      "Bitte kontrolliere Zeitbasis und Schnittgrenzen.\n\nCutlist laden?";
-                if (MessageBox.Show(this, warning, "Alternative Cutlist", MessageBoxButton.YesNo,
-                        MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes)
-                    return;
-            }
-
-            // The selected document is re-read or downloaded without touching any local cutlist for writing.
-            var imported = await CutlistSelectionReader.ReadAsync(selected, context.FilePath, client.DownloadBytesAsync,
+            await LoadSelectedCutlistAsync(selected, context, duration, client.DownloadBytesAsync,
                 _mediaInputCancellation.Token);
-            if (IsCurrentCutlistContext(context))
-                await LoadCutlistDocument(imported.Document, duration, imported.LocalFilePath, imported.ServerSource,
-                    confirmedAlternative: selected.Local is not null && selected.IsAlternative,
-                    fromServer: selected.Server is not null);
 
             async Task<CutlistSourceResult> SearchServerAsync(CancellationToken token)
             {
@@ -114,5 +97,15 @@ public partial class MainWindow
             if (!_isClosed) LoadServerCutlistButton.IsEnabled = true;
         }
 
+    }
+
+    internal async Task LoadSelectedCutlistAsync(CutlistResultRow selected, CutlistMediaContext context, TimeSpan duration,
+        Func<string, string, CancellationToken, Task<byte[]>> download, CancellationToken token)
+    {
+        // Verify the actual document before applying the common import preferences.
+        var imported = await CutlistSelectionReader.ReadAsync(selected, context.FilePath, download, token);
+        if (IsCurrentCutlistContext(context))
+            await LoadCutlistDocument(imported.Document, duration, imported.LocalFilePath, imported.ServerSource,
+                fromServer: selected.Server is not null);
     }
 }

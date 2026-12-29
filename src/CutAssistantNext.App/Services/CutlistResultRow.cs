@@ -121,9 +121,9 @@ internal sealed class CutlistResultRow
             else if (expected != actual)
                 reasons.Add(CutlistFileSizeCompatibilityDetector.FindMismatch(expected, actual) is null
                     ? "Dateigröße weicht innerhalb der bisherigen 5-%-Toleranz ab."
-                    : "Dateigröße weicht um mehr als 5 % ab; vorhandene Rückfrage beim Laden beachten.");
+                    : "Dateigröße weicht um mehr als 5 % ab; Hinweis beim Laden beachten.");
             if (isAlternative && CutlistFrameRateConversion.CanConvert(document, context.Analysis, match))
-                reasons.Add("Abweichende Bildrate: CAN prüft die Bildgrenzen und fragt vor der Übernahme nach.");
+                reasons.Add("Abweichende Bildrate: CAN prüft die Bildgrenzen und berücksichtigt die Einstellung zur Bildratenumrechnung.");
             else
             {
                 var review = CutlistImportReview.Analyze(document, duration, context.Analysis);

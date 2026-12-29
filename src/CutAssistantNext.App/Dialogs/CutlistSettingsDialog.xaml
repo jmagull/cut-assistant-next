@@ -78,7 +78,7 @@
                                   SelectedValuePath="Value"
                                   SelectedValue="{Binding FrameRateLoad, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
                         <TextBlock Margin="0,6,0,0" Foreground="#6B7280" TextWrapping="Wrap"
-                                   Text="Gilt für lokale und Server-Cutlists. Prüfungen der Aufnahmezuordnung und Schnittgrenzen bleiben erhalten; Hinweise erscheinen im Statusbereich." />
+                                   Text="Direkt laden gilt auch für eindeutig zugeordnete alternative Aufnahmequalitäten und Container. Gilt für lokale und Server-Cutlists; Aufnahmezuordnung und Schnittgrenzen werden weiterhin geprüft." />
                     </StackPanel>
                 </Border>
 

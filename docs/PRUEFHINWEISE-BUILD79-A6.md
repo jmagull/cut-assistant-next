@@ -10,22 +10,22 @@ Nur eigene Prüffälle bzw. vorhandene passende lokale/Server-Cutlists verwenden
 | --- | --- | --- |
 | A6.1 | Einstellungen → Cutlists → Cutlist laden öffnen. | Zwei unabhängige Auswahlfelder, beide zunächst „Nachfragen“, sofern noch keine A6-Auswahl gespeichert wurde. |
 | A6.2 | Eine passende Cutlist mit deutlicher Größenabweichung bei „Nachfragen“ laden und zunächst Nein wählen; anschließend „Direkt laden“ speichern und erneut laden. | Nein belässt die bisherige Arbeit. Bei Direkt laden keine Größenrückfrage, aber sichtbarer Hinweis „Cutlist geladen – abweichende Dateigröße. Bitte Schnittgrenzen prüfen.“. |
-| A6.3 | Für eine passende alternative Aufnahme zuerst „Nachfragen“ belassen, anschließend „Automatisch umrechnen und laden“ speichern. Cutlists zwischen 25/50 fps ausprobieren, soweit das Material verfügbar ist. | Umrechnung und tatsächliche Zielbildgrenzen wie bisher. Keine separate Umrechnungsbestätigung bei Automatik; „Cutlist umgerechnet und geladen.“ sowie der fachliche Hinweis. Andere Zuordnungsfragen bleiben bestehen. |
-| A6.4 | Eine Cutlist mit beiden Abweichungen laden: erst nur Größenautomatik, dann nur Bildratenautomatik, anschließend beide aktiv. | Nur die jeweils abgewählte Bestätigung entfällt. Bei erfolgreichem Laden sind beide Statusinformationen sichtbar, ohne zusätzlichen OK-Dialog. |
+| A6.3 | Für eine passende alternative Aufnahme zuerst „Nachfragen“ belassen, anschließend „Automatisch umrechnen und laden“ speichern. Cutlists zwischen 25/50 fps ausprobieren, soweit das Material verfügbar ist. | Umrechnung und tatsächliche Zielbildgrenzen wie bisher. Keine separate Umrechnungsbestätigung bei Automatik; „Cutlist umgerechnet und geladen.“ sowie der fachliche Hinweis. Notwendige Schutzabfragen bleiben bestehen. |
+| A6.4 | Eine zulässige Cutlist anderer Qualität mit beiden Abweichungen laden: beide Nachfragen, nur Größenautomatik, nur Bildratenautomatik, beide Automatiken. Über die Suche und beim direkten lokalen Laden testen. | Entsprechend der Einstellung nur die Format-/Größen- bzw. FPS-Rückfragen; bei beiden Automatiken keine dieser Rückfragen. Bei erfolgreichem Laden bleiben alle relevanten Statusinformationen sichtbar. |
 | A6.5 | CAN vollständig schließen, erneut starten; Einstellungen und Laden kontrollieren. Danach gegebenenfalls auf „Nachfragen“ zurückstellen. | Beide Einstellungen bleiben unabhängig erhalten. Auch beim Laden eines passenden Server-Treffers gilt die Wahl. |
 | A6.6 | Mit ungesicherter Schnittarbeit eine andere Cutlist laden und die Ersatzfrage mit Nein beantworten; anschließend normale Bedienung fortsetzen. | Keine automatische Übernahme, keine Änderung der Original-Cutlist; Meldungen ruhig und keine zusätzlichen Erfolgsdialoge. |
 
-Persönlicher Status: **A6 offen**. Die automatisierten Tests nutzen synthetische, nachweisbare Bildraster und simulierte Serverantworten; echte Filmübergänge und visuelle Ruhe werden persönlich geprüft. Keine Pflicht, bereits persönlich abgenommene A1–A5 erneut umfassend zu testen.
+Persönlicher Status (29.12.2026): Darstellung der beiden Einstellungen, automatische 25 → 50-fps-Umrechnung ohne Bestätigungsabfrage und dezente Statushinweise erfolgreich persönlich geprüft. Der erste A6-Stand zeigte noch die Dialoge „Alternative Cutlist“ und „Cutlist laden“ in bestimmten Ladeabläufen; daher keine vollständige Abnahme. **Nachprüfung der korrigierten Ladewege offen.** Die automatisierten Tests nutzen synthetische, nachweisbare Bildraster und simulierte Serverantworten; echte Filmübergänge und visuelle Ruhe werden persönlich geprüft. Keine Pflicht, bereits persönlich abgenommene A1–A5 erneut umfassend zu testen.
 
 ## Technischer Umfang
 
 - `CutlistSettingsStore` speichert beide Optionen getrennt mit stabilen Namenswerten. Fehlende/ungültige optionale Werte fallen einzeln auf `Ask` zurück, ohne andere gültige Einstellungen zu verwerfen. Dialogabbruch speichert nichts.
 - `LoadCutlistDocument` ist der gemeinsame Ladepfad für lokale und heruntergeladene Cutlists. Die bestehende Erkennung der Größenabweichung und der vollständige Bildraten-Konvertierungspfad bleiben erhalten. Nur die beiden jeweiligen Bestätigungen werden von der Auswahl abhängig gemacht.
-- Die abweichende Aufnahmezuordnung, der Schutz ungesicherter Arbeit, technische Fehler und Endfragment-Entscheidungen bleiben unabhängig. Die ursprüngliche lokale Cutlist wird nicht geändert; bestehende Herkunfts-, Ausgabe- und Überschreibprüfungen bleiben erhalten. Nicht unterstützte Bildraten, nicht eindeutige Aufnahmen und nicht nachweisbare Zielbildgrenzen verhindern weiterhin eine unzulässige Umrechnung.
+- Nachkorrektur: „Alternative Cutlist“ wurde aus dem Suchdialog in den gemeinsamen Ladepfad verschoben, nachdem der konkrete Treffer erneut gelesen bzw. heruntergeladen und auf seine Herkunft geprüft wurde. Direkt laden unterdrückt die rein informativen Rückfragen bei eindeutig zugeordneten alternativen Qualitäten oder Containern und bei Größenabweichungen. Die Entscheidung für Bildratenumrechnung bleibt getrennt. Unklare oder andere Aufnahmezuordnung, der Schutz ungesicherter Arbeit, technische Fehler und Endfragment-Entscheidungen bleiben unabhängig. Die ursprüngliche lokale Cutlist wird nicht geändert; bestehende Herkunfts-, Ausgabe- und Überschreibprüfungen bleiben erhalten. Nicht unterstützte Bildraten, nicht eindeutige Aufnahmen und nicht nachweisbare Zielbildgrenzen verhindern weiterhin eine unzulässige Umrechnung.
 - Der vorhandene nicht fokussierbare Statusbereich zeigt die genaue Größenwarnung als dauerhaften Hinweis und bei Umrechnung weiterhin die bisherige zeitlich begrenzte Erfolgsmeldung mit fachlicher Schnittübergangswarnung. Tritt nur die Größenabweichung auf, bestätigt der Hinweis selbst das Laden, ohne doppelte Erfolgsmeldung. Keine neue Animation, kein zusätzliches Fenster.
 - Keine Änderung an MP4Box, otr-can oder otr-can Light; keine Installation, Veröffentlichung, Übernahme nach main oder Vorziehen von Cluster B.
 
-## Automatisierte Nachweise
+## Automatisierte Nachweise des ursprünglichen A6-Stands
 
 - Release-Build Solution: 0 Fehler, 0 Warnungen, unveränderte Paketabhängigkeiten und Lockfiles. Offline ohne neuen NuGet-Sicherheitsdatenabruf (`NuGetAudit=false`). Dateiversion 2.0.0.79.
 - Gezielter App-Regressionslauf: **598/598 bestanden**, 0 Fehler, 0 übersprungen; `build79-a6.trx`. Filter: Cutlist, CutToolLayoutTests, SerialBatchCutQueueTests, BatchCut, WindowGeometryPersistenceTests (einschließlich der zuvor geprüften A1–A5-Regressionsgruppen).
@@ -34,3 +34,26 @@ Persönlicher Status: **A6 offen**. Die automatisierten Tests nutzen synthetisch
 - Einstellungen: alle vier Kombinationen, Wiederherstellung aus neuer Store-/Dialoginstanz, Abbrechen ohne Speicherung, Altprofile und sichere unabhängige Rückfallwerte bei ungültigen JSON-Einträgen. Der vollständige CAN-Neustart im regulären Benutzerprofil bleibt Teil der persönlichen Abnahme.
 - Statusbereich: persistente Größenwarnung, kombinierte Umrechnungs-Erfolgsmeldung, Ablauf der Erfolgsmeldung ohne Verlust des fachlichen Hinweises, Rücksetzung beim nächsten normalen Import. Kein künstlich provozierter realer Servervorgang oder Realfilmschnitt. Kein vollständiger Regressionstest aller Testprojekte.
 - Paketvergleich: Core-, Cutlists- und Media-DLLs sowie alle nativen Schnittwerkzeuge bleiben byteidentisch zur geprüften A1–A5-Fassung. Die drei Spotlight-DLLs enthalten nach dem neuen Build einen anderen Git-Commit in ihrer generierten `AssemblyInformationalVersion`; ihre Hashes sind deshalb nicht identisch. Gitlink, Quellstand und Vergleich aller 464 Methoden-IL-Körper (150 Core, 107 Media, 207 Wpf) bestätigen unveränderten Programmcode. Die neue Portable verwendet die tatsächlich getesteten Bibliotheken und nicht nachträglich ausgetauschte DLLs.
+
+## Nachkorrektur nach persönlichem Praxistest (29.12.2026)
+
+Ausgangscommit: `fbf7f839a28b3b7ab1751a7f3784a53998320334`. Die frühere Portable bleibt unverändert (674/674 Dateien erneut SHA-256-geprüft). Die Ursache lag in der vorgelagerten modalen Bestätigung der Suchergebnisse und in der separaten Zuordnungsabfrage beim direkten Laden lokaler alternativer Cutlists. Beide verwenden nun dieselbe Entscheidung anhand der tatsächlich eingelesenen Cutlist. Die Suchtreffer-Identitätsprüfung bleibt erhalten.
+
+| Größe/Qualität/Container | Bildratenumrechnung | Erwartete informative Rückfragen |
+| --- | --- | --- |
+| Nachfragen | Nachfragen | Jeweils bei tatsächlich vorhandener Abweichung |
+| Direkt laden | Nachfragen | Nur zur erforderlichen Umrechnung |
+| Nachfragen | Automatisch | Nur zu Größe/Qualität/Container |
+| Direkt laden | Automatisch | Keine |
+
+Der Schutz ungesicherter Schnittarbeit, die ausdrückliche Entscheidung bei nicht eindeutig zuordenbaren lokalen Vorlagen, die Übernahmeprüfung von Suchtreffern sowie Fehler- und Endfragmententscheidungen sind hiervon ausgenommen. Alternative Formate bleiben gegen Überschreiben geschützt.
+
+Technischer Nachweis der Nachkorrektur:
+
+- Release-Build: **0 Fehler, 0 Warnungen**, mit deaktivierter Werkzeugtelemetrie, offline ohne Paketabruf (`--no-restore`, `NuGetAudit=false`). Erster Versuch wegen eines externen Telemetrieversuchs gestoppt; der lokal ausgeführte Gegenlauf war erfolgreich.
+- App-Regression: **632/632**, Cutlists-Größenprüfung: **5/5**, insgesamt **637/637** bestanden, 0 Fehler, 0 übersprungen.
+- 57 Ladevarianten: direkt lokal, lokaler Suchtreffer, Server-Suchtreffer; vier Einstellungskombinationen bei 25 → 50 und 50 → 25 fps; alleinige Größen-, Qualitäts- und Containerabweichungen, kombinierte Formatabweichung sowie unveränderte Zuordnung. Exakte Reihenfolge der Rückfragen, Zielbildgrenzen, fachliche Statushinweise und Schutz der lokalen Datei geprüft.
+- Acht Verweigerungs-/Validierungsfälle und zwei zusätzliche Identitätsprüfungen: nach der Suche veränderte lokale Datei bzw. Serverantwort mit falscher Aufnahme werden selbst bei beiden Automatiken nicht übernommen. Kein tatsächlicher Server-Upload und kein Realfilmschnitt.
+- Persönliche Nachprüfung: mit den bereits verwendeten alternativen Cutlists die vier Varianten aus der Tabelle prüfen. Besonders bei beiden aktiven Automatiken einmal über die Server-/lokale Suche und einmal direkt lokal laden. Die tatsächliche visuelle Darstellung und die Persistenz im regulären Benutzerprofil nach CAN-Neustart bleiben persönlich prüfbar.
+
+Neue Portable: `artifacts/prueffassung-2.0.0-build79-a6-nachkorrektur/Portable/CutAssistantNext.App.exe`; TRX, Buildprotokoll, Dateimanifest und Sicherung befinden sich im zugehörigen Paketordner. Keine Installation oder Veröffentlichung; Cluster B bleibt zurückgestellt.

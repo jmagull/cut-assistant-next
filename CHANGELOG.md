@@ -12,7 +12,8 @@
 
 - Unter Einstellungen → Cutlists → Cutlist laden lassen sich zwei Rückfragen unabhängig konfigurieren: abweichende Mediendateigröße (**Nachfragen / Direkt laden**) und Bildratenumrechnung 25 ↔ 50 fps (**Nachfragen / Automatisch umrechnen und laden**).
 - Standard für bestehende und neue Profile: jeweils Nachfragen. Die gespeicherten Werte gelten für lokale und Server-Cutlists; bei beiden Abweichungen werden beide Statusinformationen angezeigt. Die Warnung zur Dateigröße bleibt bis zum nächsten erfolgreichen Import oder Medienwechsel sichtbar.
-- Unveränderte technische Prüfung, Aufnahmezuordnung, Umrechnungsalgorithmus, Original-, Herkunfts- und Überschreibschutz; kein pauschaler Expertenmodus. A1–A5 bleiben persönlich abgenommen, A6 wartet auf die persönliche Abnahme. [Prüfhinweise A6](docs/PRUEFHINWEISE-BUILD79-A6.md).
+- Nachkorrektur: „Direkt laden“ berücksichtigt nun auch eindeutig zugeordnete alternative Aufnahmequalitäten/Container, sowohl bei direkt geöffneten lokalen Cutlists als auch bei lokalen und Server-Suchergebnissen. Der entsprechende Hinweis erscheint im Statusbereich. Bei beiden aktiven Automatiken entfallen alle rein informativen Rückfragen zu Größe, Qualität/Container und 25/50-fps-Umrechnung.
+- Unveränderte technische Prüfung, Aufnahmezuordnung, Umrechnungsalgorithmus, Original-, Herkunfts- und Überschreibschutz; kein pauschaler Expertenmodus. A1–A5 bleiben persönlich abgenommen; A6-Einstellungen, Umrechnung 25 → 50 fps und Statusdarstellung persönlich akzeptiert; Nachprüfung offen. [Prüfhinweise A6](docs/PRUEFHINWEISE-BUILD79-A6.md).
 
 ## 2.0.0.77 – endgültige Release-Freigabe (27.12.2026)
 

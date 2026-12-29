@@ -1752,10 +1752,30 @@ public partial class MainWindow : GeometryWindow
         try
         {
             var settings = (CutlistImportSettingsStore ?? new CutlistSettingsStore()).Load() ?? CutlistSettings.CreateDefault();
+            var recordingMatch = CutlistRecordingIdentity.Compare(_viewModel.FilePath, document.General.ApplyToFile);
+            var alternativeNotice = recordingMatch switch
+            {
+                CutlistRecordingMatch.AlternativeQuality =>
+                    "Die Cutlist stammt aus einer anderen Aufnahmequalität. Eine abweichende Dateigröße ist dabei erwartbar. Bitte kontrolliere Bildrate und Schnittgrenzen.",
+                CutlistRecordingMatch.AlternativeContainer =>
+                    "Die Cutlist stammt aus einem anderen Containerformat. Bitte kontrolliere Zeitbasis und Schnittgrenzen.",
+                CutlistRecordingMatch.AlternativeQualityAndContainer =>
+                    "Die Cutlist stammt aus einer anderen Aufnahmequalität und einem anderen Containerformat. Bitte kontrolliere Bildrate, Zeitbasis und Schnittgrenzen.",
+                _ => null
+            };
+            if (alternativeNotice is not null && !confirmedAlternative &&
+                settings.FileSizeLoad != CutlistFileSizeLoadPreference.LoadDirectly)
+            {
+                var message = alternativeNotice + "\n\nCutlist laden?";
+                if (!(CutlistCompatibilityPrompt?.Invoke("Alternative Cutlist", message) ??
+                    MessageBox.Show(this, message, "Alternative Cutlist", MessageBoxButton.YesNo,
+                        MessageBoxImage.Warning, MessageBoxResult.No) == MessageBoxResult.Yes))
+                    return;
+            }
             if (uploadCandidatePath is not null && !LocalCutlistImport.ConfirmAssignment(
                     _viewModel.FilePath, document.General.ApplyToFile, message => CutlistCompatibilityPrompt?.Invoke("Cutlist als Vorlage laden", message) ?? MessageBox.Show(
                         this, message, "Cutlist als Vorlage laden", MessageBoxButton.YesNo,
-                        MessageBoxImage.Warning, MessageBoxResult.No) == MessageBoxResult.Yes, confirmedAlternative))
+                        MessageBoxImage.Warning, MessageBoxResult.No) == MessageBoxResult.Yes, alternativeNotice is not null))
                 return;
 
             var fileSizeMismatch =
@@ -1793,7 +1813,6 @@ public partial class MainWindow : GeometryWindow
             var videoEnd = CutlistImportReview.GetVideoEnd(media, mediaDuration);
             var sourceFps = document.General.FramesPerSecond;
             var targetFps = media?.VideoStreams.FirstOrDefault()?.FramesPerSecond;
-            var recordingMatch = CutlistRecordingIdentity.Compare(_viewModel.FilePath, document.General.ApplyToFile);
             var frameRateConverted = CutlistFrameRateConversion.IsMismatch(sourceFps, targetFps);
             var preparedDocument = document;
             if (frameRateConverted)
@@ -1905,7 +1924,9 @@ public partial class MainWindow : GeometryWindow
             _logger.Information(
                 $"Cutlist wurde geladen: {document.General.ApplyToFile}");
 
-            CutlistFeedback.ShowLoaded(feedbackOperation, frameRateConverted, review.FrameRateNotice,
+            var notice = string.Join("\n", new[] { alternativeNotice, review.FrameRateNotice }
+                .Where(message => !string.IsNullOrWhiteSpace(message)));
+            CutlistFeedback.ShowLoaded(feedbackOperation, frameRateConverted, notice,
                 fileSizeMismatch: fileSizeMismatch is not null);
         }
         catch (Exception exception)
