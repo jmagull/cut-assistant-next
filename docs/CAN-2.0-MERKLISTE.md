@@ -2,7 +2,7 @@
 
 ## Build 79 · Cluster A (29.12.2026)
 
-Verbindliche Basis: veröffentlichter Build 77. Build 78 bleibt ein separater, nicht übernommener Entwicklungsstand. Die Arbeiten A1–A5 sind für die persönliche Abnahme als Portable-Prüffassung vorgesehen: flackerarme inkrementelle Aktualisierung, Sammelupload mit gemeinsamer Bestätigung, nicht blockierende Upload-Erfolgsmeldungen, gemeinsames Entfernen erledigter Einträge und Hintergrundbetrieb bei erhaltener Batch-Sitzung. [Prüfhinweise](PRUEFHINWEISE-BUILD79-CLUSTER-A.md). Persönliche Abnahme ausstehend; Cluster B und alle übrigen Vormerkungen bleiben zurückgestellt.
+Verbindliche Basis: veröffentlichter Build 77. Build 78 bleibt ein separater, nicht übernommener Entwicklungsstand. Die Arbeiten A1–A5 sind umgesetzt und in der Portable-Prüffassung 2.0.0.79 am 29.12.2026 persönlich mit 5/5 bestandenen Prüfpunkten abgenommen: flackerarme inkrementelle Aktualisierung, Sammelupload mit gemeinsamer Bestätigung, nicht blockierende Upload-Erfolgsmeldungen, gemeinsames Entfernen erledigter Einträge und Hintergrundbetrieb bei erhaltener Batch-Sitzung. Gezielte automatisierte Regression 232/232 bestanden. [Prüf- und Abnahmenachweis](PRUEFHINWEISE-BUILD79-CLUSTER-A.md). Cluster B und alle übrigen Vormerkungen bleiben bis zum ausdrücklichen Folgeauftrag zurückgestellt.
 
 ## Build 77 · Weitere Entwicklungsplanung (22.12.2026)
 
@@ -44,7 +44,7 @@ Reihenfolge, Prioritäten und konkrete Abnahmekriterien werden erst für die jew
 
 | Thema | Vorgemerkter Wunsch |
 | --- | --- |
-| Batch-CAN | Hintergrundverarbeitung: bestehender Sitzungserhalt in Build 79 Cluster A durch „In den Hintergrund“ ausdrücklich zugänglich; persönliche Abnahme ausstehend. Auto-Batch-CAN bleibt eigenständig offen. |
+| Batch-CAN | Hintergrundverarbeitung: bestehender Sitzungserhalt in Build 79 Cluster A durch „In den Hintergrund“ ausdrücklich zugänglich; persönlich abgenommen (29.12.2026, A5). Auto-Batch-CAN bleibt eigenständig offen. |
 | Halbierungssuche | Wahlweise sekundenbasiert suchen und die schnelle zeitbasierte Navigation nutzen. |
 | Mausbedienung | Die Reihenfolge Sekundensprung, Keyframe, Einzelbild prüfen. |
 | Sekundensprungweite | Das Auswahlfeld kompakter gestalten. |

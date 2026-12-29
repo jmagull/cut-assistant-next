@@ -12,7 +12,17 @@ Stand: 29.12.2026. Portable-Prüffassung 2.0.0.79, auf Grundlage des veröffentl
 | A4 | Freigegebene Filme in „Erledigt“ und mindestens einen noch ungeprüften Film in „Prüfen“ belassen. „Erledigte entfernen“ anklicken. | Nur die erledigten Auftragseinträge verschwinden. Kein Löschen von Film- oder Cutlist-Dateien, kein automatischer Upload, keine Bewertung. Offene Aufträge bleiben; Sitzungszähler bleiben erhalten. |
 | A5 | Während eines Schnitts „In den Hintergrund“ anklicken. Aus dem Hauptfenster Batch-CAN erneut öffnen; nach Schnittende nochmals aus- und einblenden. | Schnitt läuft durch, Batch-Sitzung mit Aufträgen, Status und Protokollen bleibt erhalten. Die Anwendung selbst wird nicht beendet. |
 
-Persönlicher Status: **A1–A5 offen**. Die automatisierten Tests ersetzen keine persönliche Beurteilung des visuellen Flackerns unter realer Last. Serverübertragungen dürfen bei der persönlichen Prüfung ausschließlich bewusst für eigene, tatsächlich zu veröffentlichende Fassungen erfolgen.
+## Persönliche Abnahme (29.12.2026)
+
+Der Anwender hat die folgende persönliche Abnahme der Portable-Prüffassung 2.0.0.79 zum Funktionscommit `e9da2232b9a02371a8bd4961b89b8e14d684632a` ausdrücklich gemeldet:
+
+- **OK: A1** – Mehrere Filme schneiden und Statusbereiche auf Flackern prüfen.
+- **OK: A2** – Mehrere Cutlists auswählen und gemeinsam bestätigt hochladen.
+- **OK: A3** – Erfolgsmeldungen ohne zusätzlichen OK-Klick prüfen.
+- **OK: A4** – Erledigte Aufträge gemeinsam entfernen; Dateien und offene Aufträge kontrollieren.
+- **OK: A5** – Während des Schnitts in den Hintergrund wechseln und Batch-CAN erneut öffnen.
+
+**Ergebnis: 5/5 persönliche Prüfpunkte bestanden; Cluster A persönlich abgenommen.** Insbesondere ist die Flackerprüfung im persönlichen Mehrfilm-Praxisbetrieb damit positiv bestätigt. Nicht einzeln gemeldete technische Sonderfälle werden weiterhin nur im Umfang der automatisierten Nachweise ausgewiesen. Die bereits geprüften Binärdateien und die ursprüngliche Paketdokumentation bleiben unverändert; die nachträgliche Abnahme wird separat dokumentiert. Keine Release-Freigabe, kein Merge nach main und keine Freigabe zur Implementierung von Cluster B aus dieser Rückmeldung ableiten.
 
 ## Technische Umsetzung und Abgrenzung
 
@@ -28,4 +38,4 @@ Persönlicher Status: **A1–A5 offen**. Die automatisierten Tests ersetzen kein
 - Gezielter App-Regressionslauf: **232/232 bestanden**, 0 Fehler, 0 übersprungen (TRX `build79-cluster-a-final.trx`). Filter: CutToolLayoutTests, SerialBatchCutQueueTests, CutlistUpload, CutlistRating, BatchCut, WindowGeometryPersistenceTests.
 - Neue Tests: stabile Zähler-Inlines und Auswahl bei zeitlich überlappenden Auftrags-/Fortschrittsereignissen, Erhaltung der Protokoll-Textauswahl, Hintergrund/Wiederöffnung derselben Sitzung; einmalige Sammelbestätigung, Nein ohne Versand, unabhängiger Teilfehler, geänderte Fassung nach Zustimmung, nicht ausgewählte und ungeprüfte Aufträge, Sitzungszähler, gemeinsames Entfernen ohne Dateilöschung. Vorhandener Test zu laufenden Serveraktionen prüft nun auch die Sperre des gemeinsamen Entfernens.
 - Zwischenläufe: fehlender expliziter NuGet-Cachepfad beim ersten Offline-Restore korrigiert; zwei Compilerfehler im neuen Test wegen eines falschen Progress-Konstruktors korrigiert; erster gezielter Lauf 231/232, ein neuer WPF-Test startete die asynchrone Operation ohne Dispatcher-Synchronisationskontext. Testaufruf nach bestehendem Testmuster korrigiert, abschließender Gegenlauf 232/232 grün. Keine abgeschwächte Produktionsprüfung.
-- Kein vollständiger Regressionstest aller Testprojekte und kein erneuter Realfilmschnitt verlangt oder durchgeführt. Schnittmotoren und Originalschutz sind nicht verändert; tatsächliche optische Ruhe und echte freiwillige Uploads gehören zur persönlichen Praxisabnahme.
+- Kein vollständiger Regressionstest aller Testprojekte verlangt oder durchgeführt. Schnittmotoren und Originalschutz sind nicht verändert. Der nachfolgende persönliche Realfilm- und Upload-Praxisnachweis ist oben separat dokumentiert; keine erneute Kompilierung oder Testwiederholung zur Dokumentation der Abnahme.

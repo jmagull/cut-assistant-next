@@ -6,7 +6,7 @@
 - Mehrfachauswahl in „Erledigt“: ausgewählte, hochladbare Cutlist-Fassungen gemeinsam bestätigen und nacheinander übertragen. Erfolg im Statusbereich, Fehler pro Auftrag und in der Zusammenfassung; keine zusätzlichen OK-Dialoge. Der Herkunfts- und Duplikatschutz bleibt erhalten.
 - „Erledigte entfernen“ blendet abgeschlossene Auftragseinträge gemeinsam aus, ohne Dateien zu löschen oder Sitzungszähler zurückzusetzen. Offene Aufträge und laufende Vorgänge bleiben geschützt.
 - „In den Hintergrund“ behält die aktuelle Batch-Sitzung und einen laufenden Schnitt bei; Wiederöffnung über das Hauptfenster. Das Verhalten beim Anwendungsende bleibt unverändert.
-- Basis ist der veröffentlichte Build 77. Build 78 wird übersprungen; keine Änderungen an den Schnittmotoren. Persönliche Abnahme von Cluster A steht aus. [Prüfhinweise](docs/PRUEFHINWEISE-BUILD79-CLUSTER-A.md).
+- Basis ist der veröffentlichte Build 77. Build 78 wird übersprungen; keine Änderungen an den Schnittmotoren. Persönliche Abnahme von Cluster A am 29.12.2026: 5/5 bestanden; gezielte automatisierte Regression: 232/232 bestanden. [Prüf- und Abnahmenachweis](docs/PRUEFHINWEISE-BUILD79-CLUSTER-A.md). Noch nicht veröffentlicht.
 
 ## 2.0.0.77 – endgültige Release-Freigabe (27.12.2026)
 
