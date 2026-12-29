@@ -1,9 +1,35 @@
 using System.IO;
 using System.Text;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using CutAssistantNext.Core;
 
 namespace CutAssistantNext.App.Settings;
+
+[JsonConverter(typeof(CutlistLoadPreferenceJsonConverter<CutlistFileSizeLoadPreference>))]
+internal enum CutlistFileSizeLoadPreference { Ask, LoadDirectly }
+
+[JsonConverter(typeof(CutlistLoadPreferenceJsonConverter<CutlistFrameRateLoadPreference>))]
+internal enum CutlistFrameRateLoadPreference { Ask, ConvertAndLoad }
+
+// Store stable named choices. Invalid optional values must neither authorize an
+// automatic load nor discard other valid preferences in the same settings file.
+internal sealed class CutlistLoadPreferenceJsonConverter<T> : JsonConverter<T> where T : struct, Enum
+{
+    public CutlistLoadPreferenceJsonConverter() { }
+
+    public override T Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
+    {
+        if (reader.TokenType == JsonTokenType.String && reader.GetString() is { } name &&
+            Enum.TryParse<T>(name, out var value) && Enum.IsDefined(value) && value.ToString() == name)
+            return value;
+        if (reader.TokenType is JsonTokenType.StartObject or JsonTokenType.StartArray) reader.Skip();
+        return default; // Ask for both preferences
+    }
+
+    public override void Write(Utf8JsonWriter writer, T value, JsonSerializerOptions options) =>
+        writer.WriteStringValue((Enum.IsDefined(value) ? value : default).ToString());
+}
 
 internal sealed class CutlistSettings
 {
@@ -28,6 +54,21 @@ internal sealed class CutlistSettings
     {
         get => _publishedBatchStorage;
         init => _publishedBatchStorage = Enum.IsDefined(value) ? value : BatchPublishedStoragePreference.Ask;
+    }
+
+    private CutlistFileSizeLoadPreference _fileSizeLoad = CutlistFileSizeLoadPreference.Ask;
+    private CutlistFrameRateLoadPreference _frameRateLoad = CutlistFrameRateLoadPreference.Ask;
+
+    public CutlistFileSizeLoadPreference FileSizeLoad
+    {
+        get => _fileSizeLoad;
+        init => _fileSizeLoad = Enum.IsDefined(value) ? value : CutlistFileSizeLoadPreference.Ask;
+    }
+
+    public CutlistFrameRateLoadPreference FrameRateLoad
+    {
+        get => _frameRateLoad;
+        init => _frameRateLoad = Enum.IsDefined(value) ? value : CutlistFrameRateLoadPreference.Ask;
     }
 
     public static CutlistSettings CreateDefault()

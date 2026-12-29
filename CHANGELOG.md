@@ -8,6 +8,12 @@
 - „In den Hintergrund“ behält die aktuelle Batch-Sitzung und einen laufenden Schnitt bei; Wiederöffnung über das Hauptfenster. Das Verhalten beim Anwendungsende bleibt unverändert.
 - Basis ist der veröffentlichte Build 77. Build 78 wird übersprungen; keine Änderungen an den Schnittmotoren. Persönliche Abnahme von Cluster A am 29.12.2026: 5/5 bestanden; gezielte automatisierte Regression: 232/232 bestanden. [Prüf- und Abnahmenachweis](docs/PRUEFHINWEISE-BUILD79-CLUSTER-A.md). Noch nicht veröffentlicht.
 
+### A6 – Weniger Cutlist-Laderückfragen
+
+- Unter Einstellungen → Cutlists → Cutlist laden lassen sich zwei Rückfragen unabhängig konfigurieren: abweichende Mediendateigröße (**Nachfragen / Direkt laden**) und Bildratenumrechnung 25 ↔ 50 fps (**Nachfragen / Automatisch umrechnen und laden**).
+- Standard für bestehende und neue Profile: jeweils Nachfragen. Die gespeicherten Werte gelten für lokale und Server-Cutlists; bei beiden Abweichungen werden beide Statusinformationen angezeigt. Die Warnung zur Dateigröße bleibt bis zum nächsten erfolgreichen Import oder Medienwechsel sichtbar.
+- Unveränderte technische Prüfung, Aufnahmezuordnung, Umrechnungsalgorithmus, Original-, Herkunfts- und Überschreibschutz; kein pauschaler Expertenmodus. A1–A5 bleiben persönlich abgenommen, A6 wartet auf die persönliche Abnahme. [Prüfhinweise A6](docs/PRUEFHINWEISE-BUILD79-A6.md).
+
 ## 2.0.0.77 – endgültige Release-Freigabe (27.12.2026)
 
 Persönliche Funktionsabnahme abgeschlossen. Vollständiger Release-Regressionslauf: 2.708/2.708 bestanden, 0 Fehler, 0 übersprungen; 7 NU1900-Warnungen beim Abruf der NuGet-Sicherheitsdaten. Der persönliche NuGet-Gegenlauf am 27.12.2026 bestätigte 11/11 Projekte einschließlich transitiver Abhängigkeiten ohne anfällige Pakete, Warnungen oder Abruffehler (Exitcode 0). Persönliche Setup- und Portable-Abnahme erfolgreich; Installation, Start, Einstellungen und Deinstallation geprüft, 8/8 Paketprüfsummen und 637/637 installierte Manifestdateien in der Windows-11-VM bestätigt. Endgültige Release-Freigabe am 27.12.2026. [Release Notes](docs/RELEASE-NOTES-2.0.0.md) · [Konsolidierungsbericht](docs/CAN-BUILD77-KONSOLIDIERUNG-20261227.md).

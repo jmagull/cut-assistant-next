@@ -34,6 +34,33 @@ public sealed class CutlistFeedbackUiTests
         finally { feedback.Clear(); }
     });
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public Task Build79A6ImportantSizeNoticeRemainsVisibleWithOrWithoutConversion(bool converted) => Sta(async () =>
+    {
+        var feedback = new CutlistFeedbackBanner();
+        try
+        {
+            feedback.ShowLoaded(feedback.BeginOperation(), converted, "Technischer Hinweis.", fileSizeMismatch: true);
+            Assert.Equal(converted ? "Cutlist umgerechnet und geladen." : "", feedback.SuccessMessage);
+            Assert.Contains("Cutlist geladen – abweichende Dateigröße. Bitte Schnittgrenzen prüfen.", feedback.NoticeMessage);
+            Assert.Contains("Technischer Hinweis.", feedback.NoticeMessage);
+            Assert.Equal(Visibility.Visible, feedback.Visibility);
+            if (converted)
+            {
+                using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(8));
+                while (feedback.SuccessMessage.Length != 0) await Task.Delay(30, timeout.Token);
+                Assert.Equal(Visibility.Visible, feedback.Visibility);
+                Assert.Contains(CutlistFeedbackBanner.FileSizeMismatchMessage, feedback.NoticeMessage);
+            }
+            feedback.ShowLoaded(feedback.BeginOperation(), false, null);
+            Assert.Equal(string.Empty, feedback.NoticeMessage);
+            Assert.Equal("Cutlist geladen.", feedback.SuccessMessage);
+        }
+        finally { feedback.Clear(); }
+    });
+
     [Fact]
     public Task TimerRestartsForNewSuccessAndDoesNotHideImportantNotice() => Sta(async () =>
     {

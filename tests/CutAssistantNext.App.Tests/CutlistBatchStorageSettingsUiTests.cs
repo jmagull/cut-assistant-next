@@ -13,11 +13,12 @@ namespace CutAssistantNext.App.Tests;
 public sealed class CutlistBatchStorageSettingsUiTests
 {
     [Theory]
-    [InlineData(0, true)]
-    [InlineData(1, true)]
-    [InlineData(2, true)]
-    [InlineData(2, false)]
-    public async Task SelectionBindingAndDialogResultControlPersistence(int selection, bool save)
+    [InlineData(0, true, 0, 0)]
+    [InlineData(1, true, 1, 0)]
+    [InlineData(2, true, 0, 1)]
+    [InlineData(2, true, 1, 1)]
+    [InlineData(2, false, 1, 1)]
+    public async Task SelectionBindingAndDialogResultControlPersistence(int selection, bool save, int size, int rate)
     {
         var completed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var thread = new Thread(() =>
@@ -54,6 +55,22 @@ public sealed class CutlistBatchStorageSettingsUiTests
                         Assert.Equal(BatchPublishedStoragePreference.SaveLocally, selector.SelectedValue);
                         selector.SelectedIndex = selection;
                         Assert.Equal((BatchPublishedStoragePreference)selection, model.PublishedBatchStorage);
+                        var sizeSelector = Assert.IsType<ComboBox>(dialog.FindName("FileSizeLoadSelector"));
+                        var rateSelector = Assert.IsType<ComboBox>(dialog.FindName("FrameRateLoadSelector"));
+                        Assert.Equal(2, sizeSelector.Items.Count);
+                        Assert.Equal(2, rateSelector.Items.Count);
+                        Assert.Equal(CutlistFileSizeLoadPreference.Ask, sizeSelector.SelectedValue);
+                        Assert.Equal(CutlistFrameRateLoadPreference.Ask, rateSelector.SelectedValue);
+                        Assert.Equal("Nachfragen", model.FileSizeLoadOptions[0].Label);
+                        Assert.Equal("Direkt laden", model.FileSizeLoadOptions[1].Label);
+                        Assert.Equal("Nachfragen", model.FrameRateLoadOptions[0].Label);
+                        Assert.Equal("Automatisch umrechnen und laden", model.FrameRateLoadOptions[1].Label);
+                        sizeSelector.SelectedIndex = size;
+                        Assert.Equal((CutlistFileSizeLoadPreference)size, model.FileSizeLoad);
+                        Assert.Equal(CutlistFrameRateLoadPreference.Ask, model.FrameRateLoad);
+                        rateSelector.SelectedIndex = rate;
+                        Assert.Equal((CutlistFrameRateLoadPreference)rate, model.FrameRateLoad);
+                        Assert.Equal((CutlistFileSizeLoadPreference)size, model.FileSizeLoad);
                         var button = Assert.IsType<Button>(dialog.FindName(save ? "SaveSettingsButton" : "CancelSettingsButton"));
                         button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
                     }
@@ -73,6 +90,8 @@ public sealed class CutlistBatchStorageSettingsUiTests
                 var reopened = new CutlistSettingsViewModel(new CutlistSettingsStore(path).Load()!);
                 Assert.Equal(save ? (BatchPublishedStoragePreference)selection : initial.PublishedBatchStorage,
                     reopened.PublishedBatchStorage);
+                Assert.Equal(save ? (CutlistFileSizeLoadPreference)size : initial.FileSizeLoad, reopened.FileSizeLoad);
+                Assert.Equal(save ? (CutlistFrameRateLoadPreference)rate : initial.FrameRateLoad, reopened.FrameRateLoad);
                 Assert.Equal("Jörg", reopened.DefaultAuthor);
                 completed.TrySetResult();
             }

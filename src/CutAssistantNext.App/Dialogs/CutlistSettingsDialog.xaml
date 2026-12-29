@@ -59,6 +59,37 @@
                         CornerRadius="8">
                     <StackPanel>
                         <TextBlock Margin="0,0,0,12"
+                                   FontSize="17" FontWeight="SemiBold" Foreground="#1F2937"
+                                   Text="Cutlist laden" />
+                        <TextBlock x:Name="FileSizeLoadLabel" Margin="0,0,0,5"
+                                   FontWeight="SemiBold" Foreground="#4B5563"
+                                   Text="Abweichende Mediendateigröße" />
+                        <ComboBox x:Name="FileSizeLoadSelector" MinHeight="32" Padding="8,4"
+                                  AutomationProperties.LabeledBy="{Binding ElementName=FileSizeLoadLabel}"
+                                  ItemsSource="{Binding FileSizeLoadOptions}" DisplayMemberPath="Label"
+                                  SelectedValuePath="Value"
+                                  SelectedValue="{Binding FileSizeLoad, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                        <TextBlock x:Name="FrameRateLoadLabel" Margin="0,12,0,5"
+                                   FontWeight="SemiBold" Foreground="#4B5563"
+                                   Text="Bildratenumrechnung (25 ↔ 50 fps)" />
+                        <ComboBox x:Name="FrameRateLoadSelector" MinHeight="32" Padding="8,4"
+                                  AutomationProperties.LabeledBy="{Binding ElementName=FrameRateLoadLabel}"
+                                  ItemsSource="{Binding FrameRateLoadOptions}" DisplayMemberPath="Label"
+                                  SelectedValuePath="Value"
+                                  SelectedValue="{Binding FrameRateLoad, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                        <TextBlock Margin="0,6,0,0" Foreground="#6B7280" TextWrapping="Wrap"
+                                   Text="Gilt für lokale und Server-Cutlists. Prüfungen der Aufnahmezuordnung und Schnittgrenzen bleiben erhalten; Hinweise erscheinen im Statusbereich." />
+                    </StackPanel>
+                </Border>
+
+                <Border Margin="0,16,0,0"
+                        Padding="18"
+                        Background="White"
+                        BorderBrush="#D9DEE5"
+                        BorderThickness="1"
+                        CornerRadius="8">
+                    <StackPanel>
+                        <TextBlock Margin="0,0,0,12"
                                    FontSize="17"
                                    FontWeight="SemiBold"
                                    Foreground="#1F2937"

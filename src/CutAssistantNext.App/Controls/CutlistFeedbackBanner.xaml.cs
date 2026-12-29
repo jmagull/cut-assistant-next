@@ -9,6 +9,7 @@ internal partial class CutlistFeedbackBanner : UserControl
 {
     internal static readonly TimeSpan SuccessDuration = TimeSpan.FromSeconds(4);
     internal const string RatingSentMessage = "Cutlist-Bewertung gesendet.";
+    internal const string FileSizeMismatchMessage = "Cutlist geladen – abweichende Dateigröße. Bitte Schnittgrenzen prüfen.";
     private readonly DispatcherTimer _successTimer;
     private long _operation;
     private long _lastClearedOperation;
@@ -35,18 +36,23 @@ internal partial class CutlistFeedbackBanner : UserControl
         return ++_operation;
     }
 
-    internal void ShowLoaded(long operation, bool frameRateConverted, string? notice)
+    internal void ShowLoaded(long operation, bool frameRateConverted, string? notice, bool fileSizeMismatch = false)
     {
         if (operation <= _lastClearedOperation) return;
         // The notice belongs to the actual imported cutlist, not the timer.
         // Keep it until another successful import or a media change.
-        NoticeText.Text = frameRateConverted
-            ? "Bitte kontrolliere anschließend sämtliche Schnittübergänge." +
-              (string.IsNullOrWhiteSpace(notice) ? string.Empty : $"\n{notice}")
-            : notice ?? string.Empty;
-        UpdateVisibility();
+        var notices = new List<string>();
+        if (fileSizeMismatch) notices.Add(FileSizeMismatchMessage);
+        if (frameRateConverted) notices.Add("Bitte kontrolliere anschließend sämtliche Schnittübergänge.");
+        if (!string.IsNullOrWhiteSpace(notice)) notices.Add(notice);
+        NoticeText.Text = string.Join("\n", notices);
 
-        ShowSuccess(operation, frameRateConverted ? "Cutlist umgerechnet und geladen." : "Cutlist geladen.");
+        // The size notice already confirms loading, and remains visible until a new import.
+        // When both conditions apply, keep the conversion success and the size notice together.
+        if (fileSizeMismatch && !frameRateConverted || operation != _operation)
+            UpdateVisibility();
+        else
+            ShowSuccess(operation, frameRateConverted ? "Cutlist umgerechnet und geladen." : "Cutlist geladen.");
     }
 
     internal void ShowSaved(long operation, string filePath) =>

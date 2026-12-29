@@ -4,6 +4,84 @@ namespace CutAssistantNext.App.Tests.Settings;
 
 public sealed class CutlistSettingsStoreTests
 {
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    [InlineData(true, true)]
+    public void Build79A6IndependentLoadPreferencesSurviveReopening(bool directSize, bool autoRate)
+    {
+        var directory = Directory.CreateTempSubdirectory("can-a6-settings-");
+        try
+        {
+            var path = Path.Combine(directory.FullName, "cutlist-settings.json");
+            var size = directSize ? CutlistFileSizeLoadPreference.LoadDirectly : CutlistFileSizeLoadPreference.Ask;
+            var rate = autoRate ? CutlistFrameRateLoadPreference.ConvertAndLoad : CutlistFrameRateLoadPreference.Ask;
+            new CutlistSettingsStore(path).Save(new CutlistSettings
+            {
+                DefaultAuthor = "Jörg", QuickTexts = ["Grüße"],
+                PublishedBatchStorage = BatchPublishedStoragePreference.EnqueueDirectly,
+                FileSizeLoad = size, FrameRateLoad = rate
+            });
+            var loaded = Assert.IsType<CutlistSettings>(new CutlistSettingsStore(path).Load());
+            Assert.Equal(size, loaded.FileSizeLoad);
+            Assert.Equal(rate, loaded.FrameRateLoad);
+            Assert.Equal("Jörg", loaded.DefaultAuthor);
+            Assert.Equal(BatchPublishedStoragePreference.EnqueueDirectly, loaded.PublishedBatchStorage);
+            using var json = System.Text.Json.JsonDocument.Parse(File.ReadAllText(path));
+            Assert.Equal(size.ToString(), json.RootElement.GetProperty("FileSizeLoad").GetString());
+            Assert.Equal(rate.ToString(), json.RootElement.GetProperty("FrameRateLoad").GetString());
+        }
+        finally { directory.Delete(recursive: true); }
+    }
+
+    [Theory]
+    [InlineData("\"unknown\"")]
+    [InlineData("1")]
+    [InlineData("\"1\"")]
+    [InlineData("null")]
+    [InlineData("true")]
+    [InlineData("[]")]
+    [InlineData("{}")]
+    public void Build79A6InvalidOptionalValuesDoNotLoseIndependentValidSettings(string invalid)
+    {
+        var directory = Directory.CreateTempSubdirectory("can-a6-invalid-");
+        try
+        {
+            var path = Path.Combine(directory.FullName, "cutlist-settings.json");
+            var store = new CutlistSettingsStore(path);
+            File.WriteAllText(path, $$"""{"DefaultAuthor":"Jörg","FileSizeLoad":{{invalid}},"FrameRateLoad":"ConvertAndLoad"}""");
+            var loaded = Assert.IsType<CutlistSettings>(store.Load());
+            Assert.Equal(CutlistFileSizeLoadPreference.Ask, loaded.FileSizeLoad);
+            Assert.Equal(CutlistFrameRateLoadPreference.ConvertAndLoad, loaded.FrameRateLoad);
+            Assert.Equal("Jörg", loaded.DefaultAuthor);
+            File.WriteAllText(path, $$"""{"DefaultAuthor":"Jörg","FileSizeLoad":"LoadDirectly","FrameRateLoad":{{invalid}}}""");
+            loaded = Assert.IsType<CutlistSettings>(store.Load());
+            Assert.Equal(CutlistFileSizeLoadPreference.LoadDirectly, loaded.FileSizeLoad);
+            Assert.Equal(CutlistFrameRateLoadPreference.Ask, loaded.FrameRateLoad);
+            Assert.Equal("Jörg", loaded.DefaultAuthor);
+        }
+        finally { directory.Delete(recursive: true); }
+    }
+
+    [Fact]
+    public void Build79A6NewAndLegacySettingsAskByDefault()
+    {
+        var defaults = CutlistSettings.CreateDefault();
+        Assert.Equal(CutlistFileSizeLoadPreference.Ask, defaults.FileSizeLoad);
+        Assert.Equal(CutlistFrameRateLoadPreference.Ask, defaults.FrameRateLoad);
+        var directory = Directory.CreateTempSubdirectory("can-a6-legacy-");
+        try
+        {
+            var path = Path.Combine(directory.FullName, "cutlist-settings.json");
+            File.WriteAllText(path, """{"DefaultAuthor":"Jörg","PublishedBatchStorage":"EnqueueDirectly"}""");
+            var loaded = Assert.IsType<CutlistSettings>(new CutlistSettingsStore(path).Load());
+            Assert.Equal(CutlistFileSizeLoadPreference.Ask, loaded.FileSizeLoad);
+            Assert.Equal(CutlistFrameRateLoadPreference.Ask, loaded.FrameRateLoad);
+            Assert.Equal(BatchPublishedStoragePreference.EnqueueDirectly, loaded.PublishedBatchStorage);
+        }
+        finally { directory.Delete(recursive: true); }
+    }
     [Fact]
     public void SaveAndLoad_PreservesSettings()
     {

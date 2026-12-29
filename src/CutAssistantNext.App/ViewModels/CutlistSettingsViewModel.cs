@@ -3,6 +3,7 @@ using CutAssistantNext.App.Settings;
 namespace CutAssistantNext.App.ViewModels;
 
 internal sealed record BatchPublishedStorageOption(BatchPublishedStoragePreference Value, string Label);
+internal sealed record CutlistLoadOption<T>(T Value, string Label) where T : Enum;
 
 internal sealed class CutlistSettingsViewModel
 {
@@ -55,6 +56,8 @@ internal sealed class CutlistSettingsViewModel
         QuickText6 = settings.QuickText6 ?? string.Empty;
 
         PublishedBatchStorage = settings.PublishedBatchStorage;
+        FileSizeLoad = settings.FileSizeLoad;
+        FrameRateLoad = settings.FrameRateLoad;
         IncludeOtherQualities = serverSettings.IncludeOtherQualities;
         PersonalServerUrl =
             serverSettings.PersonalServerUrl;
@@ -75,6 +78,21 @@ internal sealed class CutlistSettingsViewModel
     public string QuickText6 { get; set; }
 
     public BatchPublishedStoragePreference PublishedBatchStorage { get; set; }
+
+    public CutlistFileSizeLoadPreference FileSizeLoad { get; set; }
+    public CutlistFrameRateLoadPreference FrameRateLoad { get; set; }
+
+    public IReadOnlyList<CutlistLoadOption<CutlistFileSizeLoadPreference>> FileSizeLoadOptions { get; } =
+    [
+        new(CutlistFileSizeLoadPreference.Ask, "Nachfragen"),
+        new(CutlistFileSizeLoadPreference.LoadDirectly, "Direkt laden")
+    ];
+
+    public IReadOnlyList<CutlistLoadOption<CutlistFrameRateLoadPreference>> FrameRateLoadOptions { get; } =
+    [
+        new(CutlistFrameRateLoadPreference.Ask, "Nachfragen"),
+        new(CutlistFrameRateLoadPreference.ConvertAndLoad, "Automatisch umrechnen und laden")
+    ];
 
     public IReadOnlyList<BatchPublishedStorageOption> PublishedBatchStorageOptions { get; } =
     [
@@ -112,7 +130,9 @@ internal sealed class CutlistSettingsViewModel
                 quickTexts,
 
             QuickText6 = QuickText6,
-            PublishedBatchStorage = PublishedBatchStorage
+            PublishedBatchStorage = PublishedBatchStorage,
+            FileSizeLoad = FileSizeLoad,
+            FrameRateLoad = FrameRateLoad
         };
     }
 

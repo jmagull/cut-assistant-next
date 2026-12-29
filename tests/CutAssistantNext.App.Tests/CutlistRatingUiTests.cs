@@ -14,7 +14,9 @@ using CutAssistantNext.App.Tests.Services;
 using CutAssistantNext.App.ViewModels;
 using CutAssistantNext.Core.Cutting;
 using CutAssistantNext.Core.Media;
+using CutAssistantNext.Cutlists.Editing;
 using CutAssistantNext.Cutlists.IO;
+using CutAssistantNext.Media.Analysis;
 using CutAssistantNext.Media.Playback;
 
 namespace CutAssistantNext.App.Tests;
@@ -217,6 +219,154 @@ public sealed class CutlistRatingUiTests
         if (fromServer) await Until(() => rateButton.Visibility == Visibility.Visible);
         else Assert.Equal(Visibility.Collapsed, rateButton.Visibility);
     });
+
+    public static IEnumerable<object[]> A6LoadCases()
+    {
+        foreach (var server in new[] { false, true })
+        {
+            foreach (var sourceRate in new[] { 25, 50 })
+            foreach (var directSize in new[] { false, true })
+            foreach (var autoRate in new[] { false, true })
+                yield return [server, sourceRate, sourceRate == 25 ? 50 : 25, true, directSize, autoRate];
+
+            foreach (var automatic in new[] { false, true })
+            {
+                yield return [server, 25, 25, true, automatic, !automatic]; // only size differs
+                yield return [server, 25, 50, false, !automatic, automatic]; // only FPS differs
+            }
+            yield return [server, 25, 25, false, true, true];
+        }
+    }
+
+    [Theory]
+    [MemberData(nameof(A6LoadCases))]
+    public Task Build79A6LocalAndServerImportHonorsIndependentPreferences(bool server, int sourceRate, int targetRate,
+        bool sizeMismatch, bool directSize, bool autoRate) => Sta(async () =>
+    {
+        await using var fixture = new WindowFixture();
+        var (bytes, local, source, target, media) = await PrepareA6Import(fixture, sourceRate, targetRate, sizeMismatch,
+            directSize, autoRate);
+        var prompts = new List<string>();
+        var replacementCalls = 0;
+        var errors = new List<string>();
+        fixture.Window.CutlistCompatibilityPrompt = (title, _) => { prompts.Add(title); return true; };
+        fixture.Window.CutlistReplacementPrompt = () => { replacementCalls++; return true; };
+        fixture.Window.CutlistImportError = errors.Add;
+
+        if (server)
+        {
+            var row = CutlistResultRow.FromServer(new() { Id = "12345", CutlistFileName = source + ".cutlist" },
+                "https://example.test/", CutlistRecordingIdentity.Compare(target, source));
+            var imported = await CutlistSelectionReader.ReadAsync(row, target, (_, _, _) => Task.FromResult(bytes));
+            // Same shared import as the downloaded server result; no external rating request.
+            await (Task)typeof(MainWindow).GetMethod("LoadCutlistDocument", Private)!.Invoke(fixture.Window,
+                [imported.Document, media.Duration!.Value, null, null, false, true])!;
+        }
+        else await (Task)typeof(MainWindow).GetMethod("LoadCutlistFromFile", Private)!.Invoke(fixture.Window,
+            [local, media.Duration!.Value, true])!;
+
+        Assert.Empty(errors);
+        var rateMismatch = sourceRate != targetRate;
+        var expectedPrompts = new List<string>();
+        if (!server && rateMismatch) expectedPrompts.Add("Cutlist als Vorlage laden");
+        if (sizeMismatch && !directSize) expectedPrompts.Add("Cutlist laden");
+        if (rateMismatch && !autoRate) expectedPrompts.Add("Cutlist umrechnen");
+        Assert.Equal(expectedPrompts, prompts);
+        Assert.Equal(1, replacementCalls);
+        Assert.Null(fixture.Plan.PendingStart);
+        var keep = Assert.Single(CutlistKeepSegmentBuilder.Build(fixture.Plan.CreateCutPlanSnapshot()));
+        Assert.Equal(sourceRate == 50 && targetRate == 25 ? 10.00 : sourceRate == 50 ? 10.02 : 10.04, keep.Start.TotalSeconds, 6);
+        Assert.Equal(4d, keep.Duration.TotalSeconds, 6);
+        Assert.Equal(sizeMismatch, fixture.Feedback.NoticeMessage.Contains(CutlistFeedbackBanner.FileSizeMismatchMessage));
+        Assert.Equal(rateMismatch ? "Cutlist umgerechnet und geladen." : sizeMismatch ? "" : "Cutlist geladen.", fixture.Feedback.SuccessMessage);
+        Assert.Equal(Visibility.Visible, fixture.Feedback.Visibility);
+        Assert.Equal(bytes, File.ReadAllBytes(local));
+        var work = fixture.Field<CutlistWorkState>("_cutlistWork");
+        if (!server && (sizeMismatch || rateMismatch)) Assert.Equal(local, work.ProtectedLocalPath);
+        Assert.Equal(server || rateMismatch ? null : local, fixture.Field<string?>("_lastSavedCutlistFilePath"));
+    });
+
+    [Theory]
+    [InlineData("Cutlist laden")]
+    [InlineData("Cutlist umrechnen")]
+    [InlineData("Cutlist als Vorlage laden")]
+    [InlineData("Schnittarbeit ersetzen")]
+    [InlineData("unsupported")]
+    [InlineData("same quality")]
+    [InlineData("unverified frames")]
+    public Task Build79A6RefusalAndValidationKeepCurrentWorkAndOriginal(string rejection) => Sta(async () =>
+    {
+        await using var fixture = new WindowFixture();
+        var (bytes, local, _, _, media) = await PrepareA6Import(fixture, rejection == "unsupported" ? 30 : 25, 50, true,
+            rejection != "Cutlist laden", rejection != "Cutlist umrechnen", sameQuality: rejection == "same quality");
+        var errors = new List<string>();
+        fixture.Window.CutlistImportError = errors.Add;
+        fixture.Window.CutlistCompatibilityPrompt = (title, _) => title != rejection;
+        fixture.Window.CutlistReplacementPrompt = () => rejection != "Schnittarbeit ersetzen";
+        if (rejection == "unverified frames") fixture.Window.CutlistConversionFrameRunner = new A6FrameGrid(50, empty: true);
+        var before = fixture.Plan.RemoveSegments.Select(segment => (segment.Start, segment.End)).ToArray();
+        var pending = fixture.Plan.PendingStart;
+        await (Task)typeof(MainWindow).GetMethod("LoadCutlistFromFile", Private)!.Invoke(fixture.Window,
+            [local, media.Duration!.Value, true])!;
+        if (rejection is "unsupported" or "same quality" or "unverified frames") Assert.Single(errors);
+        else Assert.Empty(errors);
+        Assert.Equal(before, fixture.Plan.RemoveSegments.Select(segment => (segment.Start, segment.End)).ToArray());
+        Assert.Equal(pending, fixture.Plan.PendingStart);
+        Assert.Equal(string.Empty, fixture.Feedback.SuccessMessage);
+        Assert.Equal(string.Empty, fixture.Feedback.NoticeMessage);
+        Assert.Equal(bytes, File.ReadAllBytes(local));
+    });
+
+    private static async Task<(byte[] Bytes, string Local, string Source, string Target, MediaAnalysisResult Media)>
+        PrepareA6Import(WindowFixture fixture, int sourceRate, int targetRate, bool sizeMismatch,
+            bool directSize, bool autoRate, bool sameQuality = false)
+    {
+        const string stem = "High_Potential__Elf_Minuten_S02E03_26.12.07_20-10_sf2_50_TVOON_DE";
+        var source = stem + (sourceRate == 50 ? ".HD.mp4" : ".HQ.mp4");
+        var target = sameQuality ? source : stem + (targetRate == 50 ? ".HD.mp4" : ".HQ.mp4");
+        var root = Path.GetDirectoryName(fixture.NextMovie)!;
+        var local = Path.Combine(root, source + ".cutlist");
+        var bytes = System.Text.Encoding.UTF8.GetBytes($"""
+            [General]
+            ApplyToFile={source}
+            OriginalFileSizeBytes={(sizeMismatch ? 800 : 1000)}
+            FramesPerSecond={sourceRate}
+            NoOfCuts=1
+            [Cut0]
+            Start={(sourceRate == 50 ? "10.02" : "10.04")}
+            Duration=4.0
+            [Info]
+            Author=Community
+            RatingByAuthor=5
+            """);
+        File.WriteAllBytes(local, bytes);
+        var store = new CutlistSettingsStore(Path.Combine(root, "cutlist-settings.json"));
+        store.Save(new CutlistSettings
+        {
+            DefaultAuthor = "Ich",
+            FileSizeLoad = directSize ? CutlistFileSizeLoadPreference.LoadDirectly : CutlistFileSizeLoadPreference.Ask,
+            FrameRateLoad = autoRate ? CutlistFrameRateLoadPreference.ConvertAndLoad : CutlistFrameRateLoadPreference.Ask
+        });
+        fixture.Window.CutlistImportSettingsStore = new CutlistSettingsStore(Path.Combine(root, "cutlist-settings.json"));
+        fixture.Window.CutlistConversionFrameRunner = new A6FrameGrid(targetRate);
+        var media = new MediaAnalysisResult("mov,mp4", null, 1000, TimeSpan.FromSeconds(100),
+            [new(0, "h264", null, 720, 576, null, null, targetRate, "progressive")], []) { StartTimeSeconds = 0 };
+        await fixture.Field<MainWindowViewModel>("_viewModel").ApplyProbedMediaAsync(Path.Combine(root, target), media, CancellationToken.None);
+        return (bytes, local, source, target, media);
+    }
+
+    private sealed class A6FrameGrid(int fps, bool empty = false) : IFrameAnalysisRunner
+    {
+        public Task<VideoFrameWindow> RunAsync(string path, int stream, TimeSpan start, TimeSpan end,
+            CancellationToken cancellationToken = default)
+        {
+            var first = Math.Max(0, (int)Math.Floor(start.TotalSeconds * fps));
+            var last = (int)Math.Ceiling(end.TotalSeconds * fps);
+            var frames = empty ? [] : Enumerable.Range(first, last - first + 1)
+                .Select((n, i) => new VideoFrameInfo(i, n * (1000 / fps), null, null, 1000 / fps, null, null)).ToArray();
+            return Task.FromResult(new VideoFrameWindow(stream, new(1, 1000), 0, 0, frames));
+        }
+    }
 
     [Fact]
     public Task ExplicitRatingBlocksConcurrentCloseFilmInputAndDoubleAction() => Sta(async () =>
