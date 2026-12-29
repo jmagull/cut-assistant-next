@@ -8,6 +8,8 @@ Cut Assistant Next ist eine Windows-Anwendung für Videoschnitt, Cutlists, visue
 
 **Ergänzung A7:** Das Hauptfenster zeigt bei laufendem Batch-CAN ausschließlich den statischen roten Warnhinweis „BATCH-CAN LÄUFT – BITTE CAN NICHT BEENDEN!“. Auftragsdetails und laufender Fortschritt bleiben im Batch-Fenster; nach Ende des Laufs erscheint wie gewohnt der Abschlusshinweis. Persönliche Abnahme am 29.12.2026: 3/3 bestanden; gezielte automatisierte Regression 638/638 bestanden. Cluster A (A1–A7) persönlich abgenommen. [Prüf- und Abnahmenachweis A7](docs/PRUEFHINWEISE-BUILD79-A7.md).
 
+**Cluster B (Prüffassung):** Bei individualisierten OTR-Aufnahmen sucht CAN auf dem Cutlist-Server mit dem vollständigen Ausstrahlungsnamen vor der eindeutig erkannten User-ID. Treffer derselben Ausstrahlung werden je nach gewählter Qualitätsoption als konkrete Aufnahme oder als Schnittvorlage angeboten. Originalnamen, Aufnahmeidentität und lokale Suche bleiben unverändert; abweichende Zeitachsen erfordern persönliche Kontrolle. [Prüfhinweise Cluster B](docs/PRUEFHINWEISE-BUILD79-CLUSTER-B.md).
+
 **Build 77 (2.0.0.77) – endgültige Release-Freigabe vom 27.12.2026.** Persönliche Funktions-, Setup- und Portable-Abnahme abgeschlossen. [GitHub-Release Build 77](https://github.com/jmagull/cut-assistant-next/releases/tag/v2.0.0-build77). Der frühere Build 76 bleibt unverändert erhalten. [Neuerungen seit Build 76](docs/RELEASE-NOTES-2.0.0.md) · [Konsolidierungs- und Prüfbericht](docs/CAN-BUILD77-KONSOLIDIERUNG-20261227.md) · [Batch-CAN-Anleitung](docs/BATCH-CAN-BUILD77.md).
 
 | Integrierter Bereich | Aufgabe |

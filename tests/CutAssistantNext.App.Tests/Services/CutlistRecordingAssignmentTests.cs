@@ -318,6 +318,129 @@ public sealed class CutlistRecordingAssignmentTests
     }
 
     [Theory]
+    [InlineData("Unwrapping_Christmas_-_Eine_Weihnachtsgala_fuer_Olivia_26.12.27_23-40_srtl_95_TVOON_DE", "1230331", ".HQk.mp4")]
+    [InlineData("Film_26.12.27_23-40_srtl_95_TVOON_AT", "7", ".HD.mp4")]
+    [InlineData("Titel_user123_Film_26.12.27_23-40_srtl_95_TVOON_CH", "000123456789012345678901", ".NEWQUALITY.avi")]
+    [InlineData("Film_26.12.27_23-40_srtl_95_TVOON_GBR", "12", ".mp4")]
+    [InlineData("Film_26.12.27_23-40_srtl_95_TVOON_NL", "2468", ".mpg.HQ.avi")]
+    public async Task IndividualizedSearchSendsExactlyOneUnmodifiedBroadcastStem(string stem, string id, string suffix)
+    {
+        var source = stem + "_user" + id + suffix;
+        using var handler = new Fixture((name, _) => Xml(("42", source)));
+        using var http = new HttpClient(handler);
+        Assert.Equal(stem, CutlistRecordingIdentity.IndividualizedSearchText(source));
+        var result = await CutlistServerSearch.SearchAsync(new(http), LocalUrl, source, true, CancellationToken.None);
+        Assert.Equal(stem, Assert.Single(handler.Requests));
+        var row = Assert.Single(result.Rows);
+        Assert.Equal(source + ".cutlist", row.CutlistFileName);
+        Assert.Equal(CutlistRecordingMatch.Exact, row.RecordingMatch);
+    }
+
+    [Theory]
+    [InlineData("Film_user123.mp4")]
+    [InlineData("Film_user123_26.12.27_23-40_srtl_95_TVOON_DE.HQ.mp4")]
+    [InlineData("Film_26.12.27_23-40_srtl_95_TVOON_DE_userXYZ.HQk.mp4")]
+    [InlineData("Film_26.12.27_23-40_srtl_95_TVOON_DE_user.HQk.mp4")]
+    [InlineData("Film_26.02.30_23-40_srtl_95_TVOON_DE_user123.HQk.mp4")]
+    [InlineData("Film_26.12.27_24-40_srtl_95_TVOON_DE_user123.HQk.mp4")]
+    [InlineData("Film_26.12.27_23-40_srtl_0_TVOON_DE_user123.HQk.mp4")]
+    [InlineData("Film_26.12.27_23-40_srtl_95_TVOON_DE_user123.HQk.mp4.extra")]
+    public async Task AmbiguousUserTextNeverTruncatesSearch(string source)
+    {
+        Assert.Null(CutlistRecordingIdentity.IndividualizedSearchText(source));
+        using var handler = new Fixture((_, _) => Xml());
+        using var http = new HttpClient(handler);
+        await CutlistServerSearch.SearchAsync(new(http), LocalUrl, source, true, CancellationToken.None);
+        Assert.Equal(source, handler.Requests[0]);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task IndividualizedSearchFiltersBroadcastQualityAndDeduplicatesWithoutChangingIdentity(bool includeOtherQualities)
+    {
+        var current = Stem + "_user1230331.HQk.mp4";
+        var otherUser = Stem + "_user2338227.HQk.mp4";
+        var otherQuality = Stem + "_user9.HD.mp4";
+        var classic = Stem + ".HQk.mp4";
+        using var handler = new Fixture((_, _) => Xml(
+            ("42", otherUser), ("042", current), ("43", otherUser), ("043", otherUser),
+            ("44", otherQuality), ("45", classic), ("46", Other("16-55", "17-55")),
+            ("47", Other("26.11.26", "26.11.25")), ("48", Other("voxup", "rtl")),
+            ("49", Other("_45_", "_46_")), ("50", Other("S10E10", "S10E11")),
+            ("51", Other("TVOON_DE", "TVOON_AT")), ("52", Stem + "_userABC.HQk.mp4"),
+            ("0", otherUser), ("bad", current)));
+        using var http = new HttpClient(handler);
+        var result = await CutlistServerSearch.SearchAsync(new(http), LocalUrl, current, includeOtherQualities, CancellationToken.None);
+        Assert.Equal(Stem, Assert.Single(handler.Requests));
+        Assert.False(result.HasIssue);
+        Assert.Equal(includeOtherQualities ? 4 : 3, result.Rows.Count);
+        Assert.Equal(current + ".cutlist", Assert.Single(result.Rows, row => !row.IsAlternative).CutlistFileName);
+        var sameQuality = Assert.Single(result.Rows, row => row.Server!.Id == "43");
+        Assert.Equal(CutlistRecordingMatch.IndividualizedAlternative, sameQuality.RecordingMatch);
+        Assert.False(sameQuality.IsAlternativeQuality);
+        Assert.Equal("MP4 HQk", sameQuality.DisplayFormat);
+        Assert.StartsWith("Vorlage:", sameQuality.Finding);
+        Assert.Contains("Zeitachse", sameQuality.Details);
+        Assert.Contains(result.Rows, row => row.CutlistFileName == classic + ".cutlist" && row.IsAlternative);
+        Assert.Equal(includeOtherQualities, result.Rows.Any(row => row.IsAlternativeQuality));
+        Assert.Equal(CutlistRecordingMatch.Different, CutlistRecordingIdentity.Compare(current, otherUser));
+        Assert.Empty(CutlistRecordingIdentity.SearchVariants(current, true));
+
+        string Other(string oldValue, string newValue) => otherUser.Replace(oldValue, newValue, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("_user2338227.HQk.mp4")]
+    [InlineData("_user9.HD.mp4")]
+    [InlineData(".HQk.mp4")]
+    public async Task IndividualizedSearchTemplateDownloadKeepsOriginalNameAndCannotMatchCurrentLocalCutlist(string suffix)
+    {
+        var current = Stem + "_user1230331.HQk.mp4";
+        var offered = Stem + suffix;
+        using var handler = new Fixture((_, download) => download ? Document(offered) : Xml(("42", offered)));
+        using var http = new HttpClient(handler);
+        var client = new CutlistServerClient(http);
+        var result = await CutlistServerSearch.SearchAsync(client, LocalUrl, current, true, CancellationToken.None);
+        var row = Assert.Single(result.Rows);
+        Assert.True(row.IsAlternative);
+        var imported = await CutlistSelectionReader.ReadAsync(row, current, client.DownloadBytesAsync);
+        Assert.Equal(offered, imported.Document.General.ApplyToFile);
+        Assert.Null(imported.LocalFilePath);
+        Assert.Equal(new[] { Stem, "download:42" }, handler.Requests);
+        var duration = TimeSpan.FromMinutes(45);
+        var analysis = new MediaAnalysisResult("mp4", null, 100000, duration,
+            [new(0, "h264", null, null, null, null, null, 25, null)], []);
+        var review = CutlistImportReview.Analyze(imported.Document, duration, analysis);
+        var path = Path.Combine(Path.GetTempPath(), "can-user-template-" + Guid.NewGuid().ToString("N") + ".cutlist");
+        try
+        {
+            CutlistFileWriter.WriteSafely(path, imported.Document);
+            Assert.False(BatchCutlistRequirement.Matches(path, current, analysis.FileSizeBytes, review.Plan));
+            Assert.False(LocalCutlistImport.CanOverwriteSource(path, CutlistRecordingIdentity.Compare(current, offered),
+                false, (true, null), "Ich", "Ich", Path.GetDirectoryName(path)));
+        }
+        finally { File.Delete(path); }
+    }
+
+    [Theory]
+    [InlineData("_user1230331.HQk.mp4")]
+    [InlineData("_user9999.HQk.mp4")]
+    [InlineData("_user2338227.HD.mp4")]
+    [InlineData(".HQk.mp4")]
+    [InlineData("")]
+    public async Task IndividualizedSearchRejectsDownloadThatDoesNotMatchTheSelectedSource(string suffix)
+    {
+        var current = Stem + "_user1230331.HQk.mp4";
+        var offered = Stem + "_user2338227.HQk.mp4";
+        var original = suffix.Length == 0 ? "" : Stem + suffix;
+        var row = CutlistResultRow.FromServer(new() { Id = "42", CutlistFileName = offered + ".cutlist" }, LocalUrl,
+            CutlistRecordingIdentity.CompareServerCandidate(current, offered));
+        await Assert.ThrowsAsync<InvalidDataException>(() => CutlistSelectionReader.ReadAsync(row, current,
+            (_, _, _) => Task.FromResult(Encoding.UTF8.GetBytes(Document(original)))));
+    }
+
+    [Theory]
     [InlineData(Current, null)]
     [InlineData("", "ungeklärt")]
     [InlineData(WrongBroadcast, "anderen Originaldateinamen")]

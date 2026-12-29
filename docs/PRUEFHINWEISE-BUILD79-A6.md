@@ -1,6 +1,6 @@
 # Build 79 – A6: Cutlist-Laderückfragen
 
-Stand: 29.12.2026. Portable-Prüffassung 2.0.0.79, aufgebaut auf dem persönlich abgenommenen A1–A5-Funktionsstand `e9da2232b9a02371a8bd4961b89b8e14d684632a` und dessen Dokumentationscommit `fa2b5a065332a71502557c601962d65fd441a12d`. Die ursprüngliche Portable und ihre 5/5-Abnahme bleiben unverändert erhalten. A6 wurde nach der Nachkorrektur eigenständig mit 5/5 Prüfpunkten persönlich abgenommen; siehe Abschlussnachweis unten.
+Stand: 29.12.2026. Portable-Prüffassung 2.0.0.79, aufgebaut auf dem persönlich abgenommenen A1–A5-Funktionsstand `e9da2232b9a02371a8bd4961b89b8e14d684632a` und dessen Dokumentationscommit `fa2b5a065332a71502557c601962d65fd441a12d`. Die ursprüngliche Portable und ihre 5/5-Abnahme bleiben unverändert erhalten. A6 wurde nach der Nachkorrektur eigenständig mit insgesamt 6/6 Prüfpunkten persönlich abgenommen; siehe Abschlussnachweis unten.
 
 ## Persönliche Prüfanleitung
 

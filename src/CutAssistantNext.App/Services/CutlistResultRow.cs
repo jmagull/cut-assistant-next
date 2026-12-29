@@ -76,6 +76,7 @@ internal sealed class CutlistResultRow
     };
 
     private static string AlternativeFinding(CutlistRecordingMatch match, string? quality, string format) =>
+        CutlistRecordingIdentity.IsIndividualizedAlternative(match) ? $"Vorlage: {format}" :
         match == CutlistRecordingMatch.AlternativeQuality ? $"Alternative: {quality}" : $"Alternative: {format}";
 
     private static string AlternativeNotice(CutlistRecordingMatch match) => match switch
@@ -85,6 +86,10 @@ internal sealed class CutlistResultRow
             "Anderer Container bei gleicher Aufnahmequalität. Dateigröße, Zeitbasis und Schnittgrenzen können abweichen.",
         CutlistRecordingMatch.AlternativeQualityAndContainer =>
             "Anderer Container und andere Aufnahmequalität. Dateigröße, Bildrate, Zeitbasis und Schnittgrenzen können abweichen.",
+        CutlistRecordingMatch.IndividualizedAlternative =>
+            "Andere Aufnahme derselben Ausstrahlung. Nur als Vorlage; Zeitachse und Schnittgrenzen können abweichen. Bitte manuell prüfen.",
+        CutlistRecordingMatch.IndividualizedAlternativeQuality =>
+            "Andere Aufnahmequalität derselben Ausstrahlung. Nur als Vorlage; Bildrate, Zeitachse und Schnittgrenzen können abweichen. Bitte manuell prüfen.",
         _ => ""
     };
 

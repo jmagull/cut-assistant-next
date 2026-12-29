@@ -1752,7 +1752,9 @@ public partial class MainWindow : GeometryWindow
         try
         {
             var settings = (CutlistImportSettingsStore ?? new CutlistSettingsStore()).Load() ?? CutlistSettings.CreateDefault();
-            var recordingMatch = CutlistRecordingIdentity.Compare(_viewModel.FilePath, document.General.ApplyToFile);
+            var recordingMatch = fromServer
+                ? CutlistRecordingIdentity.CompareServerCandidate(_viewModel.FilePath, document.General.ApplyToFile)
+                : CutlistRecordingIdentity.Compare(_viewModel.FilePath, document.General.ApplyToFile);
             var alternativeNotice = recordingMatch switch
             {
                 CutlistRecordingMatch.AlternativeQuality =>
@@ -1761,6 +1763,10 @@ public partial class MainWindow : GeometryWindow
                     "Die Cutlist stammt aus einem anderen Containerformat. Bitte kontrolliere Zeitbasis und Schnittgrenzen.",
                 CutlistRecordingMatch.AlternativeQualityAndContainer =>
                     "Die Cutlist stammt aus einer anderen Aufnahmequalität und einem anderen Containerformat. Bitte kontrolliere Bildrate, Zeitbasis und Schnittgrenzen.",
+                CutlistRecordingMatch.IndividualizedAlternative =>
+                    "Die Cutlist stammt aus einer anderen Aufnahme derselben Ausstrahlung und dient als Vorlage. Zeitachse und Schnittgrenzen können abweichen. Bitte prüfe alle Schnittgrenzen und passe sie bei Bedarf manuell an.",
+                CutlistRecordingMatch.IndividualizedAlternativeQuality =>
+                    "Die Cutlist stammt aus einer anderen Aufnahmequalität derselben Ausstrahlung und dient als Vorlage. Bildrate, Zeitachse und Schnittgrenzen können abweichen. Bitte prüfe alle Schnittgrenzen und passe sie bei Bedarf manuell an.",
                 _ => null
             };
             if (alternativeNotice is not null && !confirmedAlternative &&

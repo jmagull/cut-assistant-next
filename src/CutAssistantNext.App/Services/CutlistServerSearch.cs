@@ -9,9 +9,11 @@ internal static class CutlistServerSearch
     internal static async Task<CutlistSourceResult> SearchAsync(CutlistServerClient client, string url,
         string fileName, bool includeOtherQualities, CancellationToken token)
     {
-        var primary = await SearchVariantAsync(fileName);
+        var broadSearchText = CutlistRecordingIdentity.IndividualizedSearchText(fileName);
+        var primary = await SearchVariantAsync(broadSearchText ?? fileName);
         token.ThrowIfCancellationRequested();
-        var alternatives = await Task.WhenAll(CutlistRecordingIdentity.SearchVariants(fileName, includeOtherQualities)
+        var variants = broadSearchText is null ? CutlistRecordingIdentity.SearchVariants(fileName, includeOtherQualities) : [];
+        var alternatives = await Task.WhenAll(variants
             .Select(SearchVariantAsync));
         token.ThrowIfCancellationRequested();
 
@@ -21,7 +23,7 @@ internal static class CutlistServerSearch
             if (!long.TryParse(result.Id, NumberStyles.None, CultureInfo.InvariantCulture, out var id) || id <= 0)
                 continue;
 
-            var match = CutlistRecordingIdentity.Compare(fileName,
+            var match = CutlistRecordingIdentity.CompareServerCandidate(fileName,
                 CutlistRecordingIdentity.CutlistSourceName(result.CutlistFileName), out var quality);
             if (CutlistRecordingIdentity.CanOffer(match, includeOtherQualities))
                 candidates.Add((id, result, match, quality));
