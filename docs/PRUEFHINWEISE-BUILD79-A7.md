@@ -18,7 +18,7 @@ Auftragsname, Schnittmotor, Fortschritt, indeterminierter/animierter Fortschritt
 | A7.2 | Während eines Laufs zum nächsten Film wechseln lassen, Batch in den Hintergrund bringen und erneut öffnen. Der Warnhinweis bleibt unverändert sichtbar, Batch-CAN arbeitet weiter und zeigt sämtliche Details. |
 | A7.3 | Nach dem regulären Batch-Ende verschwindet der Warnhinweis. Die bekannte Abschlussmeldung erscheint, ohne Fokuswechsel. |
 
-Die drei normalen Praxisprüfungen genügen. Abbruch/Bereinigung, Beendigungsschutz und A1–A6-Regressionsgruppen werden technisch nachgewiesen; keine erneute umfassende persönliche Abnahme verlangt. Persönliche A7-Abnahme offen. Keine Veröffentlichung, kein Merge nach main, keine Installation. Cluster B bleibt ein eigener unveränderter Arbeitsauftrag.
+Die drei normalen Praxisprüfungen genügen. Abbruch/Bereinigung, Beendigungsschutz und A1–A6-Regressionsgruppen werden technisch nachgewiesen; keine erneute umfassende persönliche Abnahme verlangt. Die persönliche A7-Abnahme ist im Abschlussnachweis unten dokumentiert. Keine Veröffentlichung, kein Merge nach main, keine Installation. Cluster B bleibt ein eigener unveränderter Arbeitsauftrag.
 
 ## Technischer Prüfnachweis (29.12.2026)
 
@@ -28,3 +28,13 @@ Die drei normalen Praxisprüfungen genügen. Abbruch/Bereinigung, Beendigungssch
 - Neuer Abbruchtest: Der Warnhinweis bleibt während der simulierten Bereinigung sichtbar, auch wenn der Batch bereits abgebrochen wurde; erst nach Ablauf der Bereinigung wechselt die Anzeige zum bisherigen Abschlussstatus.
 - Unveränderte A6-Prüffassung: 684/684 Paketprüfsummen erneut bestätigt. CAN-Core, -Cutlists und -Media sowie die vier nativen libmpv-Bibliotheken byteidentisch. Kein echter Filmschnitt oder persönliche Sichtprüfung im Rahmen dieses technischen Nachweises; kein vollständiger Regressionstest aller Testprojekte.
 - Portable-Prüffassung: `artifacts/prueffassung-2.0.0-build79-a7/Portable/CutAssistantNext.App.exe`; die Nachweise und Prüfsummen verbleiben im zugehörigen Paketordner. Die abgenommenen A1–A6-Fassungen werden nicht verändert.
+
+## Persönliche Abschlussabnahme A7 (29.12.2026)
+
+Der Anwender hat zur Portable-Prüffassung des Funktionscommits `a13e0a05b18ebd64cc8ea2702f38086bca9ec017` alle drei persönlichen Prüfpunkte ausdrücklich als erfolgreich gemeldet:
+
+1. **OK:** Statischer roter Warnhinweis ohne Fortschrittsanimation im Hauptfenster.
+2. **OK:** Batch in den Hintergrund bringen und erneut öffnen – Warnhinweis ruhig, Batch-Details vollständig.
+3. **OK:** Nach Batch-Abschluss verschwindet der Warnhinweis; bisherige Abschlussmeldung erscheint.
+
+**Ergebnis: 3/3 persönliche Prüfpunkte bestanden. Cluster A (A1–A7) ist im vereinbarten Umfang persönlich abgenommen.** Nicht ausdrücklich gemeldete Sonderfälle wie Abbruch/Bereinigung und Beendigungsschutz bleiben im Umfang der automatisierten Tests nachgewiesen und werden nicht zusätzlich als persönlich geprüft gewertet. Die geprüfte A7-Portable einschließlich ihres ursprünglichen Paketberichts bleibt unverändert; die nachträgliche Abnahme wird separat dokumentiert. Kein neuer Build, keine Testwiederholung, keine Veröffentlichung und kein Merge. Der separate Arbeitsauftrag für Cluster B bleibt unverändert.

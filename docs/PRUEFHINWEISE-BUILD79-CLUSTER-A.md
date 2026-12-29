@@ -43,3 +43,7 @@ Der Anwender hat die folgende persönliche Abnahme der Portable-Prüffassung 2.0
 ## Ergänzung A6 – Abschluss (29.12.2026)
 
 Die nachträglich freigegebene A6-Ergänzung wurde nach der Korrektur der zusätzlichen Cutlist-Rückfragen ebenfalls mit 5/5 persönlichen Nachprüfpunkten abgenommen (alle vier Einstellungskombinationen und Persistenz nach CAN-Neustart). Gezielte automatisierte Regression des aktuellen Funktionsstands: 637/637 bestanden. Siehe [A6-Abnahmenachweis](PRUEFHINWEISE-BUILD79-A6.md). Damit ist Cluster A (A1–A6) im vereinbarten Umfang persönlich abgeschlossen. Die ursprüngliche A1–A5-Prüffassung und die beiden A6-Prüffassungen bleiben unverändert erhalten. Cluster B ist noch nicht freigegeben.
+
+## Ergänzung A7 – Abschluss (29.12.2026)
+
+Die reduzierte Batch-CAN-Statusanzeige im Hauptfenster wurde mit 3/3 persönlichen Praxisprüfungen abgenommen: statischer roter Warnhinweis ohne Fortschrittsanimation, Hintergrundbetrieb mit vollständigen Batch-Details bei Wiederöffnung sowie Rückkehr zur bisherigen Abschlussmeldung. Gezielte automatisierte Regression des A7-Funktionsstands: 638/638 bestanden. Siehe [A7-Abnahmenachweis](PRUEFHINWEISE-BUILD79-A7.md). Cluster A (A1–A7) ist im vereinbarten Umfang persönlich abgeschlossen; sämtliche bisherigen Prüfstände bleiben erhalten. Der separate Arbeitsauftrag für Cluster B bleibt unverändert.

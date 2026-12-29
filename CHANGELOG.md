@@ -18,7 +18,7 @@
 ### A7 – Ruhiges Hauptfenster bei laufendem Batch-CAN
 
 - Statischer roter, fetter Warnhinweis „BATCH-CAN LÄUFT – BITTE CAN NICHT BEENDEN!“. Auftrag, Schnittmotor, Fortschrittsbalken, technische Statusmeldungen und Protokoll ausschließlich im Batch-Fenster. Keine Aktualisierung der Hauptfensteranzeige bei Auftrags-/Fortschrittswechseln.
-- Nach Abschluss oder Abbruch wird der Warnhinweis entfernt; bisherige Abschlussmeldung, Hintergrundverarbeitung, Beendigungsschutz und separate Cutlist-Statushinweise bleiben unverändert. [Prüfhinweise A7](docs/PRUEFHINWEISE-BUILD79-A7.md). Persönliche A7-Abnahme offen.
+- Nach Abschluss oder Abbruch wird der Warnhinweis entfernt; bisherige Abschlussmeldung, Hintergrundverarbeitung, Beendigungsschutz und separate Cutlist-Statushinweise bleiben unverändert. Persönliche A7-Abnahme am 29.12.2026: 3/3 bestanden. Gezielte automatisierte Regression 638/638 bestanden. [Prüf- und Abnahmenachweis A7](docs/PRUEFHINWEISE-BUILD79-A7.md).
 
 ## 2.0.0.77 – endgültige Release-Freigabe (27.12.2026)
 
