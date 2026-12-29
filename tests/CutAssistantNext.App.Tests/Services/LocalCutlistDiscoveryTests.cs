@@ -200,4 +200,95 @@ public sealed class LocalCutlistDiscoveryTests : IDisposable
         Assert.Equal(canLoad, row.CanLoad);
         Assert.Equal(canLoad ? "Alternative: HQ" : "Widerspruch", row.Finding);
     }
+
+    [Theory]
+    [InlineData(true, "1230331", "2338227")]
+    [InlineData(false, "2338227", "1230331")]
+    [InlineData(false, "7", "000123456789012345678901")]
+    public async Task IndividualizedLocalSearchUsesSameBroadcastAndQualityRules(bool includeOtherQualities, string currentId, string otherId)
+    {
+        const string stem = "The_Christmas_Chalet_user7_26.12.27_23-40_srtl_95_TVOON_AT";
+        var current = stem + "_user" + currentId + ".HQk.mp4";
+        var other = stem + "_user" + otherId + ".HQk.mp4";
+        var quality = stem + "_user9.HD.mp4";
+        var classic = stem + ".HQk.mp4";
+        var movie = Path.Combine(Path.GetDirectoryName(Movie)!, current);
+        var nested = Directory.CreateDirectory(Path.Combine(Own, "nested"));
+        var candidates = new[] { (Own, current), (Own, other), (Path.GetDirectoryName(Movie)!, other),
+            (Own, quality), (Own, classic), (Own, other.Replace("23-40", "23-41")),
+            (Own, other.Replace("TVOON_AT", "TVOON_DE")), (Own, other.Replace("srtl", "rtl")),
+            (Own, stem + "_userABC.HQk.mp4"), (nested.FullName, stem + "_user456.HQk.mp4") };
+        foreach (var (dir, name) in candidates)
+            await File.WriteAllBytesAsync(Path.Combine(dir, name + ".cutlist"), Bytes(apply: name));
+        var result = await new LocalCutlistDiscoveryService().SearchAsync(Context(movie), Own, includeOtherQualities: includeOtherQualities);
+        Assert.False(result.HasIssue);
+        Assert.Equal(includeOtherQualities ? 4 : 3, result.Rows.Count);
+        Assert.All(result.Rows, row => { Assert.True(row.CanLoad); Assert.Equal("Lokal", row.Source); });
+        Assert.Equal(current + ".cutlist", Assert.Single(result.Rows, row => !row.IsAlternative).CutlistFileName);
+        var template = Assert.Single(result.Rows, row => row.CutlistFileName == other + ".cutlist");
+        Assert.Equal(2, template.Local!.Paths.Count);
+        Assert.Equal(CutlistRecordingMatch.IndividualizedAlternative, template.RecordingMatch);
+        Assert.Equal("MP4 HQk", template.DisplayFormat);
+        Assert.StartsWith("Vorlage:", template.Finding);
+        Assert.Contains("Zeitachse", template.Details);
+        Assert.Equal(includeOtherQualities, result.Rows.Any(row => row.IsAlternativeQuality));
+        var imported = await CutlistSelectionReader.ReadAsync(template, movie, (_, _, _) => throw new InvalidOperationException());
+        Assert.Equal(other, imported.Document.General.ApplyToFile);
+        Assert.Null(imported.ServerSource);
+        Assert.False(LocalCutlistImport.CanOverwriteSource(imported.LocalFilePath!, template.RecordingMatch, false,
+            (true, null), "Testautor", "Testautor", Own));
+        Assert.Equal(Bytes(apply: other), await File.ReadAllBytesAsync(imported.LocalFilePath!));
+        Assert.All(LocalCutlistDiscoveryService.CandidatePaths(movie, Own), path => Assert.EndsWith(current + ".cutlist", path));
+    }
+
+    [Theory]
+    [InlineData("_user9999.HQk.mp4")]
+    [InlineData("_user1230331.HQk.mp4")]
+    [InlineData("_user2338227.HD.mp4")]
+    [InlineData("")]
+    public async Task IndividualizedLocalCandidateMustNameItsOwnConcreteOriginal(string suffix)
+    {
+        const string stem = "Film_26.12.27_23-40_srtl_95_TVOON_CH";
+        var current = stem + "_user1230331.HQk.mp4";
+        var offered = stem + "_user2338227.HQk.mp4";
+        var movie = Path.Combine(Path.GetDirectoryName(Movie)!, current);
+        var path = Path.Combine(Own, offered + ".cutlist");
+        await File.WriteAllBytesAsync(path, Bytes(apply: suffix.Length == 0 ? "" : stem + suffix));
+        var row = Assert.Single((await new LocalCutlistDiscoveryService().SearchAsync(Context(movie), Own, includeOtherQualities: true)).Rows);
+        Assert.False(row.CanLoad);
+        Assert.Equal("Widerspruch", row.Finding);
+        await Assert.ThrowsAsync<InvalidOperationException>(() => CutlistSelectionReader.ReadAsync(row, movie,
+            (_, _, _) => throw new InvalidOperationException()));
+    }
+
+    [Fact]
+    public async Task IndividualizedLocalSelectionRejectsChangedBytesAndUnrelatedMedia()
+    {
+        const string stem = "Film_26.12.27_23-40_srtl_95_TVOON_DE";
+        var movie = Path.Combine(Path.GetDirectoryName(Movie)!, stem + "_user1230331.HQk.mp4");
+        var other = stem + "_user2338227.HQk.mp4";
+        var path = Path.Combine(Own, other + ".cutlist");
+        await File.WriteAllBytesAsync(path, Bytes(apply: other));
+        var row = Assert.Single((await new LocalCutlistDiscoveryService().SearchAsync(Context(movie), Own)).Rows);
+        Assert.True(row.CanLoad);
+        await Assert.ThrowsAsync<InvalidDataException>(() => CutlistSelectionReader.ReadAsync(row, movie.Replace("23-40", "23-41"),
+            (_, _, _) => throw new InvalidOperationException()));
+        await File.WriteAllBytesAsync(path, Bytes("changed", apply: other));
+        await Assert.ThrowsAsync<IOException>(() => CutlistSelectionReader.ReadAsync(row, movie,
+            (_, _, _) => throw new InvalidOperationException()));
+    }
+
+    [Fact]
+    public async Task ClassicOtrWithUserInTitleDoesNotDiscoverIndividualizedTemplates()
+    {
+        const string stem = "Film_user123_26.12.27_23-40_srtl_95_TVOON_DE";
+        var current = stem + ".HQ.mp4";
+        var other = stem + "_user999.HQ.mp4";
+        var movie = Path.Combine(Path.GetDirectoryName(Movie)!, current);
+        await File.WriteAllBytesAsync(Path.Combine(Own, current + ".cutlist"), Bytes(apply: current));
+        await File.WriteAllBytesAsync(Path.Combine(Own, other + ".cutlist"), Bytes(apply: other));
+        var row = Assert.Single((await new LocalCutlistDiscoveryService().SearchAsync(Context(movie), Own, includeOtherQualities: true)).Rows);
+        Assert.Equal(current + ".cutlist", row.CutlistFileName);
+        Assert.False(row.IsAlternative);
+    }
 }

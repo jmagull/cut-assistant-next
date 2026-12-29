@@ -44,7 +44,7 @@ internal sealed class CutlistSearchResult
     {
         get
         {
-            if (CutlistRecordingIdentity.ServerDisplayFormat(CutlistFileName) is { } format) return format;
+            if (CutlistRecordingIdentity.SearchDisplayFormat(CutlistFileName) is { } format) return format;
             var container =
                 CutlistFileName.EndsWith(
                     ".mp4.cutlist",

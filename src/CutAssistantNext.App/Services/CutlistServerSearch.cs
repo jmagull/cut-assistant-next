@@ -23,7 +23,7 @@ internal static class CutlistServerSearch
             if (!long.TryParse(result.Id, NumberStyles.None, CultureInfo.InvariantCulture, out var id) || id <= 0)
                 continue;
 
-            var match = CutlistRecordingIdentity.CompareServerCandidate(fileName,
+            var match = CutlistRecordingIdentity.CompareSearchCandidate(fileName,
                 CutlistRecordingIdentity.CutlistSourceName(result.CutlistFileName), out var quality);
             if (CutlistRecordingIdentity.CanOffer(match, includeOtherQualities))
                 candidates.Add((id, result, match, quality));

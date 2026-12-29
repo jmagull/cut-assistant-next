@@ -23,7 +23,7 @@ internal static class LocalCutlistImport
     internal static bool ConfirmAssignment(string currentFilePath, string? applyToFile, Func<string, bool> confirm,
         bool confirmedAlternative = false)
     {
-        var match = CutlistRecordingIdentity.Compare(currentFilePath, applyToFile);
+        var match = CutlistRecordingIdentity.CompareSearchCandidate(currentFilePath, applyToFile);
         if (match == CutlistRecordingMatch.Exact ||
             (confirmedAlternative && CutlistRecordingIdentity.IsAlternative(match))) return true;
 

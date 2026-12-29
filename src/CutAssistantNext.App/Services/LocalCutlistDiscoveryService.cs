@@ -61,9 +61,50 @@ internal sealed class LocalCutlistDiscoveryService
     internal async Task<CutlistSourceResult> SearchAsync(CutlistMediaContext context, string? configuredDirectory,
         CancellationToken cancellationToken = default, bool includeOtherQualities = false)
     {
-        // Probe only paths derived from the current recording and the supported OTR formats.
-        var reads = CandidatePaths(context.FilePath, configuredDirectory, includeOtherQualities).Select(async path =>
+        // Keep exact path probes (also used by Batch-CAN) separate from template discovery.
+        var paths = CandidatePaths(context.FilePath, configuredDirectory, includeOtherQualities);
+        var discoveryErrors = new List<string>();
+        if (CutlistRecordingIdentity.IndividualizedSearchText(context.FilePath) is { } stem)
         {
+            var discovered = await Task.WhenAll(paths.Select(Path.GetDirectoryName).OfType<string>()
+                .Distinct(StringComparer.OrdinalIgnoreCase).Select(DiscoverAsync));
+            paths = paths.Concat(discovered.SelectMany(result => result.Paths))
+                .Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+            discoveryErrors.AddRange(discovered.Select(result => result.Error).OfType<string>());
+
+            async Task<(IReadOnlyList<string> Paths, string? Error)> DiscoverAsync(string directory)
+            {
+                try
+                {
+                    using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+                    timeout.CancelAfter(_timeout);
+                    var scanToken = timeout.Token;
+                    var found = await Task.Run(() => Directory.EnumerateFiles(directory, stem + "*.cutlist", SearchOption.TopDirectoryOnly)
+                        .Where(path =>
+                        {
+                            scanToken.ThrowIfCancellationRequested();
+                            var name = CutlistRecordingIdentity.CutlistSourceName(Path.GetFileName(path));
+                            var match = CutlistRecordingIdentity.CompareSearchCandidate(context.FilePath, name);
+                            return CutlistRecordingIdentity.CanOffer(match, includeOtherQualities);
+                        }).OrderBy(path => path, StringComparer.OrdinalIgnoreCase).ToArray(), scanToken).WaitAsync(scanToken);
+                    return (found, null);
+                }
+                catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+                {
+                    return ([], $"Zeitlimit bei lokaler Vorlagensuche: {directory}");
+                }
+                catch (DirectoryNotFoundException) { return ([], null); }
+                catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+                {
+                    return ([], $"Lokale Vorlagensuche unvollständig: {directory} – {error.Message}");
+                }
+            }
+        }
+        cancellationToken.ThrowIfCancellationRequested();
+        using var readSlots = new SemaphoreSlim(8);
+        var reads = paths.Select(async path =>
+        {
+            await readSlots.WaitAsync(cancellationToken);
             try
             {
                 using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
@@ -81,6 +122,7 @@ internal sealed class LocalCutlistDiscoveryService
             {
                 return (Candidate: (LocalCutlistCandidate?)null, Error: $"Nicht lesbar: {path} – {error.Message}");
             }
+            finally { readSlots.Release(); }
         });
         var results = await Task.WhenAll(reads);
         cancellationToken.ThrowIfCancellationRequested();
@@ -98,7 +140,7 @@ internal sealed class LocalCutlistDiscoveryService
             }
             rows.Add(row);
         }
-        var errors = results.Where(result => result.Error is not null).Select(result => result.Error);
+        var errors = discoveryErrors.Concat(results.Select(result => result.Error).OfType<string>()).ToArray();
         var alternativeCount = rows.Count(row => row.IsAlternative);
         var status = includeOtherQualities || alternativeCount > 0
             ? $"{rows.Count} Treffer ({alternativeCount} alternativ)"

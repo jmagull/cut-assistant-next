@@ -98,7 +98,7 @@ internal sealed class CutlistResultRow
     {
         var fileName = Path.GetFileName(candidate.Paths[0]);
         var offered = CutlistRecordingIdentity.CutlistSourceName(fileName);
-        var offeredMatch = CutlistRecordingIdentity.Compare(context.FilePath, offered);
+        var offeredMatch = CutlistRecordingIdentity.CompareSearchCandidate(context.FilePath, offered);
         CutlistDocument? document = null;
         try
         {
@@ -106,13 +106,16 @@ internal sealed class CutlistResultRow
             var duration = context.Analysis.Duration ?? throw new InvalidDataException("Mediendauer fehlt.");
             var reasons = new List<string>();
             var applicable = true;
-            var match = CutlistRecordingIdentity.Compare(context.FilePath, document.General.ApplyToFile, out var quality);
+            var match = CutlistRecordingIdentity.CompareSearchCandidate(context.FilePath, document.General.ApplyToFile, out var quality);
+            var sourceMatches = CutlistRecordingIdentity.CompareOfferedSource(context.FilePath, offered,
+                document.General.ApplyToFile) == CutlistRecordingMatch.Exact;
             var isAlternative = CutlistRecordingIdentity.IsAlternative(offeredMatch) && match == offeredMatch &&
-                CutlistRecordingIdentity.CanOffer(match, includeOtherQualities) &&
-                CutlistRecordingIdentity.Compare(offered, document.General.ApplyToFile) == CutlistRecordingMatch.Exact;
+                CutlistRecordingIdentity.CanOffer(match, includeOtherQualities) && sourceMatches;
             if (isAlternative)
                 reasons.Add(AlternativeNotice(match));
-            else if (CutlistRecordingIdentity.IsAlternative(offeredMatch) ||
+            else if ((CutlistRecordingIdentity.IndividualizedSearchText(context.FilePath) is not null &&
+                      (!sourceMatches || match != offeredMatch || match != CutlistRecordingMatch.Exact)) ||
+                CutlistRecordingIdentity.IsAlternative(offeredMatch) ||
                 match == CutlistRecordingMatch.Different || CutlistRecordingIdentity.IsAlternative(match))
             {
                 reasons.Add("ApplyToFile nennt einen anderen Originaldateinamen.");

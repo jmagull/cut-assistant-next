@@ -33,24 +33,24 @@ internal static partial class CutlistRecordingIdentity
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.NonBacktracking, 1000)]
     private static partial Regex OtrStemPattern();
 
-    // Server search only: the complete broadcast stem precedes an optional, terminal
-    // OTR user identifier. Keep all other identity and local-search rules unchanged.
+    // Search only: the complete broadcast stem precedes an optional, terminal
+    // OTR user identifier. Keep the stricter recording identity separate.
     [GeneratedRegex(@"^(?<stem>(?<title>.+)_(?<date>[0-9]{2}\.[0-9]{2}\.[0-9]{2})_(?<time>[0-9]{2}-[0-9]{2})_[^_\s]+_(?<minutes>[0-9]+)_TVOON_[A-Za-z0-9]+)(?:_user(?<user>[0-9]+))?\.(?<suffix>[A-Za-z0-9]+(?:\.[A-Za-z0-9]+){0,2})$",
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.NonBacktracking, 1000)]
-    private static partial Regex ServerRecordingPattern();
+    private static partial Regex SearchRecordingPattern();
 
     internal static string? IndividualizedSearchText(string fileName) =>
-        ParseServerRecording(Path.GetFileName(fileName)) is { UserId: not null } recording ? recording.Stem : null;
+        ParseSearchRecording(Path.GetFileName(fileName)) is { UserId: not null } recording ? recording.Stem : null;
 
-    internal static CutlistRecordingMatch CompareServerCandidate(string sourcePath, string? candidatePath, out string? candidateQuality)
+    internal static CutlistRecordingMatch CompareSearchCandidate(string sourcePath, string? candidatePath, out string? candidateQuality)
     {
         var source = Path.GetFileName(sourcePath);
         var candidate = Path.GetFileName(candidatePath);
-        if (ParseServerRecording(source) is not { UserId: not null } recording)
+        if (ParseSearchRecording(source) is not { UserId: not null } recording)
             return Compare(sourcePath, candidatePath, out candidateQuality);
 
         candidateQuality = null;
-        if (ParseServerRecording(candidate) is not { } other) return CutlistRecordingMatch.Unclear;
+        if (ParseSearchRecording(candidate) is not { } other) return CutlistRecordingMatch.Unclear;
         if (!Same(recording.Stem, other.Stem)) return CutlistRecordingMatch.Different;
         if (Same(source, candidate)) return CutlistRecordingMatch.Exact;
         // Same broadcast is not the same recording, even when quality and size agree.
@@ -59,12 +59,19 @@ internal static partial class CutlistRecordingIdentity
         return CutlistRecordingMatch.IndividualizedAlternativeQuality;
     }
 
-    internal static CutlistRecordingMatch CompareServerCandidate(string sourcePath, string? candidatePath) =>
-        CompareServerCandidate(sourcePath, candidatePath, out _);
+    internal static CutlistRecordingMatch CompareSearchCandidate(string sourcePath, string? candidatePath) =>
+        CompareSearchCandidate(sourcePath, candidatePath, out _);
 
-    internal static string? ServerDisplayFormat(string cutlistFileName)
+    // Search compatibility must never substitute for the concrete offered filename.
+    internal static CutlistRecordingMatch CompareOfferedSource(string currentPath, string? offered, string? original) =>
+        IndividualizedSearchText(currentPath) is not null
+            ? (Same(Path.GetFileName(offered), Path.GetFileName(original)) && IsFileName(Path.GetFileName(original))
+                ? CutlistRecordingMatch.Exact : CutlistRecordingMatch.Different)
+            : Compare(offered ?? string.Empty, original);
+
+    internal static string? SearchDisplayFormat(string cutlistFileName)
     {
-        if (ParseServerRecording(CutlistSourceName(cutlistFileName)) is not { } recording) return null;
+        if (ParseSearchRecording(CutlistSourceName(cutlistFileName)) is not { } recording) return null;
         var quality = recording.Quality;
         if (Same(quality, "HQ") || Same(quality, "HD")) quality = quality!.ToUpperInvariant();
         return recording.Container.ToUpperInvariant() + (quality is null ? "" : " " + quality);
@@ -151,10 +158,10 @@ internal static partial class CutlistRecordingIdentity
         return null;
     }
 
-    private static ServerRecording? ParseServerRecording(string? fileName)
+    private static SearchRecording? ParseSearchRecording(string? fileName)
     {
         if (!IsFileName(fileName)) return null;
-        var match = ServerRecordingPattern().Match(fileName!);
+        var match = SearchRecordingPattern().Match(fileName!);
         if (!ValidBroadcast(match)) return null;
         var suffix = match.Groups["suffix"].Value.Split('.');
         if (suffix.Length == 3 && !Same(suffix[0], "mpg")) return null;
@@ -172,7 +179,7 @@ internal static partial class CutlistRecordingIdentity
         int.TryParse(match.Groups["minutes"].Value, NumberStyles.None, CultureInfo.InvariantCulture, out var minutes) &&
         minutes > 0;
 
-    private sealed record ServerRecording(string Stem, string? UserId, string? Quality, string Container);
+    private sealed record SearchRecording(string Stem, string? UserId, string? Quality, string Container);
     private sealed record OtrRecording(string Stem, Format Format);
     private sealed record Format(string Suffix, string Quality, string Container);
 }

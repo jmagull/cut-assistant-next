@@ -15,8 +15,11 @@ internal static class CutlistSelectionReader
         if (!row.CanLoad) throw new InvalidOperationException("Diese Cutlist kann nicht übernommen werden.");
         if (row.Local is { } local)
         {
-            if (row.IsAlternative &&
-                CutlistRecordingIdentity.Compare(currentFilePath, row.Document?.General.ApplyToFile) != row.RecordingMatch)
+            var individualized = CutlistRecordingIdentity.IndividualizedSearchText(currentFilePath) is not null;
+            if ((row.IsAlternative || individualized) &&
+                (CutlistRecordingIdentity.CompareSearchCandidate(currentFilePath, row.Document?.General.ApplyToFile) != row.RecordingMatch ||
+                 (individualized && CutlistRecordingIdentity.CompareOfferedSource(currentFilePath,
+                     CutlistRecordingIdentity.CutlistSourceName(row.CutlistFileName), row.Document?.General.ApplyToFile) != CutlistRecordingMatch.Exact)))
                 throw new InvalidDataException("Die lokale Cutlist lässt sich der geladenen Aufnahme nicht eindeutig zuordnen.");
 
             foreach (var path in local.Paths)
@@ -39,7 +42,7 @@ internal static class CutlistSelectionReader
         if (row.Server is null || row.ServerUrl is null) throw new InvalidOperationException("Die Herkunft der Cutlist fehlt.");
         var offered = CutlistRecordingIdentity.CutlistSourceName(row.CutlistFileName);
         var expected = row.RecordingMatch;
-        if (CutlistRecordingIdentity.CompareServerCandidate(currentFilePath, offered) != expected)
+        if (CutlistRecordingIdentity.CompareSearchCandidate(currentFilePath, offered) != expected)
             throw new InvalidDataException("Der Server-Treffer lässt sich der geladenen Aufnahme nicht eindeutig zuordnen.");
 
         var serverBytes = await download(row.ServerUrl, row.Server.Id, cancellationToken);
@@ -47,11 +50,8 @@ internal static class CutlistSelectionReader
         var original = document.General.ApplyToFile;
         // A broad search must never let a different user/quality masquerade as
         // the chosen server entry. Only its concrete source filename is accepted.
-        var documentMatch = CutlistRecordingIdentity.IndividualizedSearchText(currentFilePath) is not null
-            ? (string.Equals(Path.GetFileName(offered), Path.GetFileName(original), StringComparison.OrdinalIgnoreCase)
-                ? CutlistRecordingMatch.Exact : CutlistRecordingMatch.Different)
-            : CutlistRecordingIdentity.Compare(offered, original);
-        var mediaMatch = CutlistRecordingIdentity.CompareServerCandidate(currentFilePath, original);
+        var documentMatch = CutlistRecordingIdentity.CompareOfferedSource(currentFilePath, offered, original);
+        var mediaMatch = CutlistRecordingIdentity.CompareSearchCandidate(currentFilePath, original);
         if (documentMatch == CutlistRecordingMatch.Unclear || mediaMatch == CutlistRecordingMatch.Unclear)
             throw new InvalidDataException("Die Herkunft der heruntergeladenen Cutlist ist ungeklärt (ApplyToFile fehlt oder ist ungültig).");
         if (documentMatch != CutlistRecordingMatch.Exact || mediaMatch != expected)

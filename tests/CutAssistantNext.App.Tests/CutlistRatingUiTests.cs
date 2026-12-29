@@ -362,15 +362,25 @@ public sealed class CutlistRatingUiTests
     });
 
     [Theory]
-    [InlineData(25, 50, false, false)]
-    [InlineData(25, 50, true, false)]
-    [InlineData(25, 50, false, true)]
-    [InlineData(25, 50, true, true)]
-    [InlineData(50, 25, true, true)]
-    [InlineData(25, 25, true, true)]
-    [InlineData(25, 25, false, false)]
+    [InlineData(25, 50, false, false, "server")]
+    [InlineData(25, 50, true, false, "server")]
+    [InlineData(25, 50, false, true, "server")]
+    [InlineData(25, 50, true, true, "server")]
+    [InlineData(50, 25, true, true, "server")]
+    [InlineData(25, 25, true, true, "server")]
+    [InlineData(25, 25, false, false, "server")]
+    [InlineData(25, 50, false, false, "local")]
+    [InlineData(25, 50, true, false, "local")]
+    [InlineData(25, 50, false, true, "local")]
+    [InlineData(25, 50, true, true, "local")]
+    [InlineData(50, 25, true, true, "local")]
+    [InlineData(25, 25, true, true, "local")]
+    [InlineData(25, 25, false, false, "local")]
+    [InlineData(25, 50, true, true, "picker")]
+    [InlineData(25, 25, true, true, "picker")]
+    [InlineData(25, 50, false, false, "picker")]
     public Task Build79ClusterBTemplatesUseA6PreferencesAndKeepForeignProvenance(int sourceRate, int targetRate,
-        bool directSize, bool autoRate) => Sta(async () =>
+        bool directSize, bool autoRate, string path) => Sta(async () =>
     {
         await using var fixture = new WindowFixture();
         var (bytes, local, source, target, media) = await PrepareA6Import(fixture, sourceRate, targetRate, true,
@@ -383,11 +393,20 @@ public sealed class CutlistRatingUiTests
         fixture.Window.CutlistImportError = errors.Add;
         var context = new CutlistMediaContext(fixture.Field<MainWindowViewModel>("_viewModel").FilePath, media,
             fixture.Field<int>("_cutlistMediaGeneration"));
-        var row = CutlistResultRow.FromServer(new() { Id = "12345", CutlistFileName = source + ".cutlist", Author = "Community" },
-            CutlistRatingTests.Source().PersonalServerUrl, CutlistRecordingIdentity.CompareServerCandidate(target, source));
-        Assert.True(row.IsAlternative);
-        await fixture.Window.LoadSelectedCutlistAsync(row, context, media.Duration!.Value,
-            (_, _, _) => Task.FromResult(bytes), CancellationToken.None);
+        if (path == "picker")
+            await (Task)typeof(MainWindow).GetMethod("LoadCutlistFromFile", Private)!.Invoke(fixture.Window,
+                [local, media.Duration!.Value, true])!;
+        else
+        {
+            var row = path == "server"
+                ? CutlistResultRow.FromServer(new() { Id = "12345", CutlistFileName = source + ".cutlist", Author = "Community" },
+                    CutlistRatingTests.Source().PersonalServerUrl, CutlistRecordingIdentity.CompareSearchCandidate(target, source))
+                : CutlistResultRow.FromLocal(new LocalCutlistCandidate(local, bytes), context, includeOtherQualities: true);
+            Assert.True(row.IsAlternative);
+            Assert.True(row.CanLoad);
+            await fixture.Window.LoadSelectedCutlistAsync(row, context, media.Duration!.Value,
+                (_, _, _) => path == "server" ? Task.FromResult(bytes) : throw new InvalidOperationException(), CancellationToken.None);
+        }
         Assert.Empty(errors);
         var expected = new List<string>();
         if (!directSize) { expected.Add("Alternative Cutlist"); expected.Add("Cutlist laden"); }
@@ -405,16 +424,25 @@ public sealed class CutlistRatingUiTests
         Assert.NotNull(work.ForeignOrigin);
         Assert.Null(fixture.Field<string?>("_lastSavedCutlistFilePath"));
         Assert.Equal(bytes, File.ReadAllBytes(local));
-        Assert.Equal(source + ".cutlist", fixture.Workflow.Current!.Source.Name);
-        Assert.Equal(context.FilePath, fixture.Workflow.Current.MediaPath);
+        if (path == "server")
+        {
+            Assert.Equal(source + ".cutlist", fixture.Workflow.Current!.Source.Name);
+            Assert.Equal(context.FilePath, fixture.Workflow.Current.MediaPath);
+        }
+        else
+        {
+            Assert.Equal(local, work.ProtectedLocalPath);
+            Assert.Equal(source, work.ImportedDocument!.General.ApplyToFile);
+            Assert.Null(fixture.Workflow.Current);
+        }
         Assert.Equal(target, Path.GetFileName(fixture.Field<MainWindowViewModel>("_viewModel").FilePath));
     });
 
     [Fact]
-    public Task Build79ClusterBLocalFilesDoNotInheritBroadServerPermission() => Sta(async () =>
+    public Task Build79ClusterBLocalTemplateCanBeDeclinedWithAskPreference() => Sta(async () =>
     {
         await using var fixture = new WindowFixture();
-        var (bytes, local, _, _, media) = await PrepareA6Import(fixture, 25, 25, false, true, true,
+        var (bytes, local, _, _, media) = await PrepareA6Import(fixture, 25, 25, false, false, true,
             sourceSuffix: "_user2338227.HQk.mp4", targetSuffix: "_user1230331.HQk.mp4");
         var prompts = new List<string>();
         fixture.Window.CutlistCompatibilityPrompt = (title, _) => { prompts.Add(title); return false; };
@@ -423,7 +451,7 @@ public sealed class CutlistRatingUiTests
         var pending = fixture.Plan.PendingStart;
         await (Task)typeof(MainWindow).GetMethod("LoadCutlistFromFile", Private)!.Invoke(fixture.Window,
             [local, media.Duration!.Value, true])!;
-        Assert.Equal(new[] { "Cutlist als Vorlage laden" }, prompts);
+        Assert.Equal(new[] { "Alternative Cutlist" }, prompts);
         Assert.Equal(before, fixture.Plan.RemoveSegments.Select(segment => (segment.Start, segment.End)).ToArray());
         Assert.Equal(pending, fixture.Plan.PendingStart);
         Assert.Equal(bytes, File.ReadAllBytes(local));

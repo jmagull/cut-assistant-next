@@ -1752,9 +1752,8 @@ public partial class MainWindow : GeometryWindow
         try
         {
             var settings = (CutlistImportSettingsStore ?? new CutlistSettingsStore()).Load() ?? CutlistSettings.CreateDefault();
-            var recordingMatch = fromServer
-                ? CutlistRecordingIdentity.CompareServerCandidate(_viewModel.FilePath, document.General.ApplyToFile)
-                : CutlistRecordingIdentity.Compare(_viewModel.FilePath, document.General.ApplyToFile);
+            var recordingMatch = CutlistRecordingIdentity.CompareSearchCandidate(_viewModel.FilePath, document.General.ApplyToFile);
+            var individualizedTemplate = CutlistRecordingIdentity.IsIndividualizedAlternative(recordingMatch);
             var alternativeNotice = recordingMatch switch
             {
                 CutlistRecordingMatch.AlternativeQuality =>
@@ -1915,12 +1914,14 @@ public partial class MainWindow : GeometryWindow
 
             _cutPlanViewModel.LoadCutPlan(cutPlan);
             _batchEditorUsesOriginalCutlist = false;
-            _cutlistWork.Import(review.Plan, fromServer, own && !frameRateConverted, foreignOrigin, importedLocalPath,
+            // Even a previously owned cutlist of another user recording is only a template here.
+            _cutlistWork.Import(review.Plan, fromServer, own && !frameRateConverted && !individualizedTemplate,
+                individualizedTemplate ? CutlistRangeSnapshot.FromPlan(review.Plan).Key : foreignOrigin, importedLocalPath,
                 protectLocalSource, document);
             _cutlistRatings.Use(serverSource, _viewModel.FilePath, defaultAuthor, document.Info.Author);
             _ = RefreshRatingActionAsync();
             _cutNamingState = namingState;
-            _lastSavedCutlistFilePath = uploadCandidatePath;
+            _lastSavedCutlistFilePath = individualizedTemplate ? null : uploadCandidatePath;
 
             _loadedCutlistAuthor =
                 document.Info.Author;

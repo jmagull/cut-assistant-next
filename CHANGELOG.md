@@ -20,11 +20,12 @@
 - Statischer roter, fetter Warnhinweis „BATCH-CAN LÄUFT – BITTE CAN NICHT BEENDEN!“. Auftrag, Schnittmotor, Fortschrittsbalken, technische Statusmeldungen und Protokoll ausschließlich im Batch-Fenster. Keine Aktualisierung der Hauptfensteranzeige bei Auftrags-/Fortschrittswechseln.
 - Nach Abschluss oder Abbruch wird der Warnhinweis entfernt; bisherige Abschlussmeldung, Hintergrundverarbeitung, Beendigungsschutz und separate Cutlist-Statushinweise bleiben unverändert. Persönliche A7-Abnahme am 29.12.2026: 3/3 bestanden. Gezielte automatisierte Regression 638/638 bestanden. [Prüf- und Abnahmenachweis A7](docs/PRUEFHINWEISE-BUILD79-A7.md).
 
-### Cluster B – Benutzer- und qualitätsübergreifende Cutlist-Serversuche
+### Cluster B – Benutzer- und qualitätsübergreifende Cutlist-Suche (Server und lokal)
 
 - Für strukturell gültige individualisierte OTR-Namen genau eine Serversuche mit dem vollständigen Ausstrahlungsnamen vor der terminalen User-ID. Variable User-ID-Längen, Länder- und Qualitätskennungen; klassische Suchlogik unverändert.
 - Ergebnisse derselben Ausstrahlung nach vollständigem Titel-/Folgenblock, Datum, Startzeit, Sender, Dauer und OTR-Länderkennung filtern; bestehende Qualitätsoption und ID-Deduplizierung erhalten. Neue Formatkennungen wie HQk anzeigen.
-- Andere Aufnahmen ausdrücklich als Vorlagen kennzeichnen. Beim Herunterladen den konkret angebotenen Originalnamen strikt prüfen. A6-Einstellungen, geprüfte 25/50-fps-Umrechnung, fremde Herkunft, Bewertung, Upload und tatsächliche Aufnahmeidentität erhalten. Keine automatische Zeitachsenanpassung. [Prüfhinweise Cluster B](docs/PRUEFHINWEISE-BUILD79-CLUSTER-B.md). Persönliche Abnahme offen.
+- Andere Aufnahmen ausdrücklich als Vorlagen kennzeichnen. Beim Herunterladen den konkret angebotenen Originalnamen strikt prüfen. A6-Einstellungen, geprüfte 25/50-fps-Umrechnung, fremde Herkunft, Bewertung, Upload und tatsächliche Aufnahmeidentität erhalten. Keine automatische Zeitachsenanpassung. Die benutzerübergreifende Serversuche wurde am 29.12.2026 mit „The Christmas Chalet“ persönlich erfolgreich erprobt.
+- Ergänzung: Die lokale Suche verwendet dieselben Ausstrahlungs- und Qualitätskriterien in den bisherigen Suchordnern (eigener Cutlist-Ordner und Aufnahmeordner, nicht rekursiv). Lokale Vorlagen verwenden die gleichen A6-Hinweise und bleiben vor Überschreiben und unverändertem Upload geschützt. Vollständigen Originalnamen und unveränderte Dateiinhalte vor der Übernahme prüfen. Persönliche Nachabnahme der lokalen Suche offen. [Prüfhinweise Cluster B](docs/PRUEFHINWEISE-BUILD79-CLUSTER-B.md).
 
 ## 2.0.0.77 – endgültige Release-Freigabe (27.12.2026)
 

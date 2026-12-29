@@ -435,7 +435,7 @@ public sealed class CutlistRecordingAssignmentTests
         var offered = Stem + "_user2338227.HQk.mp4";
         var original = suffix.Length == 0 ? "" : Stem + suffix;
         var row = CutlistResultRow.FromServer(new() { Id = "42", CutlistFileName = offered + ".cutlist" }, LocalUrl,
-            CutlistRecordingIdentity.CompareServerCandidate(current, offered));
+            CutlistRecordingIdentity.CompareSearchCandidate(current, offered));
         await Assert.ThrowsAsync<InvalidDataException>(() => CutlistSelectionReader.ReadAsync(row, current,
             (_, _, _) => Task.FromResult(Encoding.UTF8.GetBytes(Document(original)))));
     }
