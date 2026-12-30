@@ -61,12 +61,10 @@ WizardStyle=modern dynamic
 WizardSizePercent=150,150
 SetupIconFile=..\assets\can.ico
 OutputDir={#CanOutputDir}
-#ifdef CanDisplayVersion
-OutputBaseFilename=CutAssistantNext-{#CanVersion}-win-x64-Setup
-#elif ShowCandidate
-OutputBaseFilename=CutAssistantNext-{#CanVersion}-Build{#CanBuildNumber}-win-x64-Setup-{#CanCandidate}
+#if ShowCandidate
+OutputBaseFilename=CutAssistantNext-{#CanVersion}-build{#CanBuildNumber}-Setup-{#CanCandidate}
 #else
-OutputBaseFilename=CutAssistantNext-{#CanVersion}-Build{#CanBuildNumber}-win-x64-Setup
+OutputBaseFilename=CutAssistantNext-{#CanVersion}-build{#CanBuildNumber}-Setup
 #endif
 InfoAfterFile={#CanPublishDir}\VORAUSSETZUNGEN.txt
 Compression=lzma2

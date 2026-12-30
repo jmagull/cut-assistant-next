@@ -35,12 +35,18 @@ internal sealed class CutlistSettings
 {
     internal const string OtrCanQuickText = "Mit otr-can framegenau geschnitten.";
 
-    // A separate optional field preserves the existing five customized texts.
-    public string QuickText6 { get; init; } = OtrCanQuickText;
+    // Legacy profiles omit this field (default suggestion) or explicitly clear it. New saves use QuickTexts only.
+    public string? QuickText6 { get; init; } = OtrCanQuickText;
 
     internal IReadOnlyList<string> GetQuickTexts() =>
-        (QuickTexts ?? []).Concat([QuickText6])
+        (QuickTexts ?? []).Concat(QuickText6 is null ? [] : [QuickText6])
             .Where(text => !string.IsNullOrWhiteSpace(text)).ToArray();
+
+    public List<string> FavoriteAuthors { get; init; } = [];
+
+    internal IReadOnlyList<string> GetFavoriteAuthors() =>
+        (FavoriteAuthors ?? []).Where(name => !string.IsNullOrWhiteSpace(name))
+            .Select(name => name.Trim()).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
 
     public string DefaultAuthor { get; init; } =
         string.Empty;

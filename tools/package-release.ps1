@@ -14,6 +14,7 @@ param(
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot 'release-package-names.ps1')
 $repo = Split-Path -Parent $PSScriptRoot
 $utf8 = New-Object System.Text.UTF8Encoding($false)
 $sourceArchive = (Resolve-Path -LiteralPath $SourceArchivePath).Path
@@ -29,11 +30,13 @@ if ($snapshot.Version -ne $version) { throw 'Version differs from the source sna
 if ($snapshot.Candidate -ne $Candidate) { throw 'Candidate differs from the source snapshot.' }
 if ($Candidate) { throw 'Cut Assistant Next uses only its regular product and package name.' }
 $audioCandidate = $true
-$candidateSuffix = ''
 if (-not $OtrCanPackageDirectory) { throw 'Cut Assistant Next requires its matching bundled motor.' }
-$releaseNotes = Join-Path $repo "docs\RELEASE-NOTES-$version.md"
+$releaseNotes = Join-Path $repo "docs\RELEASE-NOTES-$version-build$BuildNumber.md"
+if ($BuildNumber -lt 79 -and -not (Test-Path -LiteralPath $releaseNotes -PathType Leaf)) {
+    $releaseNotes = Join-Path $repo "docs\RELEASE-NOTES-$version.md"
+}
 if ($BuildNumber -eq 63) { $releaseNotes = Join-Path $repo "docs\RELEASE-$version-BUILD63.md" }
-if (-not (Test-Path -LiteralPath $releaseNotes -PathType Leaf)) { throw "Missing release notes for version $version." }
+if ($BuildNumber -lt 79 -and -not (Test-Path -LiteralPath $releaseNotes -PathType Leaf)) { throw "Missing release notes for version $version." }
 
 function Assert-SourceSnapshot {
     foreach ($line in (Get-Content -LiteralPath (Join-Path $repo 'SOURCE-FILES.sha256') -Encoding UTF8)) {
@@ -150,6 +153,7 @@ foreach ($name in @('LICENSE', 'third-party\DOTNET-LICENSING.md', 'third-party\l
 }
 $fileVersion = [System.Diagnostics.FileVersionInfo]::GetVersionInfo((Join-Path $publish 'CutAssistantNext.App.exe')).FileVersion
 if ($fileVersion -ne "$version.$BuildNumber") { throw "Unexpected file version: $fileVersion" }
+$packageNames = Get-CanReleasePackageNames $fileVersion
 Copy-Item -LiteralPath (Join-Path $repo 'README.md') -Destination (Join-Path $publish 'README.md')
 Copy-Item -LiteralPath (Join-Path $repo 'docs\NUTZERANLEITUNG.md') -Destination (Join-Path $publish 'NUTZERANLEITUNG.md')
 Copy-Item -LiteralPath $releaseNotes -Destination (Join-Path $publish 'RELEASE-NOTES.md')
@@ -193,6 +197,15 @@ if ($BuildNumber -ge 61) {
         Copy-Item -LiteralPath (Join-Path $repo 'installer\HINWEIS-DOTNET-UND-WERKZEUGE.txt') -Destination $installerDocs
     }
 }
+if ($BuildNumber -ge 79) {
+    foreach ($name in @('CAN-2.0-MERKLISTE.md', 'INSTALLATION-2.0.md', "PRUEFHINWEISE-BUILD$BuildNumber.md")) {
+        Copy-Item -LiteralPath (Join-Path $repo "docs\$name") -Destination $packageDocs
+    }
+    Get-ChildItem -LiteralPath (Join-Path $repo 'docs') -File |
+        Where-Object { $_.Name -like "PRUEFHINWEISE-BUILD$BuildNumber-*.md" -or $_.Name -like "ABNAHMESTAND-BUILD$BuildNumber-*.md" } |
+        ForEach-Object { Copy-Item -LiteralPath $_.FullName -Destination $packageDocs }
+    Copy-Item -LiteralPath (Join-Path $repo 'CHANGELOG.md') -Destination $publish
+}
 Copy-Item -LiteralPath (Join-Path $repo 'docs\DANKSAGUNG.md') -Destination (Join-Path $publish 'DANKSAGUNG.md')
 $spotlightNotices = Join-Path $publish 'third-party\SpotlightCan'
 [System.IO.Directory]::CreateDirectory($spotlightNotices) | Out-Null
@@ -203,11 +216,13 @@ $prerequisiteFile = 'HINWEIS-DOTNET-UND-WERKZEUGE.txt'
 Copy-Item -LiteralPath (Join-Path $repo "installer\$prerequisiteFile") -Destination (Join-Path $publish 'VORAUSSETZUNGEN.txt') -ErrorAction Stop
 $engineProvenance = $null
 if ($OtrCanPackageDirectory) {
-    $expectedEngineVersion = if ($audioCandidate) { '0.1.6-audio-diag.1' } else { '0.1.6' }
+    $expectedEngineVersion = if ($BuildNumber -ge 79) { '0.1.7' } elseif ($audioCandidate) { '0.1.6-audio-diag.1' } else { '0.1.6' }
     $engineSourceArchive = "sources\otr-can-$expectedEngineVersion-source.zip"
     if ($snapshot.OtrCanVersion -ne $expectedEngineVersion) { throw 'CAN source snapshot declares a different motor version.' }
     $prerequisitesText = Get-Content -LiteralPath (Join-Path $publish 'VORAUSSETZUNGEN.txt') -Encoding UTF8 -Raw
-    $documentedEngine = [regex]::Match($prerequisitesText, '(?m)^Optionaler Schnittmotor otr-can (?<version>[0-9][0-9A-Za-z.-]*):\s*$')
+    $engineNotice = if ($BuildNumber -ge 79) { '(?m)^Enthalten: libmpv [0-9.]+ und otr-can (?<version>[0-9][0-9A-Za-z.-]*) einschließlich otr-can Light\.' }
+        else { '(?m)^Optionaler Schnittmotor otr-can (?<version>[0-9][0-9A-Za-z.-]*):\s*$' }
+    $documentedEngine = [regex]::Match($prerequisitesText, $engineNotice)
     if (-not $documentedEngine.Success -or $documentedEngine.Groups['version'].Value -ne $expectedEngineVersion) {
         throw 'Installer prerequisite text declares a different motor version.'
     }
@@ -224,6 +239,11 @@ if ($OtrCanPackageDirectory) {
     }
     $engineProvenance = Get-Content -LiteralPath (Join-Path $enginePackage 'ENGINE-PROVENANCE.json') -Encoding UTF8 -Raw | ConvertFrom-Json
     if ($engineProvenance.Version -ne $expectedEngineVersion) { throw 'Unexpected motor package version.' }
+    if ($BuildNumber -ge 79 -and
+        ($snapshot.MotorExecutableSha256 -ine $engineProvenance.ExecutableSha256 -or
+         $snapshot.MotorSourceSha256 -ine $engineProvenance.SourceArchiveSha256)) {
+        throw 'Motor package hashes differ from the source snapshot.'
+    }
     if ((Get-FileHash -LiteralPath (Join-Path $enginePackage 'otr_can.exe') -Algorithm SHA256).Hash -ne $engineProvenance.ExecutableSha256) { throw 'Motor EXE differs from provenance.' }
     if ((Get-FileHash -LiteralPath (Join-Path $enginePackage $engineSourceArchive) -Algorithm SHA256).Hash -ne $engineProvenance.SourceArchiveSha256) { throw 'Motor sources differ from provenance.' }
     $engineDirectory = 'tools\otr-can'
@@ -249,6 +269,7 @@ if ($OtrCanPackageDirectory) {
 $sourceHash = (Get-FileHash -LiteralPath $sourceArchive -Algorithm SHA256).Hash
 $provenance = [ordered]@{
     Version = $version; BuildNumber = $BuildNumber; Candidate = $Candidate
+    SetupFile = $packageNames.Setup; PortableFile = $packageNames.Portable
     SourceArchive = [System.IO.Path]::GetFileName($sourceArchive); SourceArchiveSha256 = $sourceHash
     SourceFilesManifestSha256 = $archivedManifestHash; BaseGitCommit = $snapshot.BaseGitCommit
     IncludesWorkingTreeChanges = $snapshot.IncludesWorkingTreeChanges
@@ -263,12 +284,13 @@ $fileLines = @(Get-ChildItem -LiteralPath $publish -File -Recurse | Sort-Object 
     '{0}  {1}' -f (Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash, $_.FullName.Substring($publish.Length + 1).Replace('\', '/')
 })
 [System.IO.File]::WriteAllLines((Join-Path $output 'PUBLISH-FILES.sha256'), $fileLines, $utf8)
-$baseName = "CutAssistantNext-$version-Build$BuildNumber-win-x64"
-$zipPath = Join-Path $output "$baseName$candidateSuffix.zip"
+$zipPath = Join-Path $output $packageNames.Portable
 [System.IO.Compression.ZipFile]::CreateFromDirectory($publish, $zipPath, [System.IO.Compression.CompressionLevel]::Optimal, $false)
 Invoke-Step 'installer' $compiler @("--define=CanPublishDir=$publish", "--define=CanOutputDir=$output", "--define=CanVersion=$version", "--define=CanBuildNumber=$BuildNumber", "--define=CanCandidate=$Candidate", (Join-Path $repo 'installer\CutAssistantNext-RELEASE.iss'))
-$setupPath = Join-Path $output "$baseName-Setup$candidateSuffix.exe"
+$setupPath = Join-Path $output $packageNames.Setup
 if (-not (Test-Path -LiteralPath $setupPath)) { throw 'Installer output missing.' }
+$setupVersion = [Diagnostics.FileVersionInfo]::GetVersionInfo($setupPath).FileVersion
+if ($setupVersion -ne $fileVersion) { throw "Setup version differs from application: $setupVersion" }
 Copy-Item -LiteralPath $sourceArchive -Destination (Join-Path $output ([System.IO.Path]::GetFileName($sourceArchive)))
 $artifacts = @((Join-Path $output ([System.IO.Path]::GetFileName($sourceArchive))), $zipPath, $setupPath)
 if ($audioCandidate) {

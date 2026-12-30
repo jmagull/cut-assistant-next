@@ -10,6 +10,36 @@
         WindowStartupLocation="CenterOwner"
         Background="#F4F6F8">
 
+    <windows:GeometryWindow.Resources>
+        <DataTemplate x:Key="EditableCutlistTextTemplate">
+            <Grid Margin="0,0,0,8">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBox x:Name="EntryText" MinHeight="32" Padding="8,4"
+                         Text="{Binding Text, UpdateSourceTrigger=PropertyChanged}" />
+                <TextBlock Margin="10,0,0,0" VerticalAlignment="Center"
+                           IsHitTestVisible="False" Foreground="#808080"
+                           Text="{Binding Placeholder}">
+                    <TextBlock.Style>
+                        <Style TargetType="TextBlock">
+                            <Setter Property="Visibility" Value="Collapsed" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding Text, ElementName=EntryText}" Value="">
+                                    <Setter Property="Visibility" Value="Visible" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </TextBlock.Style>
+                </TextBlock>
+                <Button Grid.Column="1" Margin="8,0,0,0" Width="34" MinHeight="32"
+                        AutomationProperties.Name="Eintrag entfernen" ToolTip="Eintrag entfernen"
+                        Click="RemoveText_Click" Content="&#8722;" />
+            </Grid>
+        </DataTemplate>
+    </windows:GeometryWindow.Resources>
+
     <Grid Margin="24">
         <Grid.RowDefinitions>
             <RowDefinition Height="*" />
@@ -130,40 +160,24 @@
                                    Foreground="#1F2937"
                                    Text="Schnellbausteine" />
 
-                        <TextBlock Margin="0,0,0,14"
-                                   FontSize="12"
-                                   Foreground="#6B7280"
-                                   TextWrapping="Wrap"
-                                   Text="Bis zu sechs eigene Kommentartexte. Leere Felder werden im Dialog „Cutlist erzeugen“ nicht angezeigt." />
+                        <ItemsControl x:Name="QuickTextRows" ItemsSource="{Binding QuickTexts}"
+                                      ItemTemplate="{StaticResource EditableCutlistTextTemplate}" />
+                        <Button Width="34" MinHeight="32" HorizontalAlignment="Left"
+                                x:Name="AddQuickTextButton" AutomationProperties.Name="Schnellbaustein hinzufügen"
+                                ToolTip="Schnellbaustein hinzufügen" Content="+" Click="AddQuickText_Click" />
+                    </StackPanel>
+                </Border>
 
-                        <TextBox MinHeight="32"
-                                 Margin="0,0,0,8"
-                                 Padding="8,4"
-                                 Text="{Binding QuickText1}" />
-
-                        <TextBox MinHeight="32"
-                                 Margin="0,0,0,8"
-                                 Padding="8,4"
-                                 Text="{Binding QuickText2}" />
-
-                        <TextBox MinHeight="32"
-                                 Margin="0,0,0,8"
-                                 Padding="8,4"
-                                 Text="{Binding QuickText3}" />
-
-                        <TextBox MinHeight="32"
-                                 Margin="0,0,0,8"
-                                 Padding="8,4"
-                                 Text="{Binding QuickText4}" />
-
-                        <TextBox MinHeight="32"
-                                 Margin="0,0,0,8"
-                                 Padding="8,4"
-                                 Text="{Binding QuickText5}" />
-
-                        <TextBox MinHeight="32"
-                                 Padding="8,4"
-                                 Text="{Binding QuickText6}" />
+                <Border Margin="0,16,0,0" Padding="18" Background="White"
+                        BorderBrush="#D9DEE5" BorderThickness="1" CornerRadius="8">
+                    <StackPanel>
+                        <TextBlock Margin="0,0,0,5" FontSize="17" FontWeight="SemiBold"
+                                   Foreground="#1F2937" Text="Autorenfavoriten" />
+                        <ItemsControl x:Name="FavoriteAuthorRows" ItemsSource="{Binding FavoriteAuthors}"
+                                      ItemTemplate="{StaticResource EditableCutlistTextTemplate}" />
+                        <Button Width="34" MinHeight="32" HorizontalAlignment="Left"
+                                x:Name="AddFavoriteAuthorButton" AutomationProperties.Name="Autor hinzufügen"
+                                ToolTip="Autor hinzufügen" Content="+" Click="AddFavoriteAuthor_Click" />
                     </StackPanel>
                 </Border>
 

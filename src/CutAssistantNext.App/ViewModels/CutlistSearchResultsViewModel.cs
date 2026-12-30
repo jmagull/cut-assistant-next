@@ -15,7 +15,13 @@ internal sealed class CutlistSearchResultsViewModel : INotifyPropertyChanged
     private string _localStatus = "Suche läuft …";
     private CutlistResultRow? _selected;
 
-    internal CutlistSearchResultsViewModel(string movieFileName) => MovieFileName = movieFileName;
+    private readonly HashSet<string> _favoriteAuthors;
+
+    internal CutlistSearchResultsViewModel(string movieFileName, IEnumerable<string>? favoriteAuthors = null)
+    {
+        MovieFileName = movieFileName;
+        _favoriteAuthors = new(favoriteAuthors ?? [], StringComparer.OrdinalIgnoreCase);
+    }
     public string MovieFileName { get; }
     public ObservableCollection<CutlistResultRow> Results { get; } = [];
     public string ServerStatus { get => _serverStatus; private set { _serverStatus = value; Changed(); Changed(nameof(Summary)); } }
@@ -46,7 +52,11 @@ internal sealed class CutlistSearchResultsViewModel : INotifyPropertyChanged
             catch (OperationCanceledException) { result = new([], "Zeitlimit der Anfrage erreicht.", true); }
             catch (Exception) { result = new([], isServer ? "Serveranfrage fehlgeschlagen." : "Lokale Suche fehlgeschlagen.", true); }
             if (generation != _generation || cancellationToken.IsCancellationRequested) return;
-            foreach (var row in result.Rows) Results.Add(row);
+            foreach (var row in result.Rows)
+            {
+                row.IsFavoriteAuthor = _favoriteAuthors.Contains(row.Author.Trim());
+                Results.Add(row);
+            }
             if (isServer) { ServerStatus = result.Status; _serverDone = true; }
             else { LocalStatus = result.Status; _localDone = true; }
             Changed(nameof(IsSearching));

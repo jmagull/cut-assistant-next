@@ -6,7 +6,7 @@ namespace CutAssistantNext.App.Tests.ViewModels;
 public sealed class CutlistSettingsViewModelTests
 {
     [Fact]
-    public void Constructor_UsesAuthorAndPadsQuickTextsWithSixthSuggestion()
+    public void Constructor_UsesAuthorAndMigratesSixthSuggestion()
     {
         var settings =
             new CutlistSettings
@@ -28,26 +28,7 @@ public sealed class CutlistSettingsViewModelTests
             "joerg",
             viewModel.DefaultAuthor);
 
-        Assert.Equal(
-            "Keine Werbung gefunden.",
-            viewModel.QuickText1);
-
-        Assert.Equal(
-            "Werbung vollständig entfernt.",
-            viewModel.QuickText2);
-
-        Assert.Equal(
-            string.Empty,
-            viewModel.QuickText3);
-
-        Assert.Equal(
-            string.Empty,
-            viewModel.QuickText4);
-
-        Assert.Equal(
-            string.Empty,
-            viewModel.QuickText5);
-        Assert.Equal(CutlistSettings.OtrCanQuickText, viewModel.QuickText6);
+        Assert.Equal(settings.GetQuickTexts(), viewModel.QuickTexts.Select(row => row.Text));
     }
     [Fact]
     public void CreateSettings_UsesAuthorAndNonEmptyQuickTexts()
@@ -59,19 +40,19 @@ public sealed class CutlistSettingsViewModelTests
         viewModel.DefaultAuthor =
             "joerg";
 
-        viewModel.QuickText1 =
+        viewModel.QuickTexts[0].Text =
             "Keine Werbung gefunden.";
 
-        viewModel.QuickText2 =
+        viewModel.QuickTexts[1].Text =
             string.Empty;
 
-        viewModel.QuickText3 =
+        viewModel.QuickTexts[2].Text =
             "Werbung vollständig entfernt.";
 
-        viewModel.QuickText4 =
+        viewModel.QuickTexts[3].Text =
             "   ";
 
-        viewModel.QuickText5 =
+        viewModel.QuickTexts[4].Text =
             "Teil 1 von 2";
 
         var settings =
@@ -85,7 +66,8 @@ public sealed class CutlistSettingsViewModelTests
             [
                 "Keine Werbung gefunden.",
                 "Werbung vollständig entfernt.",
-                "Teil 1 von 2"
+                "Teil 1 von 2",
+                CutlistSettings.OtrCanQuickText
             ],
             settings.QuickTexts);
     }

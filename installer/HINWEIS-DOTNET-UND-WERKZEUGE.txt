@@ -1,6 +1,5 @@
-﻿Cut Assistant Next – Voraussetzungen und Hinweise
-Version 2.0.0.77 (Build 77), finaler Paketsatz zur persönlichen Abnahme.
-Build 76 bleibt bis zur gesonderten Veröffentlichung die öffentliche stabile Version.
+Cut Assistant Next – Voraussetzungen und Hinweise
+Version und Buildnummer: siehe Paketdateiname und Dateiversion von CutAssistantNext.App.exe.
 
 Windows 11 x64; .NET 10 Desktop Runtime für Windows x64 separat installieren
 (Desktop Runtime, nicht nur die einfache .NET Runtime):

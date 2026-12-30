@@ -19,6 +19,25 @@ public partial class CutlistSettingsDialog : GeometryWindow
             viewModel;
     }
 
+    private void AddQuickText_Click(object sender, RoutedEventArgs e)
+    {
+        if (DataContext is CutlistSettingsViewModel model) model.QuickTexts.Add(new());
+    }
+
+    private void AddFavoriteAuthor_Click(object sender, RoutedEventArgs e)
+    {
+        if (DataContext is CutlistSettingsViewModel model) model.FavoriteAuthors.Add(new());
+    }
+
+    private void RemoveText_Click(object sender, RoutedEventArgs e)
+    {
+        if (DataContext is CutlistSettingsViewModel model &&
+            sender is FrameworkElement { DataContext: EditableCutlistText row })
+        {
+            if (!model.QuickTexts.Remove(row)) model.FavoriteAuthors.Remove(row);
+        }
+    }
+
     private void SaveButton_Click(
         object sender,
         RoutedEventArgs e)
@@ -77,7 +96,7 @@ public partial class CutlistSettingsDialog : GeometryWindow
 
             MessageBox.Show(
                 this,
-                "Bitte zuerst die persönliche Server-URL eintragen.",
+                "Bitte zuerst die persï¿½nliche Server-URL eintragen.",
                 "Cutlist-Server",
                 MessageBoxButton.OK,
                 MessageBoxImage.Information);

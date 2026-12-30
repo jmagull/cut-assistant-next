@@ -5,6 +5,7 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot 'release-package-names.ps1')
 $directory = (Resolve-Path -LiteralPath $PackageDirectory).Path
 $plan = Get-Content -LiteralPath (Join-Path $directory 'RELEASE-UPLOAD.json') -Raw -Encoding UTF8 | ConvertFrom-Json
 $provenance = Get-Content -LiteralPath (Join-Path $directory 'RELEASE-PROVENANCE.json') -Raw -Encoding UTF8 | ConvertFrom-Json
@@ -24,8 +25,11 @@ foreach ($asset in $plan.Assets) {
     }
     $assetPaths[$asset.Name] = $path
 }
-foreach ($required in @("CutAssistantNext-$($provenance.Version)-Build$($provenance.BuildNumber)-win-x64-Setup.exe",
-    "CutAssistantNext-$($provenance.Version)-Build$($provenance.BuildNumber)-win-x64.zip", $provenance.SourceArchive,
+$packageNames = Get-CanReleasePackageNames "$($provenance.Version).$($provenance.BuildNumber)"
+if ($provenance.SetupFile -cne $packageNames.Setup -or $provenance.PortableFile -cne $packageNames.Portable) {
+    throw 'Package names differ from the prepared source/version provenance.'
+}
+foreach ($required in @($packageNames.Setup, $packageNames.Portable, $provenance.SourceArchive,
     'SHA256SUMS.txt', 'RELEASE-NOTES.md')) {
     if (!$assetPaths.ContainsKey($required)) { throw "Missing release asset: $required." }
 }

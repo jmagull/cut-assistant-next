@@ -65,6 +65,36 @@ public sealed class CutlistSearchDialogTests
         finally { dialog.Close(); }
     });
 
+    [Fact]
+    public void ActualDialogMarksFavoriteAuthorsInBothSourcesWithoutChangingOrderOrSelection() => Sta(() =>
+    {
+        var model = Model(useFavorites: true);
+        var dialog = new CutlistSearchResultsDialog(model);
+        dialog.Show();
+        try
+        {
+            Pump();
+            dialog.UpdateLayout();
+            var grid = (DataGrid)dialog.FindName("ResultsGrid");
+            Assert.Null(grid.SelectedItem);
+            Assert.Equal(new[] { "10", "2" }, ((CollectionViewGroup)dialog.ResultsView.Groups![0])
+                .Items.Cast<CutlistResultRow>().Select(row => row.Server!.Id));
+            var column = grid.Columns.Single(c => Equals(c.Header, "Autor"));
+            var rows = Descendants<DataGridRow>(grid).ToArray();
+            Assert.Equal(3, rows.Length);
+            foreach (var row in rows)
+            {
+                var item = Assert.IsType<CutlistResultRow>(row.Item);
+                var favorite = item.Local is not null || item.Server?.Id == "2";
+                Assert.Equal(favorite, item.IsFavoriteAuthor);
+                var cell = Assert.IsType<TextBlock>(column.GetCellContent(row));
+                Assert.Equal(favorite, cell.FontWeight == FontWeights.Bold);
+                if (favorite) Assert.Equal(Color.FromRgb(22, 101, 52), ((SolidColorBrush)cell.Foreground).Color);
+            }
+        }
+        finally { dialog.Close(); }
+    });
+
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
@@ -113,12 +143,14 @@ public sealed class CutlistSearchDialogTests
         using var stream = File.Create(path); encoder.Save(stream);
     }
 
-    private static CutlistSearchResultsViewModel Model()
+    private static CutlistSearchResultsViewModel Model(bool useFavorites = false)
     {
-        var model = new CutlistSearchResultsViewModel("Aufnahme.HQ.mp4");
+
         var local = CutlistResultRow.FromLocal(new LocalCutlistCandidate(
             Path.Combine(Path.GetTempPath(), "Eigene Cutlists", "Aufnahme.HQ.mp4.cutlist"), LocalCutlistDiscoveryTests.Bytes()),
             LocalCutlistDiscoveryTests.Context(Path.Combine(Path.GetTempPath(), "Aufnahme.HQ.mp4")));
+        var model = new CutlistSearchResultsViewModel("Aufnahme.HQ.mp4",
+            useFavorites ? ["sErVeRaUtOr 2", local.Author.ToUpperInvariant()] : []);
         model.SearchAsync(_ => Task.FromResult(new CutlistSourceResult(new[] { "2", "10" }.Select(id =>
                 CutlistResultRow.FromServer(new CutlistSearchResult
                 {

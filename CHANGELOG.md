@@ -29,6 +29,13 @@
 
 - Abschluss am 30.12.2026: Bei „The Christmas Chalet“ wurde die HQ-Cutlist von Ralf erfolgreich als Schnittvorlage für die eigene HQk-Aufnahme mit anderer User-ID übernommen. MP4Box, otr-can und otr-can Light persönlich freigegeben (Bild, Ton, Übergänge und keine Werbeblitzer). Server- und lokale Suche berücksichtigen stets alle zulässigen Qualitäten. Die alte Einstellung `IncludeOtherQualities` und ihre Checkbox entfallen; frühere gespeicherte Werte sind wirkungslos. A6, Aufnahmeidentität, Vorlagen-/Qualitätskennzeichnung, Bildratenumrechnung und Schnittmotoren bleiben unverändert. [Abschlussnachweis](docs/ABNAHMESTAND-BUILD79-CLUSTER-B-ABSCHLUSS-20261230.md).
 
+### C1/C3 – Versionierte Pakete, Autorenfavoriten und dynamische Schnellbausteine (30.12.2026)
+
+- Setup und Portable-ZIP erhalten künftig die tatsächliche Produktversion inklusive Buildnummer im Dateinamen (z. B. CutAssistantNext-2.0.0-build79-Setup.exe bzw. CutAssistantNext-2.0.0-build79-Portable.zip). Paketierung, lokale Veröffentlichungsprüfung, Herkunftsmanifest und Prüfsummen verwenden die neue Namenskonvention. Bisherige Releases unverändert.
+- Einstellungen → Cutlists → Autorenfavoriten: beliebig viele Autoren, Hinzufügen/Entfernen, dauerhafte Speicherung; leere und doppelte Namen werden ignoriert. Vergleich ohne Beachtung der Groß-/Kleinschreibung. Nur Autorennamen in lokalen und Server-Ergebnissen grün/fett, keine Sortier-, Filter- oder Auswahländerung.
+- Schnellbausteine beliebig erweitern oder entfernen. Die bisherigen Texte inklusive des optionalen sechsten Bausteins werden in der bisherigen Reihenfolge übernommen; leere Einträge werden nicht angeboten. Automatische Zeilenumbrüche unter dem Kommentarfeld und vertikaler Dialogscroll erhalten die Bedienbarkeit.
+- [Prüfhinweise C1/C3](docs/PRUEFHINWEISE-BUILD79-C1-C3.md). Persönliche Abnahme sowie finale Paketierung/Veröffentlichung noch offen. Schnittmotoren unverändert.
+
 ## 2.0.0.77 – endgültige Release-Freigabe (27.12.2026)
 
 Persönliche Funktionsabnahme abgeschlossen. Vollständiger Release-Regressionslauf: 2.708/2.708 bestanden, 0 Fehler, 0 übersprungen; 7 NU1900-Warnungen beim Abruf der NuGet-Sicherheitsdaten. Der persönliche NuGet-Gegenlauf am 27.12.2026 bestätigte 11/11 Projekte einschließlich transitiver Abhängigkeiten ohne anfällige Pakete, Warnungen oder Abruffehler (Exitcode 0). Persönliche Setup- und Portable-Abnahme erfolgreich; Installation, Start, Einstellungen und Deinstallation geprüft, 8/8 Paketprüfsummen und 637/637 installierte Manifestdateien in der Windows-11-VM bestätigt. Endgültige Release-Freigabe am 27.12.2026. [Release Notes](docs/RELEASE-NOTES-2.0.0.md) · [Konsolidierungsbericht](docs/CAN-BUILD77-KONSOLIDIERUNG-20261227.md).

@@ -24,8 +24,8 @@ public sealed class OtrCanQuickTextTests : IDisposable
         Assert.Equal(texts, loaded.QuickTexts);
         Assert.Equal("Testautor", loaded.DefaultAuthor);
         var vm = new CutlistSettingsViewModel(loaded);
-        Assert.Equal(texts, new[] { vm.QuickText1, vm.QuickText2, vm.QuickText3, vm.QuickText4, vm.QuickText5 });
-        Assert.Equal(CutlistSettings.OtrCanQuickText, vm.QuickText6);
+        Assert.Equal(texts, vm.QuickTexts.Take(5).Select(row => row.Text));
+        Assert.Equal(CutlistSettings.OtrCanQuickText, vm.QuickTexts[5].Text);
         Assert.Equal(json, File.ReadAllText(path));
     }
 
@@ -36,12 +36,13 @@ public sealed class OtrCanQuickTextTests : IDisposable
     {
         var store = new CutlistSettingsStore(Path.Combine(_root, "settings.json"));
         var original = CutlistSettings.CreateDefault();
-        var vm = new CutlistSettingsViewModel(original) { QuickText6 = text };
+        var vm = new CutlistSettingsViewModel(original);
+        vm.QuickTexts[5].Text = text;
         store.Save(vm.CreateSettings());
         var loaded = store.Load();
         Assert.NotNull(loaded);
-        Assert.Equal(original.QuickTexts, loaded.QuickTexts);
-        Assert.Equal(text, new CutlistSettingsViewModel(loaded).QuickText6);
+        Assert.Equal(original.QuickTexts, loaded.QuickTexts.Take(5));
+        Assert.Equal(string.IsNullOrEmpty(text) ? original.QuickTexts[^1] : text, new CutlistSettingsViewModel(loaded).QuickTexts[^1].Text);
         Assert.Equal(string.IsNullOrEmpty(text) ? 5 : 6, loaded.GetQuickTexts().Count);
     }
 

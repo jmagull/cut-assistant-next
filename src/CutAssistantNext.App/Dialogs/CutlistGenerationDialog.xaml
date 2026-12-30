@@ -226,7 +226,7 @@
                                Foreground="#4B5563"
                                Text="Schnellbausteine" />
 
-                    <ItemsControl ItemsSource="{Binding QuickTexts}">
+                    <ItemsControl x:Name="QuickTextButtons" ItemsSource="{Binding QuickTexts}">
                         <ItemsControl.ItemsPanel>
                             <ItemsPanelTemplate>
                                 <WrapPanel />
@@ -240,7 +240,14 @@
                                         Padding="10,4"
                                         Click="QuickTextButton_Click"
                                         CommandParameter="{Binding}"
-                                        Content="{Binding}" />
+                                        MaxWidth="{Binding ActualWidth, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                        Content="{Binding}">
+                                    <Button.ContentTemplate>
+                                        <DataTemplate>
+                                            <TextBlock Text="{Binding}" TextWrapping="Wrap" />
+                                        </DataTemplate>
+                                    </Button.ContentTemplate>
+                                </Button>
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>

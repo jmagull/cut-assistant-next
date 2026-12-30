@@ -2,6 +2,8 @@
 
 Stand: Build 77 (2.0.0.77), endgültige Release-Freigabe am 27.12.2026 nach erfolgreicher persönlicher Setup- und Portable-Abnahme. Die folgende Anleitung gilt für den finalen Paketsatz. Die bisherigen Build-77-Portable-Prüffassungen und der frühere Build 76 sind davon getrennt.
 
+**Namenskonvention ab Build 79 (noch nicht veröffentlicht):** Setup CutAssistantNext-2.0.0-build79-Setup.exe, Portable CutAssistantNext-2.0.0-build79-Portable.zip. Die Versions- und Buildkennung stammt aus der tatsächlich gebauten Anwendung. In künftigen Paketsätzen die jeweils gleichnamigen Einträge in SHA256SUMS.txt verwenden, beispielsweise Get-FileHash mit dem neuen Setup-Dateinamen. Die nachfolgenden historischen Dateinamen des veröffentlichten Build 77 bleiben weiterhin gültig. Die Programmdatei heißt in allen Fassungen unverändert CutAssistantNext.App.exe.
+
 ## Voraussetzungen
 
 - Windows 11 x64, .NET 10 Desktop Runtime x64 und Microsoft Visual C++ v14 Redistributable x64.

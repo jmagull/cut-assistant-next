@@ -23,6 +23,7 @@ internal sealed class CutlistResultRow
     public string CutlistFileName { get; private init; } = string.Empty;
     public string DisplayFormat => new CutlistSearchResult { CutlistFileName = CutlistFileName }.DisplayFormat;
     public string Author => Server?.Author ?? Document?.Info.Author ?? "–";
+    public bool IsFavoriteAuthor { get; internal set; }
     public string Rating => Server?.Rating ?? "–";
     public string RatingCount => Server?.RatingCount ?? "–";
     public string RatingByAuthor => Server?.RatingByAuthor ?? Document?.Info.RatingByAuthor.ToString(CultureInfo.CurrentCulture) ?? "–";

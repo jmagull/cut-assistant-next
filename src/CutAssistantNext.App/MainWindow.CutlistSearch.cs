@@ -38,7 +38,8 @@ public partial class MainWindow
         using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(_mediaInputCancellation.Token);
         using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(15) };
         var client = new CutlistServerClient(http);
-        var model = new CutlistSearchResultsViewModel(Path.GetFileName(context.FilePath));
+        var model = new CutlistSearchResultsViewModel(Path.GetFileName(context.FilePath),
+            new CutlistSettingsStore().Load()?.GetFavoriteAuthors());
         Task? search = null;
         try
         {
