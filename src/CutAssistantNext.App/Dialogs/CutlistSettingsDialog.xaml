@@ -12,30 +12,33 @@
 
     <windows:GeometryWindow.Resources>
         <DataTemplate x:Key="EditableCutlistTextTemplate">
-            <Grid Margin="0,0,0,8">
+            <Grid Margin="0,0,0,8" Background="Transparent">
                 <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
-                <TextBox x:Name="EntryText" MinHeight="32" Padding="8,4"
+                <Border x:Name="DragGrip" Width="28" Margin="0,0,6,0"
+                        Background="Transparent" Cursor="SizeAll"
+                        ToolTip="Zeile verschieben"
+                        AutomationProperties.Name="Zeile verschieben"
+                        PreviewMouseLeftButtonDown="DragGrip_MouseDown"
+                        PreviewMouseLeftButtonUp="DragGrip_MouseUp"
+                        PreviewMouseMove="DragGrip_MouseMove"
+                        LostMouseCapture="DragGrip_LostMouseCapture">
+                    <TextBlock Text="&#x283F;" FontSize="20" Foreground="#64748B"
+                               FontFamily="Segoe UI Symbol"
+                               HorizontalAlignment="Center" VerticalAlignment="Center" />
+                </Border>
+                <TextBox x:Name="EntryText" Grid.Column="1" MinHeight="32" Padding="8,4"
                          Text="{Binding Text, UpdateSourceTrigger=PropertyChanged}" />
-                <TextBlock Margin="10,0,0,0" VerticalAlignment="Center"
-                           IsHitTestVisible="False" Foreground="#808080"
-                           Text="{Binding Placeholder}">
-                    <TextBlock.Style>
-                        <Style TargetType="TextBlock">
-                            <Setter Property="Visibility" Value="Collapsed" />
-                            <Style.Triggers>
-                                <DataTrigger Binding="{Binding Text, ElementName=EntryText}" Value="">
-                                    <Setter Property="Visibility" Value="Visible" />
-                                </DataTrigger>
-                            </Style.Triggers>
-                        </Style>
-                    </TextBlock.Style>
-                </TextBlock>
-                <Button Grid.Column="1" Margin="8,0,0,0" Width="34" MinHeight="32"
+                <Button Grid.Column="2" Margin="8,0,0,0" Width="34" MinHeight="32"
                         AutomationProperties.Name="Eintrag entfernen" ToolTip="Eintrag entfernen"
                         Click="RemoveText_Click" Content="&#8722;" />
+                <Border x:Name="InsertionMark" Grid.ColumnSpan="3" Height="3"
+                        Background="#2563EB" CornerRadius="1.5" Panel.ZIndex="1"
+                        VerticalAlignment="Top" IsHitTestVisible="False"
+                        Visibility="Collapsed" />
             </Grid>
         </DataTemplate>
     </windows:GeometryWindow.Resources>
@@ -46,7 +49,7 @@
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <ScrollViewer x:Name="SettingsScrollViewer" VerticalScrollBarVisibility="Auto">
             <StackPanel>
                 <TextBlock FontSize="24"
                            FontWeight="SemiBold"
@@ -161,7 +164,11 @@
                                    Text="Schnellbausteine" />
 
                         <ItemsControl x:Name="QuickTextRows" ItemsSource="{Binding QuickTexts}"
-                                      ItemTemplate="{StaticResource EditableCutlistTextTemplate}" />
+                                      ItemTemplate="{StaticResource EditableCutlistTextTemplate}"
+                                      Background="Transparent" AllowDrop="True"
+                                      PreviewDragOver="Rows_DragOver"
+                                      PreviewDrop="Rows_Drop"
+                                      DragLeave="Rows_DragLeave" />
                         <Button Width="34" MinHeight="32" HorizontalAlignment="Left"
                                 x:Name="AddQuickTextButton" AutomationProperties.Name="Schnellbaustein hinzufügen"
                                 ToolTip="Schnellbaustein hinzufügen" Content="+" Click="AddQuickText_Click" />
@@ -173,11 +180,19 @@
                     <StackPanel>
                         <TextBlock Margin="0,0,0,5" FontSize="17" FontWeight="SemiBold"
                                    Foreground="#1F2937" Text="Autorenfavoriten" />
+                        <TextBlock Margin="0,0,0,10" Foreground="#6B7280" TextWrapping="Wrap"
+                                   Text="Die vorgegebenen Namen sind Beispiele und können durch eigene Lieblingsautoren ersetzt werden." />
                         <ItemsControl x:Name="FavoriteAuthorRows" ItemsSource="{Binding FavoriteAuthors}"
-                                      ItemTemplate="{StaticResource EditableCutlistTextTemplate}" />
+                                      ItemTemplate="{StaticResource EditableCutlistTextTemplate}"
+                                      Background="Transparent" AllowDrop="True"
+                                      PreviewDragOver="Rows_DragOver"
+                                      PreviewDrop="Rows_Drop"
+                                      DragLeave="Rows_DragLeave" />
                         <Button Width="34" MinHeight="32" HorizontalAlignment="Left"
                                 x:Name="AddFavoriteAuthorButton" AutomationProperties.Name="Autor hinzufügen"
                                 ToolTip="Autor hinzufügen" Content="+" Click="AddFavoriteAuthor_Click" />
+                        <TextBlock Margin="0,10,0,0" Foreground="#6B7280" TextWrapping="Wrap"
+                                   Text="Favorisierte Autoren werden bei lokalen und Server-Cutlists grün und fett hervorgehoben." />
                     </StackPanel>
                 </Border>
 

@@ -1,5 +1,7 @@
 # Build 79 – C1/C3 – Prüf- und Abnahmenachweis (30.12.2026)
 
+**Historischer Nachweis der ersten C1/C3-Fassung.** Die Beschreibung der früheren Platzhalter und nur autorbezogenen Farbmarkierung ist durch die [C3-Nachkorrektur](PRUEFHINWEISE-BUILD79-C3-REIHENFOLGE.md) ersetzt. Für die persönliche Nachprüfung die neue Prüffassung verwenden.
+
 Ausgangsbasis: d2cbdae21cd136ab28c299ead7675a52d98b38bc, abgeschlossener Cluster B. A1–A7 und Cluster B bleiben im bereits dokumentierten Umfang persönlich abgenommen.
 
 ## Technische Prüfung

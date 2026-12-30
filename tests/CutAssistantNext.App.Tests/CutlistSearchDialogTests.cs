@@ -89,8 +89,24 @@ public sealed class CutlistSearchDialogTests
                 Assert.Equal(favorite, item.IsFavoriteAuthor);
                 var cell = Assert.IsType<TextBlock>(column.GetCellContent(row));
                 Assert.Equal(favorite, cell.FontWeight == FontWeights.Bold);
-                if (favorite) Assert.Equal(Color.FromRgb(22, 101, 52), ((SolidColorBrush)cell.Foreground).Color);
+                if (favorite)
+                {
+                    Assert.Equal(Color.FromRgb(22, 101, 52), ((SolidColorBrush)cell.Foreground).Color);
+                    Assert.Equal(Color.FromRgb(232, 247, 232), Assert.IsType<SolidColorBrush>(row.Background).Color);
+                }
+                else
+                    Assert.NotEqual(Color.FromRgb(232, 247, 232), (row.Background as SolidColorBrush)?.Color);
             }
+            var favoriteRow = rows.First(row => ((CutlistResultRow)row.Item).IsFavoriteAuthor);
+            grid.SelectedItem = favoriteRow.Item;
+            Pump();
+            dialog.UpdateLayout();
+            Assert.True(favoriteRow.IsSelected);
+            Assert.Same(favoriteRow.Item, grid.SelectedItem);
+            Assert.NotEqual(Color.FromRgb(232, 247, 232), (favoriteRow.Background as SolidColorBrush)?.Color);
+            grid.SelectedItem = null;
+            Pump();
+            Assert.Equal(Color.FromRgb(232, 247, 232), Assert.IsType<SolidColorBrush>(favoriteRow.Background).Color);
         }
         finally { dialog.Close(); }
     });

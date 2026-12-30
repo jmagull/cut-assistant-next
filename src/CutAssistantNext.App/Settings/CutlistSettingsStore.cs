@@ -44,6 +44,10 @@ internal sealed class CutlistSettings
 
     public List<string> FavoriteAuthors { get; init; } = [];
 
+    // Older profiles only had placeholder rows. Once saved in the new editor,
+    // even an intentionally empty list is authoritative.
+    public bool FavoriteAuthorsInitialized { get; init; }
+
     internal IReadOnlyList<string> GetFavoriteAuthors() =>
         (FavoriteAuthors ?? []).Where(name => !string.IsNullOrWhiteSpace(name))
             .Select(name => name.Trim()).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();

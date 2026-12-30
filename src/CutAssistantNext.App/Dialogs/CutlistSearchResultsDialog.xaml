@@ -67,7 +67,18 @@
                           SelectionUnit="FullRow">
 
                     <DataGrid.RowStyle>
-                        <Style TargetType="DataGridRow"><Setter Property="ToolTip" Value="{Binding Details}" /></Style>
+                        <Style TargetType="DataGridRow">
+                            <Setter Property="ToolTip" Value="{Binding Details}" />
+                            <Style.Triggers>
+                                <MultiDataTrigger>
+                                    <MultiDataTrigger.Conditions>
+                                        <Condition Binding="{Binding IsFavoriteAuthor}" Value="True" />
+                                        <Condition Binding="{Binding IsSelected, RelativeSource={RelativeSource Self}}" Value="False" />
+                                    </MultiDataTrigger.Conditions>
+                                    <Setter Property="Background" Value="#E8F7E8" />
+                                </MultiDataTrigger>
+                            </Style.Triggers>
+                        </Style>
                     </DataGrid.RowStyle>
                     <DataGrid.GroupStyle>
                         <GroupStyle>

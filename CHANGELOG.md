@@ -32,9 +32,10 @@
 ### C1/C3 – Versionierte Pakete, Autorenfavoriten und dynamische Schnellbausteine (30.12.2026)
 
 - Setup und Portable-ZIP erhalten künftig die tatsächliche Produktversion inklusive Buildnummer im Dateinamen (z. B. CutAssistantNext-2.0.0-build79-Setup.exe bzw. CutAssistantNext-2.0.0-build79-Portable.zip). Paketierung, lokale Veröffentlichungsprüfung, Herkunftsmanifest und Prüfsummen verwenden die neue Namenskonvention. Bisherige Releases unverändert.
-- Einstellungen → Cutlists → Autorenfavoriten: beliebig viele Autoren, Hinzufügen/Entfernen, dauerhafte Speicherung; leere und doppelte Namen werden ignoriert. Vergleich ohne Beachtung der Groß-/Kleinschreibung. Nur Autorennamen in lokalen und Server-Ergebnissen grün/fett, keine Sortier-, Filter- oder Auswahländerung.
+- Einstellungen → Cutlists → Autorenfavoriten: beliebig viele Autoren, Hinzufügen/Entfernen, dauerhafte Speicherung; leere und doppelte Namen werden ignoriert. Vergleich ohne Beachtung der Groß-/Kleinschreibung. In lokalen und Server-Ergebnissen sind Favoritenzeilen hellgrün und Autorennamen dunkelgrün/fett; aktive Auswahl hat Vorrang. Keine Sortier-, Filter- oder Auswahländerung.
 - Schnellbausteine beliebig erweitern oder entfernen. Die bisherigen Texte inklusive des optionalen sechsten Bausteins werden in der bisherigen Reihenfolge übernommen; leere Einträge werden nicht angeboten. Automatische Zeilenumbrüche unter dem Kommentarfeld und vertikaler Dialogscroll erhalten die Bedienbarkeit.
-- [Prüfhinweise C1/C3](docs/PRUEFHINWEISE-BUILD79-C1-C3.md). Persönliche Abnahme sowie finale Paketierung/Veröffentlichung noch offen. Schnittmotoren unverändert.
+- C3-Nachkorrektur: Ziehgriff ⠿ und blaue Einfügemarkierung in beiden Einstellungslisten. Verschieben innerhalb der eigenen Liste, auch über längere Listen mit vertikalem Scrollen; geänderte Reihenfolge wird beim Speichern übernommen. Beispiele Yoda, LukeSkywalker und ObiWan sind nun echte editierbare Texte in einem uninitialisierten leeren Profil; bestehende Favoriten bleiben erhalten und eine nach der Migration bewusst leer gespeicherte Liste bleibt leer. Abbrechen verwirft Änderungen.
+- [Prüfhinweise C1/C3](docs/PRUEFHINWEISE-BUILD79-C1-C3.md), [C3-Nachkorrektur](docs/PRUEFHINWEISE-BUILD79-C3-REIHENFOLGE.md). Persönliche Abnahme sowie finale Paketierung/Veröffentlichung noch offen. Schnittmotoren unverändert.
 
 ## 2.0.0.77 – endgültige Release-Freigabe (27.12.2026)
 
