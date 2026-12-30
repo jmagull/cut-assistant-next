@@ -1,6 +1,6 @@
 # Build 79 – C1/C3 – Prüf- und Abnahmenachweis (30.12.2026)
 
-**Historischer Nachweis der ersten C1/C3-Fassung.** Die Beschreibung der früheren Platzhalter und nur autorbezogenen Farbmarkierung ist durch die [C3-Nachkorrektur](PRUEFHINWEISE-BUILD79-C3-REIHENFOLGE.md) ersetzt. Für die persönliche Nachprüfung die neue Prüffassung verwenden.
+**Historischer Nachweis der ersten C1/C3-Fassung.** Die Beschreibung der früheren Platzhalter und nur autorbezogenen Farbmarkierung ist durch die [C3-Nachkorrektur](PRUEFHINWEISE-BUILD79-C3-REIHENFOLGE.md) ersetzt. Die persönliche C3-Abnahme der neuen Prüffassung wurde am 30.12.2026 mit 6/6 bestandenen Prüfpunkten abgeschlossen; siehe [Abschlussnachweis](ABNAHMESTAND-BUILD79-C3-ABSCHLUSS-20261230.md). Die frühere Prüfliste bleibt als historischer Plan erhalten, nicht als offene C3-Aufgabe.
 
 Ausgangsbasis: d2cbdae21cd136ab28c299ead7675a52d98b38bc, abgeschlossener Cluster B. A1–A7 und Cluster B bleiben im bereits dokumentierten Umfang persönlich abgenommen.
 
@@ -12,7 +12,7 @@ Ausgangsbasis: d2cbdae21cd136ab28c299ead7675a52d98b38bc, abgeschlossener Cluster
 - Ältere JSON-Profile: fünf angepasste Texte und sechster Standard/individueller/leerer Text; bei Speichern kanonische unbeschränkte Liste, expliziter Nullwert verhindert Wiederauftauchen des alten sechsten Texts. 17 Bausteine, vollständige Entfernung, Reihenfolge, Autor-/A6-Werte und Favoriten ohne Platzhalter/Duplikate im Roundtrip. Echte WPF-Plus-/Minus-Aktionen, 11 Bausteine im schmalen Dialog mit Zeilenumbruch, Kommentarübernahme und vertikalem Scrollen. Beide Ergebnisquellen mit gemischter Groß-/Kleinschreibung, grün/fett, unveränderter Gruppierung, Sortierung und ohne Vorauswahl.
 - C1: neue Namen aus der Datei 2.0.0.79, Zukunftsbeispiel 3.12.4.105, unvollständige Versionskennung abgewiesen. Inno-Namenskonvention geprüft; synthetischer lokaler Veröffentlichungsplan mit gültigen Prüfsummen akzeptiert, falsche Herkunftsnamen und geänderte Bytes abgewiesen. Kein GitHub-Aufruf. Die reguläre Paketierung setzt die aus der EXE verifizierte Version ein, führt die Dateinamen in Herkunftsmanifest/Prüfsummen und prüft die Setup-Dateiversion. Kein finaler Setup-Build oder Setup-Test in diesem Arbeitspaket; Inno-Compiler nicht an den geprüften Standardpfaden verfügbar. Finale Paketierung und vollständige Regression bleiben offen.
 
-## Kompakte persönliche Abnahme (noch offen)
+## Historischer Prüfplan der ersten C1/C3-Fassung
 
 1. Einstellungen → Cutlists: bisherige Schnellbausteine und sonstige Werte kontrollieren. Graue Beispiele Yoda/LukeSkywalker/ObiWan dürfen nicht gespeichert sein. Mehrere Favoriten hinzufügen, einen Eintrag löschen, einen Namen doppelt (andere Groß-/Kleinschreibung) sowie ein leeres Feld anlegen und speichern.
 2. CAN neu starten. Favoriten und Schnellbausteine müssen erhalten bleiben, keine Duplikate oder Beispiele. Eine weitere Änderung mit Abbrechen verwerfen.

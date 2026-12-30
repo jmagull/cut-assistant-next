@@ -14,17 +14,24 @@ Stand 30.12.2026. Ausgangsbasis a4dfdfdb7f0c527c34af8dfb8d551f6572e9f2da. Die fr
 - Erste gezielte C3-Prüfung: 19/20 bestanden; ein Test machte eine fehlende WPF-Änderungsbenachrichtigung für eine programmatische Textänderung sichtbar. Korrigiert durch INotifyPropertyChanged in EditableCutlistText. Erster TRX bleibt als Nachweis erhalten.
 - Korrigierte gezielte C3-Prüfung: **20/20 bestanden**, keine Fehler/übersprungenen Tests. Beide Listen inkl. sichtbarem Griff, Einfügemarkierung, Verschiebe-/Abbruchlogik, ungültiger Ziele, Duplikatidentität, Reihenfolge beim JSON-Neuladen und im tatsächlichen Erzeugungsdialog, editierbare Beispiele, unveränderte vorhandene Favoriten, leere Liste, grün/fette Autoren und hellgrüne Zeilen in beiden Quellen, Auswahlvorrang.
 - Gezielte Regression: **708/708 bestanden** (697 App, 5 Cutlists, 6 Core), 0 Fehler, 0 übersprungen; die 20 gezielten Fälle sind darin enthalten und nicht zusätzlich addiert. A1–A7, B und C1/C3 im bisherigen gezielt getesteten Umfang; keine vollständige Release-Regression.
-- WPF-Tests prüfen die echten Dialoge und visuellen Eigenschaften sowie die gemeinsame Drop- und Einfügelogik. Der physische Mausdrag einschließlich Scrollrand/Escape bleibt Teil der persönlichen Abnahme, nicht als bereits persönlich oder per nativer Mausautomation geprüft ausgewiesen.
+- WPF-Tests prüfen die echten Dialoge und visuellen Eigenschaften sowie die gemeinsame Drop- und Einfügelogik. Der physische Mausdrag einschließlich Scrollrand/Escape wurde zunächst nicht per nativer Mausautomation geprüft. Am 30.12.2026 bestätigte der Anwender die persönliche Praxisabnahme dieser Funktionen ausdrücklich.
 
-## Kompakte persönliche Nachprüfung (offen)
+## Persönliche Abnahme C3 (30.12.2026)
 
-1. Schnellbausteine: Teil 2 hinter Teil 1 ziehen; blaue Einfügeposition sichtbar, Reihenfolge auch nach CAN-Neustart und im Cutlist-Erzeugungsdialog korrekt, Plus/Minus und Texte erhalten.
-2. Autorenfavoriten: vorhandene Namen direkt bearbeiten, per Ziehgriff hoch/herunter verschieben, +/− prüfen und speichern. Neue bzw. bisher leere uninitialisierte Liste zeigt editierbare Beispielnamen und die beiden Hinweistexte. Vorhandene individuelle Namen bleiben erhalten; bewusst leer speichern und erneut öffnen.
-3. Bei laufendem Ziehen Escape drücken bzw. außerhalb der eigenen Liste loslassen; keine Änderung. Bei langen Listen am Rand scrollen lassen. Einstellungsänderung mit Abbrechen verwerfen.
-4. Eine Suche mit lokalen und Server-Favoriten ausführen: vollständige hellgrüne Zeile samt dunkelgrün/fettem Autor; aktive Auswahl sichtbar, normale Treffer unverändert, keine automatische Vorauswahl oder neue Sortierung.
-5. C1-Namenskonvention weiterhin korrekt; die vorige C1/C3-Abnahme bleibt im tatsächlich geprüften Umfang maßgeblich. Keine neue Setup-Erstellung.
+Der Anwender hat alle sechs persönlichen Prüfpunkte für die Prüffassung auf Funktionscommit 456ce202e9dcf05f0ef7348e73d9e456d955011f ausdrücklich erfolgreich bestätigt:
 
-Persönliche Abnahme offen; noch keine Veröffentlichung, keine Installation, kein Merge nach main. C4 und C5 bleiben zurückgestellt.
+| Nr. | Persönlich geprüfter Ablauf | Ergebnis |
+| --- | --- | --- |
+| 1 | Schnellbausteine per Drag & Drop verschieben | Bestanden |
+| 2 | Reihenfolge nach Neustart und im Erzeugungsdialog erhalten | Bestanden |
+| 3 | Autorenfavoriten direkt bearbeiten und verschieben | Bestanden |
+| 4 | Editierbare Beispielnamen und Hinweistexte | Bestanden |
+| 5 | Escape-Abbruch und Scrollen während des Ziehens | Bestanden |
+| 6 | Hellgrüne Favoritenzeilen bei lokalen und Server-Cutlists | Bestanden |
+
+**Persönliche Abnahme: 6/6 bestanden.** Bedienung und optische Darstellung ausdrücklich akzeptiert; keine weiteren Änderungswünsche für C3. Die automatisierten 708/708 Tests bleiben der separate technische Nachweis. Nicht ausdrücklich persönlich geprüfte Sonderfälle (z. B. leeres Favoritenprofil, Duplikat- und Fremdlisten-Drop-Schutz) bleiben technisch nachgewiesen; keine zusätzliche persönliche Abnahme behauptet. C1 finale Setup-/Paketprüfung bleibt separat offen.
+
+**C3 abgeschlossen.** Keine Veröffentlichung, keine Installation, kein Merge nach main. C4 und C5 bleiben zurückgestellt. [Abschlussnachweis](ABNAHMESTAND-BUILD79-C3-ABSCHLUSS-20261230.md).
 
 ## Portable- und Integritätsnachweis
 
