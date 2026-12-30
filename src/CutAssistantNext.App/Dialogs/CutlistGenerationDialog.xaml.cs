@@ -36,6 +36,16 @@ public partial class CutlistGenerationDialog : GeometryWindow
         SaveAsButton.Visibility = Visibility.Visible;
     }
 
+    internal void PrepareForEdit()
+    {
+        Title = DialogHeading.Text = "Cutlist bearbeiten";
+        SaveContext.Text = "Nur die Angaben der eigenen lokalen Cutlist ändern. Schnittgrenzen und Filmfreigabe bleiben unverändert.";
+        EngineLabel.Visibility = EnginePicker.Visibility = Visibility.Collapsed;
+        SaveAsButton.Visibility = Visibility.Collapsed;
+        if (DataContext is CutlistGenerationViewModel { SelectedRating: int rating })
+            ((RadioButton[])[Rating0, Rating1, Rating2, Rating3, Rating4, Rating5])[rating].IsChecked = true;
+    }
+
     private void RatingButton_Checked(
         object sender,
         RoutedEventArgs e)

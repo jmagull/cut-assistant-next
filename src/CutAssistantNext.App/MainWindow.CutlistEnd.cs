@@ -90,6 +90,7 @@ public partial class MainWindow
             var corrected = CutlistEndFragmentCorrector.BuildCutPlan(document, plan.MediaDuration, fragment);
             _cutPlanViewModel.LoadCutPlan(corrected);
             _lastSavedCutlistFilePath = null;
+            RefreshCutlistEditorialAction();
             return (corrected, null);
         }
         catch (OperationCanceledException) when (!owner.IsVisible || _mediaInputCancellation.IsCancellationRequested)

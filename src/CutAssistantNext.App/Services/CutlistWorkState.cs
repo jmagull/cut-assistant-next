@@ -80,6 +80,14 @@ internal sealed class CutlistWorkState
         _restoredUnsaved = false;
     }
 
+    internal void EditorialSaved(CutPlan plan, CutlistDocument document)
+    {
+        _savedStand = CutlistRangeSnapshot.FromPlan(plan);
+        SavedDocument = document;
+        if (_protectedStand == _savedStand) _restoredUnsaved = false;
+        // An editorial save is not permission to claim somebody else's cut.
+    }
+
     internal sealed record Snapshot(CutlistRangeSnapshot? Server, CutlistRangeSnapshot? Imported,
         CutlistRangeSnapshot? Saved, bool Own, string? ForeignOrigin, string? ProtectedLocalPath,
         string? ImportedLocalPath, CutlistDocument? ImportedDocument, CutlistDocument? SavedDocument);

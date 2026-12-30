@@ -36,7 +36,7 @@ public partial class MainWindow
             _cutReviewController.ReviewAsync, SendBatchCutlistAsync, _cutlistUploadHistory.WasUploaded,
             RateBatchCutlistAsync, CaptureBatchEngines, revise: OpenBatchRevisionAsync,
             endRevision: ConfirmEndBatchRevision, completeRevision: CompleteBatchEditorRevision,
-            ratingAvailable: context => _cutlistRatings.IsAvailableAsync(context)) { Owner = this };
+            ratingAvailable: context => _cutlistRatings.IsAvailableAsync(context), editCutlist: EditBatchCutlist) { Owner = this };
         window.RunningStatusChanged += MainBatchBanner.UpdateStatus;
         window.CompletionChanged += MainBatchBanner.UpdateCompletion;
         MainBatchBanner.OpenBatchRequested += ShowBatchCutWindow;
@@ -198,12 +198,14 @@ public partial class MainWindow
             _cutPlanViewModel.LoadCutPlan(plan);
             _cutlistWork.Restore(snapshot.Work, plan, savedPath is not null || snapshot.Published);
             _lastSavedCutlistFilePath = savedPath;
+            RefreshCutlistEditorialAction();
             _loadedCutlistAuthor = snapshot.Author;
             _loadedIntendedCutApplicationName = snapshot.IntendedApplication;
             _cutNamingState = snapshot.Naming.UseOutputMovieName(
                 Path.GetFileNameWithoutExtension(job.Request.OutputFilePath) + " (Korrektur)");
             _batchEditorJob = job;
             _batchEditorUsesOriginalCutlist = true;
+            RefreshCutlistEditorialAction();
             if (WindowState == WindowState.Minimized) WindowState = WindowState.Normal;
             Activate();
             return true;
@@ -282,7 +284,7 @@ public partial class MainWindow
                 return (Identity: (BatchSourceIdentity?)identity, Upload: uploaded ? null : version, Uploaded: uploaded);
             });
             if (!_isClosed && !_shutdownStarted && ReferenceEquals(window, _batchCutWindow) && update.Identity is { } identity)
-                window?.RefreshSavedCutlist(source, identity, CutlistRangeSnapshot.Fingerprint(document.Cuts), update.Upload, update.Uploaded);
+                window?.RefreshSavedCutlist(source, identity, CutlistRangeSnapshot.Fingerprint(document.Cuts), update.Upload, update.Uploaded, path);
         }
         catch (Exception error) when (error is not OutOfMemoryException)
         {

@@ -165,3 +165,9 @@ Die persönliche Funktionsabnahme von Build 77 ist abgeschlossen. Die [Abnahme- 
 ## Danksagung
 
 Michael Picht (mipi) und den Mitwirkenden an otr und otr-utils wird für die technische Grundlage von otr-can und otr-can Light gedankt. Martin wird für die Idee der visuellen Werbesuche und die ursprüngliche AutoIt-Implementierung gedankt. [Herkunft und Danksagung](DANKSAGUNG.md)
+
+## Build 79 – Eigene Cutlists redaktionell bearbeiten
+
+Lade eine passende eigene lokale Cutlist im Hauptfenster. Steht der unveränderte Schnittplan zur Verfügung, heißt die bisherige Schaltfläche „Cutlist bearbeiten“. In Batch-CAN wähle einen erfolgreich geschnittenen eigenen Auftrag in „Prüfen“ oder „Erledigt“ aus und klicke auf „Cutlist bearbeiten …“. „Cutlist überarbeiten“ bleibt die getrennte Funktion für Schnittkorrekturen.
+
+Die aktuellen Angaben werden im bekannten Dialog angezeigt. Ändere sie nach Wunsch und klicke auf „Cutlist speichern“. Schnittgrenzen, Aufnahmezuordnung und persönliche Filmfreigabe bleiben unverändert. Mit „Abbrechen“ verwirfst Du die Änderungen. Die vorhandenen C3-Schnellbausteine stehen zur Verfügung. Geschützte fremde/alternative Cutlists können nicht redaktionell überschrieben werden. Ein erneuter Upload einer geänderten Fassung ist freiwillig; bisherige Serverfassungen werden dabei nicht automatisch ersetzt.

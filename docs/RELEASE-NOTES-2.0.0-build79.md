@@ -10,3 +10,5 @@ Stand 30.12.2026. **Entwicklungsstand, noch nicht zur Veröffentlichung freigege
 - Paketdateinamen: CutAssistantNext-2.0.0-build79-Setup.exe und CutAssistantNext-2.0.0-build79-Portable.zip; tatsächliche Programmdatei weiterhin CutAssistantNext.App.exe. Prüfsummen aus dem jeweiligen finalen Paketsatz, sobald dieser freigegeben ist.
 
 Keine Änderung an MP4Box, otr-can oder otr-can Light. Cluster A und B persönlich im dokumentierten Umfang abgenommen. C3 am 30.12.2026 persönlich mit 6/6 Prüfpunkten abgenommen, gezielte Regression 708/708 bestanden; keine weiteren C3-Änderungswünsche. C1 finale Setup-/Paketabnahme und abschließende Release-Prüfung bleiben offen. Keine Installations- oder Kompatibilitätszusage über die bisherigen Nachweise hinaus.
+
+- C4: Eigene passende lokale Cutlists im Hauptfenster und in Batch-CAN redaktionell bearbeiten, ohne Schnittgrenzen oder Freigabe zu verändern. Vorbefüllter Dialog, C3-Schnellbausteine, geschützte atomare Speicherung und freiwilliger Versionsupload. Gezielte Regression 789/789 bestanden; persönliche Abnahme offen.

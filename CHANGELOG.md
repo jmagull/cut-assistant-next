@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.0.0.79 – C4 (Prüffassung, 30.12.2026)
+
+- „Cutlist bearbeiten“ im Hauptfenster und in Batch-CAN für eigene passende lokale Cutlists. Der vorhandene Dialog übernimmt die redaktionellen Angaben und C3-Schnellbausteine. Kein erneuter Schnitt, unveränderte Freigaben, Statusmeldung statt OK-Dialog.
+- Die lokale Bearbeitung erhält alle nicht veränderten Angaben, unbekannte Metadaten und Schnittgrenzen. Herkunft, Aufnahmezuordnung und Schutz vor zwischenzeitlich geänderten Dateien werden geprüft.
+- Geänderte veröffentlichbare Fassungen können ausdrücklich über den bestehenden Upload-Workflow erneut gesendet werden; keine automatische Veröffentlichung oder nicht verifizierte Server-Aktualisierung. Technische Regression 789/789 bestanden. Persönliche C4-Abnahme offen. [Prüfhinweise](docs/PRUEFHINWEISE-BUILD79-C4.md).
+
 ## 2.0.0.79 – Cluster A (Prüffassung, 29.12.2026)
 
 - Batch-CAN aktualisiert die bestehenden Statuszähler und Auftragskarten inkrementell; unveränderte Inhalte werden nicht neu aufgebaut. Auswahl und Protokollposition bleiben bei Aktualisierungen anderer Aufträge erhalten.

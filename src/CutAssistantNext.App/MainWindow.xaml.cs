@@ -118,6 +118,7 @@ public partial class MainWindow : GeometryWindow
         _cutPlanViewModel.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName == nameof(CutPlanViewModel.EstimatedOutputDurationText)) UpdateProjectedCutPosition();
+            RefreshCutlistEditorialAction();
         };
 
         VideoHost.VideoWindowHandleCreated +=
@@ -1922,6 +1923,7 @@ public partial class MainWindow : GeometryWindow
             _ = RefreshRatingActionAsync();
             _cutNamingState = namingState;
             _lastSavedCutlistFilePath = individualizedTemplate ? null : uploadCandidatePath;
+            RefreshCutlistEditorialAction();
 
             _loadedCutlistAuthor =
                 document.Info.Author;
@@ -1972,6 +1974,11 @@ public partial class MainWindow : GeometryWindow
             return;
         }
 
+        if (MainEditableCutlist() is { } editable)
+        {
+            EditCurrentCutlist(editable);
+            return;
+        }
         if (ConfirmKeepSelection()) ShowCutlistSaveDialog(this, analysis, cutPlan);
     }
 
@@ -2152,6 +2159,7 @@ public partial class MainWindow : GeometryWindow
                 savedPath = target.FilePath;
                 _lastSavedCutlistFilePath = target.FilePath;
                 _cutlistWork.Saved(cutPlan, document);
+                RefreshCutlistEditorialAction();
                 _loadedIntendedCutApplicationName = document.General.IntendedCutApplicationName;
                 _cutNamingState = namingState;
                 if (ownStand)
@@ -2487,6 +2495,7 @@ public partial class MainWindow : GeometryWindow
         _lastSuccessfulCutEngine = null;
         _lastCutAudioNotice = null;
         _lastSavedCutlistFilePath = null;
+        RefreshCutlistEditorialAction();
 
         if (probed is null) await _viewModel.AnalyzeAsync(mediaPath, _mediaInputCancellation.Token);
         else await _viewModel.ApplyProbedMediaAsync(mediaPath, probed, _mediaInputCancellation.Token);

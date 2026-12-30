@@ -108,6 +108,37 @@ public sealed class CutlistGenerationViewModel : INotifyPropertyChanged
             namingState.PreserveSuggestedMovieName;
     }
 
+    internal static CutlistGenerationViewModel ForEditing(CutlistSettings settings, NamingSettings naming,
+        CutlistDocument document)
+    {
+        var info = document.Info;
+        return new CutlistGenerationViewModel(settings, naming, NameTemplateContextFactory.Create(document.General.ApplyToFile))
+        {
+            _author = info.Author ?? "",
+            _suggestedMovieName = info.SuggestedMovieName ?? "",
+            _preserveSuggestedMovieName = true,
+            _userComment = info.UserComment ?? "",
+            _selectedRating = info.RatingByAuthor is >= 0 and <= 5 ? info.RatingByAuthor : null,
+            _epgError = info.EpgError,
+            _actualContent = info.ActualContent,
+            _missingBeginning = info.MissingBeginning,
+            _missingEnding = info.MissingEnding,
+            _missingVideo = info.MissingVideo,
+            _missingAudio = info.MissingAudio,
+            _otherError = info.OtherError,
+            _otherErrorDescription = info.OtherErrorDescription,
+        };
+    }
+
+    internal CutlistInfoMetadata EditedInfo() => new()
+    {
+        Author = Author, SuggestedMovieName = SuggestedMovieName, UserComment = UserComment,
+        RatingByAuthor = SelectedRating ?? throw new InvalidOperationException("Bitte eine Bewertung auswählen."),
+        EpgError = EpgError, ActualContent = ActualContent, MissingBeginning = MissingBeginning,
+        MissingEnding = MissingEnding, MissingVideo = MissingVideo, MissingAudio = MissingAudio,
+        OtherError = OtherError, OtherErrorDescription = OtherErrorDescription,
+    };
+
     private bool _preserveSuggestedMovieName;
 
     public event PropertyChangedEventHandler? PropertyChanged;

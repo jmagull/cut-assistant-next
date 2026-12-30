@@ -36,6 +36,8 @@ public partial class BatchCutWindow : GeometryWindow
     private readonly Func<UsedCutlistRatingContext, Task<bool>>? _ratingAvailable;
     private readonly Func<Func<BatchCutJob, IProgress<CutProgressUpdate>, ICutEngine>>? _captureEngines;
     private readonly Func<BatchCutJob, Task<bool>>? _revise;
+    private readonly Func<BatchCutRow, Window, CutlistFeedbackBanner, bool>? _editCutlist;
+    private bool _editingCutlist;
     private readonly Func<bool>? _endRevision;
     private readonly Action<Guid, UsedCutlistRatingContext?>? _completeRevision;
     private bool _openingRevision;
@@ -74,7 +76,8 @@ public partial class BatchCutWindow : GeometryWindow
         Func<Func<BatchCutJob, IProgress<CutProgressUpdate>, ICutEngine>>? captureEngines = null,
         WindowSettingsStore? geometryStore = null, Func<BatchCutJob, Task<bool>>? revise = null,
         Func<bool>? endRevision = null, Action<Guid, UsedCutlistRatingContext?>? completeRevision = null,
-        Func<UsedCutlistRatingContext, Task<bool>>? ratingAvailable = null)
+        Func<UsedCutlistRatingContext, Task<bool>>? ratingAvailable = null,
+        Func<BatchCutRow, Window, CutlistFeedbackBanner, bool>? editCutlist = null)
     {
         _canStart = canStart;
         CustomGeometryStore = geometryStore;
@@ -85,6 +88,7 @@ public partial class BatchCutWindow : GeometryWindow
         _ratingAvailable = ratingAvailable;
         _captureEngines = captureEngines;
         _revise = revise;
+        _editCutlist = editCutlist;
         _endRevision = endRevision;
         _completeRevision = completeRevision;
         InitializeComponent();
@@ -100,6 +104,7 @@ public partial class BatchCutWindow : GeometryWindow
     }
 
     internal bool IsRunning => _cancellation is not null;
+    internal bool IsUploadInProgress => _uploadInProgress;
     internal bool HasOpenJobs => _uploadInProgress || _ratingInProgress || _openingRevision || _approvalInProgress ||
         _rows.Any(row => !row.IsApproved);
 
@@ -610,11 +615,12 @@ public partial class BatchCutWindow : GeometryWindow
     // A successful explicit CAN save can update the optional upload snapshot
     // only for the same recording and cut plan, never the film's approval.
     internal void RefreshSavedCutlist(string source, BatchSourceIdentity identity, string rangeKey,
-        BatchCutlistUpload? upload, bool uploaded)
+        BatchCutlistUpload? upload, bool uploaded, string? savedPath = null, bool editorial = false)
     {
-        if (_closingFromOwner || upload is null && !uploaded) return;
+        if (_closingFromOwner || upload is null && !uploaded && !editorial) return;
         foreach (var row in _columns[1].Concat(_columns[4]).ToArray())
         {
+            if (editorial && !StringComparer.OrdinalIgnoreCase.Equals(row.EditableCutlistPath, savedPath)) continue;
             if (row.UnderRevision || row.Job.EditorSnapshot is not { } snapshot || snapshot.Source != identity ||
                 snapshot.Work.ForeignOrigin == rangeKey ||
                 !StringComparer.OrdinalIgnoreCase.Equals(row.Job.Request.OriginalFilePath, source) ||
@@ -622,8 +628,24 @@ public partial class BatchCutWindow : GeometryWindow
                     new CutAssistantNext.Cutlists.Editing.CutlistKeepSegment(keep.Start, keep.Duration)).ToArray()) != rangeKey)
                 continue;
             row.UpdateUploadCandidate(upload, uploaded);
+            if (savedPath is not null) row.EditableCutlistPath = savedPath;
         }
         Refresh();
+    }
+
+    internal bool CanEditCutlist(BatchCutRow? row) => _editCutlist is not null && !_editingCutlist &&
+        !_closingFromOwner && !_uploadInProgress && !_ratingInProgress && !_reviewInProgress &&
+        !_approvalInProgress && !_openingRevision &&
+        row is { State: BatchCutStatus.Succeeded, UnderRevision: false, EditableCutlistPath: not null } &&
+        (_columns[1].Contains(row) || _columns[4].Contains(row));
+
+    private void EditCutlist_Click(object sender, RoutedEventArgs e)
+    {
+        if (_selected is not { } row || !CanEditCutlist(row)) return;
+        _editingCutlist = true;
+        Refresh();
+        try { _editCutlist!(row, this, RatingFeedback); }
+        finally { _editingCutlist = false; Refresh(); }
     }
 
     private bool RatingPending(BatchCutRow row) => _rate is not null && row.Job.CutlistRating is { } context &&
@@ -1200,6 +1222,7 @@ public partial class BatchCutWindow : GeometryWindow
         UploadCutlistButton.Content = uploads > 1 ? $"Ausgewählte Cutlists hochladen ({uploads})" : "Cutlist auf Server hochladen";
         UploadCutlistButton.Visibility = uploads > 0 ? Visibility.Visible : Visibility.Collapsed;
         RateCutlistButton.Visibility = CanRateReviewed(_selected) ? Visibility.Visible : Visibility.Collapsed;
+        EditCutlistButton.Visibility = CanEditCutlist(_selected) ? Visibility.Visible : Visibility.Collapsed;
         var rowFeedback = (_selected?.RatingMessage == CutlistFeedbackBanner.RatingSentMessage ? null : _selected?.RatingMessage)
             ?? _selected?.UploadMessage ?? (_selected?.UploadCandidate is { } attached &&
             _selected.IsApproved && WasUploaded(attached.Fingerprint) ? "Cutlist bereits hochgeladen." : string.Empty);
@@ -1301,6 +1324,10 @@ internal sealed class BatchCutRow(BatchCutJob job, Func<IProgress<CutProgressUpd
     internal string? RatingMessage { get; set; }
     internal string? UploadMessage { get; set; }
     internal BatchCutlistUpload? UploadCandidate { get; private set; } = job.OwnCutlistUpload;
+    internal string? EditableCutlistPath { get; set; } =
+        job.EditorSnapshot is { Work.Own: true } snapshot &&
+        !string.Equals(job.SavedCutlistPath, snapshot.Work.ProtectedLocalPath, StringComparison.OrdinalIgnoreCase)
+            ? job.SavedCutlistPath : null;
     internal bool CutlistAlreadyUploaded { get; private set; } = job.CutlistAlreadyUploaded;
     internal BatchCutRow? RevisionParent { get; } = revisionParent;
     internal List<string> RevisionNotes { get; } = [];

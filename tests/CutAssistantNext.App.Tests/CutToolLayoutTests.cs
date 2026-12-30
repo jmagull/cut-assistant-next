@@ -1036,7 +1036,7 @@ public sealed class CutToolLayoutTests
             sent.Add(upload.Fingerprint);
             history.RememberUploaded(upload);
             return Task.FromResult(new CutlistUploadResult(sent.Count.ToString(), "OK"));
-        });
+        }, editCutlist: (_, _, _) => true);
         try
         {
             var original = MakeDocument(plan, "Original");
@@ -1054,6 +1054,8 @@ public sealed class CutToolLayoutTests
             Assert.Equal("Cutlist hochgeladen", row.FollowUpSummary);
             Assert.False(window.CanUploadReviewed(row));
             Assert.Same(row, Assert.Single(done.Items.Cast<object>()));
+            Assert.True(window.CanEditCutlist(row));
+            Assert.False(window.CanEditCutlist(foreignRow));
 
             var metadata = MakeDocument(plan, "Bewusst korrigierter Kommentar");
             var second = Capture(metadata);
@@ -1062,8 +1064,14 @@ public sealed class CutToolLayoutTests
             Assert.False(window.CanUploadReviewed(row));
             window.RefreshSavedCutlist(source, identity, CutlistRangeSnapshot.FromPlan(corrected).Key, second, false);
             Assert.False(window.CanUploadReviewed(row));
-            window.RefreshSavedCutlist(source, identity, range, second, false);
+            window.RefreshSavedCutlist(source, identity, range, second, false, "other.cutlist", editorial: true);
+            Assert.False(window.CanUploadReviewed(row));
+            window.RefreshSavedCutlist(source, identity, range, second, false, cutlistPath, editorial: true);
             Assert.True(row.IsApproved);
+            window.RefreshSavedCutlist(source, identity, range, null, false, cutlistPath, editorial: true);
+            Assert.False(window.CanUploadReviewed(row));
+            Assert.True(row.IsApproved);
+            window.RefreshSavedCutlist(source, identity, range, second, false, cutlistPath, editorial: true);
             Assert.Equal("Cutlist geändert – Upload möglich", row.FollowUpSummary);
             Assert.True(window.CanUploadReviewed(row));
             Assert.Null(foreignRow.UploadCandidate);
@@ -1128,7 +1136,7 @@ public sealed class CutToolLayoutTests
             else work.Start(cutPlan);
             return new(CutEngineKind.Mp4Box, CutRequestFactory.Create(source, Path.Combine(root, name + ".mp4"), cutPlan))
             {
-                OwnCutlistUpload = upload,
+                OwnCutlistUpload = upload, SavedCutlistPath = foreign ? null : cutlistPath,
                 EditorSnapshot = new(identity, cutPlan.MediaDuration, work.Capture(), naming, null, null, false, false),
             };
         }

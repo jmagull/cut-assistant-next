@@ -20,7 +20,7 @@
 
         <StackPanel Grid.Row="0"
                     Margin="0,0,0,18">
-            <TextBlock FontSize="26"
+            <TextBlock x:Name="DialogHeading" FontSize="26"
                        FontWeight="SemiBold"
                        Foreground="#111827"
                        Text="Cutlist erzeugen" />
@@ -135,8 +135,8 @@
                                Foreground="#1F2937"
                                Text="Cutlist-Informationen" />
 
-                    <TextBlock Text="Vorgesehener Schnittmotor" Margin="0,0,0,4" />
-                    <ComboBox Margin="0,0,0,14" SelectedValuePath="Tag"
+                    <TextBlock x:Name="EngineLabel" Text="Vorgesehener Schnittmotor" Margin="0,0,0,4" />
+                    <ComboBox x:Name="EnginePicker" Margin="0,0,0,14" SelectedValuePath="Tag"
                               SelectedValue="{Binding SelectedCutEngine}">
                         <ComboBoxItem Content="MP4Box – schnell, keyframeorientiert" Tag="{x:Static cutting:CutEngineKind.Mp4Box}" />
                         <ComboBoxItem Content="otr-can Light – framegenau, Ton kopieren" Tag="{x:Static cutting:CutEngineKind.OtrCanLight}" />
@@ -163,7 +163,7 @@
 
                         <RadioButton Margin="0,0,0,6"
                                      GroupName="Rating"
-                                     Tag="0"
+                                     x:Name="Rating0" Tag="0"
                                      Checked="RatingButton_Checked">
                             <TextBlock TextWrapping="Wrap"
                                        Text="0 – Test / Probecutlist; nicht verwenden" />
@@ -171,7 +171,7 @@
 
                         <RadioButton Margin="0,0,0,6"
                                      GroupName="Rating"
-                                     Tag="1"
+                                     x:Name="Rating1" Tag="1"
                                      Checked="RatingButton_Checked">
                             <TextBlock TextWrapping="Wrap"
                                        Text="1 – Anfang und Ende geschnitten; Werbung kann noch enthalten sein" />
@@ -179,7 +179,7 @@
 
                         <RadioButton Margin="0,0,0,6"
                                      GroupName="Rating"
-                                     Tag="2"
+                                     x:Name="Rating2" Tag="2"
                                      Checked="RatingButton_Checked">
                             <TextBlock TextWrapping="Wrap"
                                        Text="2 – Werbung vollständig, aber nur grob geschnitten (±5 Sekunden)" />
@@ -187,7 +187,7 @@
 
                         <RadioButton Margin="0,0,0,6"
                                      GroupName="Rating"
-                                     Tag="3"
+                                     x:Name="Rating3" Tag="3"
                                      Checked="RatingButton_Checked">
                             <TextBlock TextWrapping="Wrap"
                                        Text="3 – Relativ genau geschnitten (±1 Sekunde)" />
@@ -195,14 +195,14 @@
 
                         <RadioButton Margin="0,0,0,6"
                                      GroupName="Rating"
-                                     Tag="4"
+                                     x:Name="Rating4" Tag="4"
                                      Checked="RatingButton_Checked">
                             <TextBlock TextWrapping="Wrap"
                                        Text="4 – Sehr genau geschnitten (framegenau)" />
                         </RadioButton>
 
                         <RadioButton GroupName="Rating"
-                                     Tag="5"
+                                     x:Name="Rating5" Tag="5"
                                      Checked="RatingButton_Checked">
                             <TextBlock TextWrapping="Wrap"
                                        Text="5 – Sehr genau geschnitten; doppelte Szenen bei Bedarf entfernt" />

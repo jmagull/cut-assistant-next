@@ -154,6 +154,8 @@
                     Padding="10,5" Margin="0,0,8,4" Visibility="Collapsed" />
             <Button x:Name="RateCutlistButton" Content="Cutlist bewerten …" Click="RateCutlist_Click"
                     Padding="10,5" Margin="0,0,8,4" Visibility="Collapsed" />
+            <Button x:Name="EditCutlistButton" Content="Cutlist bearbeiten …" Click="EditCutlist_Click"
+                    Padding="10,5" Margin="0,0,8,4" Visibility="Collapsed" />
             <Button x:Name="UploadCutlistButton" Content="Cutlist auf Server hochladen" Click="UploadCutlist_Click"
                     Padding="10,5" Margin="0,0,8,4" Visibility="Collapsed" />
             <controls:CutlistFeedbackBanner x:Name="RatingFeedback" Margin="0,0,8,4" />
