@@ -79,14 +79,13 @@ public sealed class CutlistServerSettingsStoreTests
 
         Assert.Null(
             loaded);
-        Assert.True(CutlistServerSettings.CreateDefault().IncludeOtherQualities);
     }
 
     [Theory]
-    [InlineData("", true)]
-    [InlineData(",\"IncludeOtherQualities\":true", true)]
-    [InlineData(",\"IncludeOtherQualities\":false", false)]
-    public void UpgradeAndReloadPreserveTheEffectiveQualityOption(string optionJson, bool expected)
+    [InlineData("")]
+    [InlineData(",\"IncludeOtherQualities\":true")]
+    [InlineData(",\"IncludeOtherQualities\":false")]
+    public void UpgradeAndReloadIgnoreObsoleteQualityOptionAndPreserveUrl(string optionJson)
     {
         const string url = "https://cutlist.at/example/";
         var directory = Directory.CreateTempSubdirectory("can-cutlist-settings-");
@@ -97,13 +96,12 @@ public sealed class CutlistServerSettingsStoreTests
             var store = new CutlistServerSettingsStore(path);
             var settings = store.Load();
             Assert.NotNull(settings);
-            Assert.Equal(expected, settings.IncludeOtherQualities);
             Assert.Equal(url, settings.PersonalServerUrl);
 
             store.Save(settings);
             var reloaded = new CutlistServerSettingsStore(path).Load();
             Assert.NotNull(reloaded);
-            Assert.Equal(expected, reloaded.IncludeOtherQualities);
+            Assert.DoesNotContain("IncludeOtherQualities", File.ReadAllText(path));
             Assert.Equal(url, reloaded.PersonalServerUrl);
             Assert.Equal(path, Assert.Single(Directory.GetFiles(directory.FullName)));
         }

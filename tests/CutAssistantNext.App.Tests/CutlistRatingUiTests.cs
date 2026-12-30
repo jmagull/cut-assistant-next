@@ -266,7 +266,7 @@ public sealed class CutlistRatingUiTests
             var row = server
                 ? CutlistResultRow.FromServer(new() { Id = "12345", CutlistFileName = source + ".cutlist", Author = "Community" },
                     "https://example.test/", match)
-                : CutlistResultRow.FromLocal(new LocalCutlistCandidate(local, bytes), context, includeOtherQualities: true);
+                : CutlistResultRow.FromLocal(new LocalCutlistCandidate(local, bytes), context);
             Assert.True(row.CanLoad);
             await fixture.Window.LoadSelectedCutlistAsync(row, context, media.Duration!.Value, (_, _, _) => Task.FromResult(bytes),
                 CancellationToken.None);
@@ -310,7 +310,7 @@ public sealed class CutlistRatingUiTests
         var row = server
             ? CutlistResultRow.FromServer(new() { Id = "12345", CutlistFileName = source + ".cutlist" },
                 "https://example.test/", CutlistRecordingIdentity.Compare(target, source))
-            : CutlistResultRow.FromLocal(new LocalCutlistCandidate(local, bytes), context, includeOtherQualities: true);
+            : CutlistResultRow.FromLocal(new LocalCutlistCandidate(local, bytes), context);
         var changed = System.Text.Encoding.UTF8.GetBytes(System.Text.Encoding.UTF8.GetString(bytes)
             .Replace("ApplyToFile=" + source, "ApplyToFile=Andere_" + source, StringComparison.Ordinal));
         if (!server) File.WriteAllBytes(local, changed);
@@ -401,7 +401,7 @@ public sealed class CutlistRatingUiTests
             var row = path == "server"
                 ? CutlistResultRow.FromServer(new() { Id = "12345", CutlistFileName = source + ".cutlist", Author = "Community" },
                     CutlistRatingTests.Source().PersonalServerUrl, CutlistRecordingIdentity.CompareSearchCandidate(target, source))
-                : CutlistResultRow.FromLocal(new LocalCutlistCandidate(local, bytes), context, includeOtherQualities: true);
+                : CutlistResultRow.FromLocal(new LocalCutlistCandidate(local, bytes), context);
             Assert.True(row.IsAlternative);
             Assert.True(row.CanLoad);
             await fixture.Window.LoadSelectedCutlistAsync(row, context, media.Duration!.Value,

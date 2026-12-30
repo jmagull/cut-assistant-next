@@ -49,6 +49,9 @@ public sealed class CutlistBatchStorageSettingsUiTests
                 {
                     try
                     {
+                        Assert.DoesNotContain(LogicalDescendants(dialog).OfType<CheckBox>(), box =>
+                            box.Content is string label && label.Contains("Aufnahmequalitäten", StringComparison.OrdinalIgnoreCase));
+                        Assert.Null(typeof(CutlistSettingsViewModel).GetProperty("IncludeOtherQualities"));
                         var selector = Assert.IsType<ComboBox>(dialog.FindName("PublishedBatchStorageSelector"));
                         Assert.Equal(3, selector.Items.Count);
                         Assert.Equal(1, selector.SelectedIndex);
@@ -110,4 +113,8 @@ public sealed class CutlistBatchStorageSettingsUiTests
         thread.Start();
         await completed.Task.WaitAsync(TimeSpan.FromSeconds(30));
     }
+
+    private static IEnumerable<DependencyObject> LogicalDescendants(DependencyObject root) =>
+        LogicalTreeHelper.GetChildren(root).OfType<DependencyObject>()
+            .SelectMany(child => new[] { child }.Concat(LogicalDescendants(child)));
 }

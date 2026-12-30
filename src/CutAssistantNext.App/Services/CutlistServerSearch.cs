@@ -7,12 +7,12 @@ namespace CutAssistantNext.App.Services;
 internal static class CutlistServerSearch
 {
     internal static async Task<CutlistSourceResult> SearchAsync(CutlistServerClient client, string url,
-        string fileName, bool includeOtherQualities, CancellationToken token)
+        string fileName, CancellationToken token)
     {
         var broadSearchText = CutlistRecordingIdentity.IndividualizedSearchText(fileName);
         var primary = await SearchVariantAsync(broadSearchText ?? fileName);
         token.ThrowIfCancellationRequested();
-        var variants = broadSearchText is null ? CutlistRecordingIdentity.SearchVariants(fileName, includeOtherQualities) : [];
+        var variants = broadSearchText is null ? CutlistRecordingIdentity.SearchVariants(fileName) : [];
         var alternatives = await Task.WhenAll(variants
             .Select(SearchVariantAsync));
         token.ThrowIfCancellationRequested();
@@ -25,7 +25,7 @@ internal static class CutlistServerSearch
 
             var match = CutlistRecordingIdentity.CompareSearchCandidate(fileName,
                 CutlistRecordingIdentity.CutlistSourceName(result.CutlistFileName), out var quality);
-            if (CutlistRecordingIdentity.CanOffer(match, includeOtherQualities))
+            if (CutlistRecordingIdentity.CanOffer(match))
                 candidates.Add((id, result, match, quality));
         }
 
@@ -39,9 +39,7 @@ internal static class CutlistServerSearch
             return new(rows, "Server-Suche fehlgeschlagen: keine Abfrage erfolgreich.", true);
 
         var alternativeCount = rows.Count(row => row.IsAlternative);
-        var status = includeOtherQualities || alternativeCount > 0
-            ? $"{rows.Length} Treffer ({alternativeCount} alternativ)"
-            : $"{rows.Length} Treffer";
+        var status = $"{rows.Length} Treffer ({alternativeCount} alternativ)";
         if (primary.Failed) status += " · Suche unvollständig: Hauptabfrage fehlgeschlagen";
         if (failedAlternatives > 0)
             status += $" · Zusatzsuche unvollständig: {failedAlternatives} von {alternatives.Length} Zusatzabfragen fehlgeschlagen";

@@ -78,14 +78,14 @@ public sealed class CutlistFrameRateConversionTests
         var result = await new LocalCutlistDiscoveryService((path, _) =>
             Task.FromResult(path.EndsWith(source + ".cutlist", StringComparison.Ordinal)
                 ? Encoding.UTF8.GetBytes(Content(source, 25, "747.32", "2436.3999999")) : null))
-            .SearchAsync(new CutlistMediaContext(target, media, 1), null, includeOtherQualities: true);
+            .SearchAsync(new CutlistMediaContext(target, media, 1), null);
         Assert.True(Assert.Single(result.Rows).CanLoad);
 
         var foreignName = source.Replace("20-10", "20-11");
         result = await new LocalCutlistDiscoveryService((path, _) =>
             Task.FromResult(path.EndsWith(source + ".cutlist", StringComparison.Ordinal)
                 ? Encoding.UTF8.GetBytes(Content(foreignName, 25, "747.32", "2436.3999999")) : null))
-            .SearchAsync(new CutlistMediaContext(target, media, 1), null, includeOtherQualities: true);
+            .SearchAsync(new CutlistMediaContext(target, media, 1), null);
         Assert.DoesNotContain(result.Rows, row => row.CanLoad);
     }
 

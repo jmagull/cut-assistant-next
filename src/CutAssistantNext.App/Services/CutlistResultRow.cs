@@ -93,8 +93,7 @@ internal sealed class CutlistResultRow
         _ => ""
     };
 
-    internal static CutlistResultRow FromLocal(LocalCutlistCandidate candidate, CutlistMediaContext context,
-        bool includeOtherQualities = false)
+    internal static CutlistResultRow FromLocal(LocalCutlistCandidate candidate, CutlistMediaContext context)
     {
         var fileName = Path.GetFileName(candidate.Paths[0]);
         var offered = CutlistRecordingIdentity.CutlistSourceName(fileName);
@@ -110,7 +109,7 @@ internal sealed class CutlistResultRow
             var sourceMatches = CutlistRecordingIdentity.CompareOfferedSource(context.FilePath, offered,
                 document.General.ApplyToFile) == CutlistRecordingMatch.Exact;
             var isAlternative = CutlistRecordingIdentity.IsAlternative(offeredMatch) && match == offeredMatch &&
-                CutlistRecordingIdentity.CanOffer(match, includeOtherQualities) && sourceMatches;
+                CutlistRecordingIdentity.CanOffer(match) && sourceMatches;
             if (isAlternative)
                 reasons.Add(AlternativeNotice(match));
             else if ((CutlistRecordingIdentity.IndividualizedSearchText(context.FilePath) is not null &&

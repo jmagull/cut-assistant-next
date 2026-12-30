@@ -87,6 +87,19 @@ public sealed class LocalCutlistDiscoveryTests : IDisposable
     public void MissingOrRelativeConfigurationDoesNotAddAnotherSearchDirectory(string? configured) =>
         Assert.Equal(Alongside, Assert.Single(LocalCutlistDiscoveryService.CandidatePaths(Movie, configured)));
 
+    [Theory]
+    [InlineData(".HQ.mp4", ".HQ.avi", ".mpg.HQ.avi")]
+    [InlineData(".HD.mp4", ".HD.avi", ".mpg.HD.avi")]
+    public void BatchCandidatePathsRemainLimitedToPreviousSameQualityPaths(string current, string first, string second)
+    {
+        const string stem = "Film_26.12.27_23-40_srtl_95_TVOON_DE";
+        var movie = Path.Combine(Path.GetDirectoryName(Movie)!, stem + current);
+        var names = LocalCutlistDiscoveryService.CandidatePaths(movie, Own).Select(Path.GetFileName).ToArray();
+        Assert.Equal(new[] { stem + current + ".cutlist", stem + first + ".cutlist", stem + second + ".cutlist" },
+            names.Take(3));
+        Assert.Equal(names.Take(3), names.Skip(3));
+    }
+
     [Fact]
     public async Task DifferentCommentsOfSameLengthRemainSeparateCandidates()
     {
@@ -193,7 +206,7 @@ public sealed class LocalCutlistDiscoveryTests : IDisposable
         var alternative = Path.Combine(Own, stem + ".HQ.mp4.cutlist");
         await File.WriteAllBytesAsync(alternative, Bytes(apply: apply, fps: fps));
 
-        var result = await new LocalCutlistDiscoveryService().SearchAsync(Context(movie), Own, includeOtherQualities: true);
+        var result = await new LocalCutlistDiscoveryService().SearchAsync(Context(movie), Own);
 
         var row = Assert.Single(result.Rows);
         Assert.Equal(alternative, Assert.Single(row.Local!.Paths));
@@ -202,10 +215,10 @@ public sealed class LocalCutlistDiscoveryTests : IDisposable
     }
 
     [Theory]
-    [InlineData(true, "1230331", "2338227")]
-    [InlineData(false, "2338227", "1230331")]
-    [InlineData(false, "7", "000123456789012345678901")]
-    public async Task IndividualizedLocalSearchUsesSameBroadcastAndQualityRules(bool includeOtherQualities, string currentId, string otherId)
+    [InlineData("1230331", "2338227")]
+    [InlineData("2338227", "1230331")]
+    [InlineData("7", "000123456789012345678901")]
+    public async Task IndividualizedLocalSearchUsesSameBroadcastAndAllQualityRules(string currentId, string otherId)
     {
         const string stem = "The_Christmas_Chalet_user7_26.12.27_23-40_srtl_95_TVOON_AT";
         var current = stem + "_user" + currentId + ".HQk.mp4";
@@ -220,9 +233,9 @@ public sealed class LocalCutlistDiscoveryTests : IDisposable
             (Own, stem + "_userABC.HQk.mp4"), (nested.FullName, stem + "_user456.HQk.mp4") };
         foreach (var (dir, name) in candidates)
             await File.WriteAllBytesAsync(Path.Combine(dir, name + ".cutlist"), Bytes(apply: name));
-        var result = await new LocalCutlistDiscoveryService().SearchAsync(Context(movie), Own, includeOtherQualities: includeOtherQualities);
+        var result = await new LocalCutlistDiscoveryService().SearchAsync(Context(movie), Own);
         Assert.False(result.HasIssue);
-        Assert.Equal(includeOtherQualities ? 4 : 3, result.Rows.Count);
+        Assert.Equal(4, result.Rows.Count);
         Assert.All(result.Rows, row => { Assert.True(row.CanLoad); Assert.Equal("Lokal", row.Source); });
         Assert.Equal(current + ".cutlist", Assert.Single(result.Rows, row => !row.IsAlternative).CutlistFileName);
         var template = Assert.Single(result.Rows, row => row.CutlistFileName == other + ".cutlist");
@@ -231,7 +244,7 @@ public sealed class LocalCutlistDiscoveryTests : IDisposable
         Assert.Equal("MP4 HQk", template.DisplayFormat);
         Assert.StartsWith("Vorlage:", template.Finding);
         Assert.Contains("Zeitachse", template.Details);
-        Assert.Equal(includeOtherQualities, result.Rows.Any(row => row.IsAlternativeQuality));
+        Assert.Single(result.Rows, row => row.IsAlternativeQuality);
         var imported = await CutlistSelectionReader.ReadAsync(template, movie, (_, _, _) => throw new InvalidOperationException());
         Assert.Equal(other, imported.Document.General.ApplyToFile);
         Assert.Null(imported.ServerSource);
@@ -254,7 +267,7 @@ public sealed class LocalCutlistDiscoveryTests : IDisposable
         var movie = Path.Combine(Path.GetDirectoryName(Movie)!, current);
         var path = Path.Combine(Own, offered + ".cutlist");
         await File.WriteAllBytesAsync(path, Bytes(apply: suffix.Length == 0 ? "" : stem + suffix));
-        var row = Assert.Single((await new LocalCutlistDiscoveryService().SearchAsync(Context(movie), Own, includeOtherQualities: true)).Rows);
+        var row = Assert.Single((await new LocalCutlistDiscoveryService().SearchAsync(Context(movie), Own)).Rows);
         Assert.False(row.CanLoad);
         Assert.Equal("Widerspruch", row.Finding);
         await Assert.ThrowsAsync<InvalidOperationException>(() => CutlistSelectionReader.ReadAsync(row, movie,
@@ -287,7 +300,7 @@ public sealed class LocalCutlistDiscoveryTests : IDisposable
         var movie = Path.Combine(Path.GetDirectoryName(Movie)!, current);
         await File.WriteAllBytesAsync(Path.Combine(Own, current + ".cutlist"), Bytes(apply: current));
         await File.WriteAllBytesAsync(Path.Combine(Own, other + ".cutlist"), Bytes(apply: other));
-        var row = Assert.Single((await new LocalCutlistDiscoveryService().SearchAsync(Context(movie), Own, includeOtherQualities: true)).Rows);
+        var row = Assert.Single((await new LocalCutlistDiscoveryService().SearchAsync(Context(movie), Own)).Rows);
         Assert.Equal(current + ".cutlist", row.CutlistFileName);
         Assert.False(row.IsAlternative);
     }

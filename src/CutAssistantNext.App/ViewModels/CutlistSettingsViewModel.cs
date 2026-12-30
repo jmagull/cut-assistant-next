@@ -58,7 +58,6 @@ internal sealed class CutlistSettingsViewModel
         PublishedBatchStorage = settings.PublishedBatchStorage;
         FileSizeLoad = settings.FileSizeLoad;
         FrameRateLoad = settings.FrameRateLoad;
-        IncludeOtherQualities = serverSettings.IncludeOtherQualities;
         PersonalServerUrl =
             serverSettings.PersonalServerUrl;
     }
@@ -100,8 +99,6 @@ internal sealed class CutlistSettingsViewModel
         new(BatchPublishedStoragePreference.SaveLocally, "Lokal speichern"),
         new(BatchPublishedStoragePreference.EnqueueDirectly, "Direkt einreihen")
     ];
-
-    public bool IncludeOtherQualities { get; set; }
 
     public string PersonalServerUrl { get; set; }
 
@@ -156,7 +153,6 @@ internal sealed class CutlistSettingsViewModel
     {
         return new CutlistServerSettings
         {
-            IncludeOtherQualities = IncludeOtherQualities,
             PersonalServerUrl =
                 PersonalServerUrl
         };

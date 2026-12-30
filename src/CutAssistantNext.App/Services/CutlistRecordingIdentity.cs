@@ -80,11 +80,11 @@ internal static partial class CutlistRecordingIdentity
     internal static bool IsIndividualizedAlternative(CutlistRecordingMatch match) =>
         match is CutlistRecordingMatch.IndividualizedAlternative or CutlistRecordingMatch.IndividualizedAlternativeQuality;
 
-    internal static IReadOnlyList<string> SearchVariants(string fileName, bool includeOtherQualities)
+    internal static IReadOnlyList<string> SearchVariants(string fileName)
     {
         var name = Path.GetFileName(fileName);
         if (ParseOtr(name) is not { } recording) return [];
-        return Formats.Where(format => includeOtherQualities || format.Quality == recording.Format.Quality)
+        return Formats
             .Select(format => recording.Stem + format.Suffix)
             .Where(variant => !Same(name, variant)).ToArray();
     }
@@ -96,9 +96,9 @@ internal static partial class CutlistRecordingIdentity
         match is CutlistRecordingMatch.AlternativeQuality or CutlistRecordingMatch.AlternativeQualityAndContainer
             or CutlistRecordingMatch.IndividualizedAlternativeQuality;
 
-    internal static bool CanOffer(CutlistRecordingMatch match, bool includeOtherQualities) =>
-        match is CutlistRecordingMatch.Exact or CutlistRecordingMatch.AlternativeContainer or CutlistRecordingMatch.IndividualizedAlternative ||
-        (includeOtherQualities && ChangesQuality(match));
+    // All compatible broadcast qualities are offered; only loading preferences are configurable.
+    internal static bool CanOffer(CutlistRecordingMatch match) =>
+        match == CutlistRecordingMatch.Exact || IsAlternative(match);
 
     internal static string CutlistSourceName(string cutlistFileName) =>
         cutlistFileName.EndsWith(CutlistExtension, StringComparison.OrdinalIgnoreCase)

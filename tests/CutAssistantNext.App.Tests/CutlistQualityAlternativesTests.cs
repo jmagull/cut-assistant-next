@@ -12,11 +12,10 @@ public sealed class CutlistQualityAlternativesTests
     {
         const string stem = "Titel_26.11.09_20-15_sender_60_TVOON_DE";
         var file = stem + alternative;
-        var queries = CutlistRecordingIdentity.SearchVariants(stem + original, includeOtherQualities: true);
+        var queries = CutlistRecordingIdentity.SearchVariants(stem + original);
         Assert.Contains(file, queries);
         Assert.DoesNotContain(stem + original, queries);
-        Assert.DoesNotContain(file, CutlistRecordingIdentity.SearchVariants(stem + original, includeOtherQualities: false));
-        Assert.Empty(CutlistRecordingIdentity.SearchVariants("Eigener.Film.HQ.avi", includeOtherQualities: true));
+        Assert.Empty(CutlistRecordingIdentity.SearchVariants("Eigener.Film.HQ.avi"));
         var match = CutlistRecordingIdentity.Compare(stem + original, file, out var actualQuality);
         Assert.True(CutlistRecordingIdentity.ChangesQuality(match));
         Assert.Equal(quality, actualQuality);

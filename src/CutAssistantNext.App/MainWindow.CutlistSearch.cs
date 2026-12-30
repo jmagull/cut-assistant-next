@@ -44,7 +44,6 @@ public partial class MainWindow
         {
             var settings = await Task.Run(() => new CutlistServerSettingsStore().Load(), cancellation.Token)
                 ?? CutlistServerSettings.CreateDefault();
-            var includeOtherQualities = settings.IncludeOtherQualities;
             search = model.SearchAsync(SearchServerAsync, SearchLocalAsync, cancellation.Token);
             if (!await model.Ready || !IsCurrentCutlistContext(context))
             {
@@ -70,13 +69,13 @@ public partial class MainWindow
                 if (!CutlistServerSettingsValidator.TryValidatePersonalServerUrl(settings.PersonalServerUrl, out _))
                     return new([], "Serveradresse in den Einstellungen ungültig.", true);
                 return await CutlistServerSearch.SearchAsync(client, settings.PersonalServerUrl,
-                    Path.GetFileName(context.FilePath), includeOtherQualities, token);
+                    Path.GetFileName(context.FilePath), token);
             }
             Task<CutlistSourceResult> SearchLocalAsync(CancellationToken token) => Task.Run(async () =>
             {
                 var folders = new VideoFolderSettingsStore().Load();
                 return await new LocalCutlistDiscoveryService().SearchAsync(
-                    context, folders.OwnCutlistsDirectory, token, includeOtherQualities);
+                    context, folders.OwnCutlistsDirectory, token);
             }, token);
         }
         catch (OperationCanceledException) when (_mediaInputCancellation.IsCancellationRequested) { }

@@ -62,3 +62,11 @@ Portable: `artifacts/prueffassung-2.0.0-build79-cluster-b-lokal/Portable/CutAssi
 - Technischer Nachweis unverändert: 694/694 gezielte Tests bestanden, keine Fehler/übersprungenen Tests. Vollständige Regression und Release-Vorbereitung später.
 
 Siehe [Tagesabschluss mit Quellcodebefund und offenen Punkten](ABNAHMESTAND-BUILD79-TAGESABSCHLUSS-20261229.md).
+
+## Abschluss am 30.12.2026
+
+Der zuvor offene persönliche Vorlagenimport wurde vom Anwender erfolgreich bestätigt: Ralfs HQ-Cutlist mit anderer User-ID in die eigene HQk-Aufnahme „The Christmas Chalet“ übernommen, Schnittplan angepasst, MP4Box, otr-can und otr-can Light jeweils persönlich freigegeben. Bild, Ton, Schnittübergänge und Werbeblitzerfreiheit in allen drei Fällen einwandfrei.
+
+Alten Suchfilter `IncludeOtherQualities` einschließlich Checkbox vollständig entfernt; alte Werte werden beim Einlesen ignoriert, bei bewusstem Speichern nicht mehr geschrieben. Alle zulässigen Qualitäten werden in Server- und lokaler Suche fest berücksichtigt; Identitätsprüfung und A6 unverändert. Release-Build 0 Fehler/0 Warnungen, gezielte Regression 698/698 (687 App, 5 Cutlists, 6 Core), 0 Fehler/0 übersprungen. Neuer technischer Stand; persönlicher Realfilmnachweis bezieht sich auf die vorherige Prüffassung. Vollständige Regression und Release-Vorbereitung später.
+
+[Abschlussnachweis Cluster B](ABNAHMESTAND-BUILD79-CLUSTER-B-ABSCHLUSS-20261230.md). Separate Portable: `artifacts/prueffassung-2.0.0-build79-cluster-b-abschluss/Portable/CutAssistantNext.App.exe`.

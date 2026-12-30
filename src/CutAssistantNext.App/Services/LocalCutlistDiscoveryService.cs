@@ -37,13 +37,17 @@ internal sealed class LocalCutlistDiscoveryService
         _timeout = timeout ?? TimeSpan.FromSeconds(5);
     }
 
-    internal static IReadOnlyList<string> CandidatePaths(string originalPath, string? configuredDirectory,
-        bool includeOtherQualities = false)
+    // Batch-CAN continues to probe its previous exact/same-quality paths.
+    internal static IReadOnlyList<string> CandidatePaths(string originalPath, string? configuredDirectory) =>
+        BuildCandidatePaths(originalPath, configuredDirectory, CutlistRecordingIdentity.SearchVariants(originalPath)
+            .Where(variant => !CutlistRecordingIdentity.ChangesQuality(CutlistRecordingIdentity.Compare(originalPath, variant))));
+
+    private static IReadOnlyList<string> BuildCandidatePaths(string originalPath, string? configuredDirectory,
+        IEnumerable<string> variants)
     {
         var original = Path.GetFullPath(originalPath);
         var names = new List<string> { CutlistFileName.FromOriginal(original) };
-        names.AddRange(CutlistRecordingIdentity.SearchVariants(original, includeOtherQualities)
-            .Select(CutlistFileName.FromOriginal));
+        names.AddRange(variants.Select(CutlistFileName.FromOriginal));
         var directories = new List<string>();
         foreach (var directory in new[] { configuredDirectory, Path.GetDirectoryName(original) })
         {
@@ -59,10 +63,11 @@ internal sealed class LocalCutlistDiscoveryService
     }
 
     internal async Task<CutlistSourceResult> SearchAsync(CutlistMediaContext context, string? configuredDirectory,
-        CancellationToken cancellationToken = default, bool includeOtherQualities = false)
+        CancellationToken cancellationToken = default)
     {
-        // Keep exact path probes (also used by Batch-CAN) separate from template discovery.
-        var paths = CandidatePaths(context.FilePath, configuredDirectory, includeOtherQualities);
+        // Interactive search always includes every compatible quality, unlike Batch-CAN's path probes.
+        var paths = BuildCandidatePaths(context.FilePath, configuredDirectory,
+            CutlistRecordingIdentity.SearchVariants(context.FilePath));
         var discoveryErrors = new List<string>();
         if (CutlistRecordingIdentity.IndividualizedSearchText(context.FilePath) is { } stem)
         {
@@ -85,7 +90,7 @@ internal sealed class LocalCutlistDiscoveryService
                             scanToken.ThrowIfCancellationRequested();
                             var name = CutlistRecordingIdentity.CutlistSourceName(Path.GetFileName(path));
                             var match = CutlistRecordingIdentity.CompareSearchCandidate(context.FilePath, name);
-                            return CutlistRecordingIdentity.CanOffer(match, includeOtherQualities);
+                            return CutlistRecordingIdentity.CanOffer(match);
                         }).OrderBy(path => path, StringComparer.OrdinalIgnoreCase).ToArray(), scanToken).WaitAsync(scanToken);
                     return (found, null);
                 }
@@ -130,7 +135,7 @@ internal sealed class LocalCutlistDiscoveryService
         foreach (var result in results)
         {
             if (result.Candidate is not { } candidate) continue;
-            var row = CutlistResultRow.FromLocal(candidate, context, includeOtherQualities);
+            var row = CutlistResultRow.FromLocal(candidate, context);
             var duplicate = rows.FirstOrDefault(existing => existing.CanLoad == row.CanLoad &&
                 existing.RecordingMatch == row.RecordingMatch && existing.Local?.HasSameContent(candidate) == true);
             if (duplicate?.Local is not null)
@@ -142,9 +147,7 @@ internal sealed class LocalCutlistDiscoveryService
         }
         var errors = discoveryErrors.Concat(results.Select(result => result.Error).OfType<string>()).ToArray();
         var alternativeCount = rows.Count(row => row.IsAlternative);
-        var status = includeOtherQualities || alternativeCount > 0
-            ? $"{rows.Count} Treffer ({alternativeCount} alternativ)"
-            : $"{rows.Count} Treffer";
+        var status = $"{rows.Count} Treffer ({alternativeCount} alternativ)";
         return new CutlistSourceResult(rows, status +
             (errors.Any() ? " · " + string.Join("; ", errors) : string.Empty), errors.Any());
     }
