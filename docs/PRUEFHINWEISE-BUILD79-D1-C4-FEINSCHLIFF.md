@@ -42,3 +42,5 @@ Tests verwenden temporäre Dateien, WPF-Dialoge und simulierte Schnittmotoren/Se
 Portable: `artifacts/prueffassung-2.0.0-build79-d1-feinschliff/Portable/CutAssistantNext.App.exe`.
 
 Keine Änderungen an den drei Schnittmotoren; keine Installation, kein Merge nach main, kein Push, keine Veröffentlichung. Build 77 und frühere Prüffassungen bleiben unverändert. C2, C5, LosslessCut und weitere Merkliste-Punkte bleiben zurückgestellt.
+
+Nachtrag 31.12.2026: Die lokale C4-Bearbeitung einschließlich Schnittkorrektur, Metadatenerhalt und erneutem Realfilmschnitt „Liftoff – Mit dir zum Mars“ ist persönlich bestätigt. Die Filmtabelle entspricht im dokumentierten Umfang dem gewünschten D1-Ablauf. Ein letzter Server-C4-Fehler wurde festgestellt und gezielt korrigiert: [Server-Nachkorrektur](PRUEFHINWEISE-BUILD79-C4-SERVER.md). Die neue Fassung erlaubt auch die belegte äquivalente eigene lokale Kopie, nicht nur byteidentische Kopien; unabhängig geänderte oder fremde Ziel-Dateien bleiben geschützt. Persönliche Server-Nachprüfung offen.

@@ -59,9 +59,25 @@ internal sealed class CutlistEditorialSession
             throw new InvalidDataException("Nur eine nachweislich eigene, genau passende Server-Cutlist kann bearbeitet werden.");
         // An identical own local copy can be edited in place. Any other existing
         // file may contain independent changes; never replace it using server bytes.
-        if (target.Exists && ((File.GetAttributes(target.FilePath) & FileAttributes.ReparsePoint) != 0 ||
-            !File.ReadAllBytes(target.FilePath).AsSpan().SequenceEqual(bytes)))
-            throw new IOException("Die Cutlist existiert bereits. Bitte unter einem freien Dateinamen speichern.");
+        if (target.Exists)
+        {
+            if ((File.GetAttributes(target.FilePath) & FileAttributes.ReparsePoint) != 0)
+                throw new IOException("Die Cutlist existiert bereits. Bitte unter einem freien Dateinamen speichern.");
+            var localBytes = File.ReadAllBytes(target.FilePath);
+            if (!localBytes.AsSpan().SequenceEqual(bytes))
+            {
+                CutlistDocument local;
+                try { local = CutlistFileReader.ReadBytes(localBytes, maximumCuts: 10000); }
+                catch (Exception error) when (error is FormatException or InvalidDataException or ArgumentException)
+                { throw new IOException("Die Cutlist existiert bereits. Bitte unter einem freien Dateinamen speichern.", error); }
+                if (!history.IsOwn(local) || !CutlistServerOwnership.SameOwnRevision(local, document) ||
+                    history.ReadForeignOrigin(local) != history.ReadForeignOrigin(document))
+                    throw new IOException("Die Cutlist existiert bereits. Bitte unter einem freien Dateinamen speichern.");
+                // Preserve technical options and unknown local metadata rather than
+                // overwriting the original with the normalized server representation.
+                return new(target.FilePath, localBytes, local, history, owned: true);
+            }
+        }
         return new(target.FilePath, bytes, document, history, owned: true, newFile: !target.Exists);
     }
 

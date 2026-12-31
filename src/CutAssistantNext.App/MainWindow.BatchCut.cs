@@ -388,6 +388,7 @@ public partial class MainWindow
         {
             var result = await SendCutlistToServerAsync(settings.PersonalServerUrl, upload.FileName, upload.Payload);
             _cutlistUploadHistory.RememberUploaded(upload);
+            _cutlistUploadHistory.RememberOwnServerPublication(upload, settings.PersonalServerUrl, result.CutlistId);
             return result;
         }
         finally { _cutlistUploadInProgress = false; }

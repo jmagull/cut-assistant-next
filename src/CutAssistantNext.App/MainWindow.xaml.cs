@@ -1900,15 +1900,19 @@ public partial class MainWindow : GeometryWindow
                     return (history.Own, history.ForeignOrigin, !canOverwrite);
                 })
                 : (false, (string?)null, false);
-            // A server entry is editable only with the same concrete ownership proof as an
-            // own local document. Never grant ownership by a display name from the server.
+            CutlistServerOwnership.Proof? serverProof = null;
             if (fromServer && serverBytes is not null && recordingMatch == CutlistRecordingMatch.Exact &&
-                !frameRateConverted && media?.FileSizeBytes is { } exactSize &&
-                exactSize == document.General.OriginalFileSizeBytes && _cutlistUploadHistory.IsOwn(document) &&
-                _cutlistUploadHistory.ReadForeignOrigin(document) != CutlistRangeSnapshot.Fingerprint(document.Cuts))
+                !frameRateConverted && !individualizedTemplate && media?.FileSizeBytes is { } exactSize &&
+                exactSize == document.General.OriginalFileSizeBytes)
             {
-                own = true;
-                foreignOrigin = _cutlistUploadHistory.ReadForeignOrigin(document);
+                var token = _mediaInputCancellation.Token;
+                try
+                {
+                    serverProof = await CutlistServerOwnership.ResolveAsync(document, serverSource,
+                        _viewModel.FilePath, exactSize, new VideoFolderSettingsStore().Load().OwnCutlistsDirectory,
+                        _cutlistUploadHistory, token);
+                }
+                catch (OperationCanceledException) when (token.IsCancellationRequested) { return; }
             }
             if (context is not null && !IsCurrentCutlistContext(context)) return;
             if (!ConfirmCutlistReplacement()) return;
@@ -1937,6 +1941,16 @@ public partial class MainWindow : GeometryWindow
                         preserve: true);
             }
 
+            // Retain provenance before recording the equivalent downloaded document as own.
+            // A failed persistence of the foreign origin must not unlock an unprotected copy.
+            if (serverProof is not null && (_cutlistUploadHistory.IsOwn(document) ||
+                serverProof.ForeignOrigin is null ||
+                _cutlistUploadHistory.RememberForeignOrigin(document, serverProof.ForeignOrigin)))
+            {
+                _cutlistUploadHistory.RememberOwn(document);
+                own = true;
+                foreignOrigin = serverProof.ForeignOrigin;
+            }
             _cutPlanViewModel.LoadCutPlan(cutPlan);
             _batchEditorUsesOriginalCutlist = false;
             // Even a previously owned cutlist of another user recording is only a template here.
@@ -1949,6 +1963,7 @@ public partial class MainWindow : GeometryWindow
                 // Remember that publication, not an upload action in the current session.
                 _cutlistUploadHistory.RememberUploaded(_cutlistUploadHistory.CreateUpload(
                     serverSource.Name, document, CutlistUploadHistory.ServerScope(serverSource.PersonalServerUrl)));
+                _cutlistUploadHistory.RememberOwnServerPublication(serverSource, document);
             }
             _cutlistRatings.Use(serverSource, _viewModel.FilePath, defaultAuthor, document.Info.Author);
             _ = RefreshRatingActionAsync();
@@ -2404,6 +2419,7 @@ public partial class MainWindow : GeometryWindow
                     cutlistFileName,
                     upload.Payload);
             _cutlistUploadHistory.RememberUploaded(upload);
+            _cutlistUploadHistory.RememberOwnServerPublication(upload, serverSettings.PersonalServerUrl, uploadResult.CutlistId);
 
             var serverMessage =
                 string.IsNullOrWhiteSpace(

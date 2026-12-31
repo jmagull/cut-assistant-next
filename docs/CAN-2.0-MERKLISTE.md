@@ -108,3 +108,5 @@ Auto-Batch-CAN nutzt die bestehende Batch-Warteschlange: Beim Öffnen erscheint 
 D1-Filmübersicht im bisherigen Arbeitsablauf persönlich positiv bestätigt; abschließender D1/C4-Feinschliff technisch umgesetzt. Eigene Cutlists bleiben auch bei Schnittkorrekturen bearbeitbar. Gezielte Regression 856/856 bestanden. Persönliche Nachprüfung des Feinschliffs, öffentliche TODO.md (C2), C5 (globaler Offset), LosslessCut-Import/Export, vollständige Regression sowie finale Paketierung und Veröffentlichung bleiben offen. [Prüfhinweise](PRUEFHINWEISE-BUILD79-D1-FILMUEBERSICHT.md).
 
 [Gemeinsame Prüfhinweise D1/C4](PRUEFHINWEISE-BUILD79-D1-C4-FEINSCHLIFF.md). Keine weiteren Merkliste-Punkte vorgezogen.
+
+Build 79 – C4 letzter Nachtrag (31.12.2026): lokale Schnittkorrektur einschließlich Metadatenerhalt und erneutem Realfilmschnitt mit „Liftoff“ persönlich abgenommen. Servernormalisierung bei eigener exakt passender Cutlist korrigiert; gezielte Prüfung 153/153 bestanden. Persönliche Server-Nachprüfung ausstehend. [Prüfhinweise](PRUEFHINWEISE-BUILD79-C4-SERVER.md). Keine anderen Merkliste-Punkte vorgezogen.

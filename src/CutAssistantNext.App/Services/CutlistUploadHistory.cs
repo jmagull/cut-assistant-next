@@ -57,6 +57,69 @@ internal sealed class CutlistUploadHistory
 
     internal bool IsOwn(CutlistDocument document) => Contains(Fingerprint(document), ".own", _owned);
 
+    // Bind a confirmed own publication to the actual account, server entry,
+    // semantic revision, author and retained template origin. Older generic
+    // duplicate markers were deliberately not author/ID-bound.
+    internal void RememberOwnServerPublication(CutlistRatingSource source, CutlistDocument document)
+    {
+        if (!IsOwn(document) || !CutlistServerOwnership.SameAuthor(source.Author, document.Info.Author)) return;
+        var origin = ReadForeignOrigin(document);
+        if (origin == CutlistRangeSnapshot.Fingerprint(document.Cuts)) return;
+        var target = Marker(ServerOwnershipKey(source, document), ".server-own");
+        var temp = target + "." + Guid.NewGuid().ToString("N") + ".tmp";
+        try
+        {
+            Directory.CreateDirectory(_directory);
+            File.WriteAllText(temp, origin ?? "-");
+            File.Move(temp, target, overwrite: true);
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            System.Diagnostics.Trace.TraceWarning("Server-Eigentumsnachweis konnte nicht gespeichert werden: {0}", error.GetType().Name);
+        }
+        finally
+        {
+            try { File.Delete(temp); }
+            catch (Exception error) when (error is IOException or UnauthorizedAccessException) { }
+        }
+    }
+
+    internal void RememberOwnServerPublication(BatchCutlistUpload upload, string personalServerUrl, string id)
+    {
+        // This method is called only after confirmed transmission. A history-only
+        // marker, failed upload or foreign template does not acquire ownership.
+        try
+        {
+            var document = CutlistFileReader.ReadBytes(upload.Payload);
+            var source = CutlistRatingSource.Create(personalServerUrl, id, document.Info.Author ?? "", upload.FileName);
+            if (source is not null) RememberOwnServerPublication(source, document);
+        }
+        catch (Exception error) when (error is IOException or InvalidDataException or FormatException or ArgumentException)
+        {
+            System.Diagnostics.Trace.TraceWarning("Server-Eigentumsnachweis konnte nicht zugeordnet werden: {0}", error.GetType().Name);
+        }
+    }
+
+    internal bool TryReadOwnServerPublication(CutlistRatingSource source, CutlistDocument document, out string? origin)
+    {
+        origin = null;
+        if (!CutlistServerOwnership.SameAuthor(source.Author, document.Info.Author)) return false;
+        try
+        {
+            var stored = File.ReadAllText(Marker(ServerOwnershipKey(source, document), ".server-own"));
+            if (stored == "-") return true;
+            if (stored.Length != 64 || !stored.All(Uri.IsHexDigit)) return false;
+            origin = stored;
+            return true;
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException) { return false; }
+    }
+
+    private static string ServerOwnershipKey(CutlistRatingSource source, CutlistDocument document) =>
+        CutlistRangeSnapshot.Hash("server-own-v1\n" + source.Key + "\n" +
+            PublishedVersion(document, ServerScope(source.PersonalServerUrl)) + "\n" +
+            document.Info.Author?.Trim().ToUpperInvariant());
+
     internal string? ReadForeignOrigin(CutlistDocument document)
     {
         var fingerprint = Fingerprint(document);

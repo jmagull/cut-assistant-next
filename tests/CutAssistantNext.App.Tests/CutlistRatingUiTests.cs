@@ -511,6 +511,52 @@ public sealed class CutlistRatingUiTests
         }
     });
 
+    [Fact]
+    public Task NormalizedOwnServerCutlistRetainsEditableButtonAndOriginAfterRangeChange() => Sta(async () =>
+    {
+        await using var fixture = new WindowFixture();
+        var (bytes, local, source, _, media) = await PrepareA6Import(fixture, 25, 25, false, true, true, sameQuality: true);
+        var localText = System.Text.Encoding.UTF8.GetString(bytes).Replace("[General]",
+            "[General]\nIntendedCutApplicationOptions=--copy-audio-packets");
+        File.WriteAllText(local, localText);
+        var original = CutlistFileReader.Read(local);
+        var remoteBytes = System.Text.Encoding.UTF8.GetBytes(localText.Replace("IntendedCutApplicationOptions=--copy-audio-packets", "") +
+            "\n[Meta]\nCutlistId=12345\n");
+        var remote = CutlistFileReader.ReadBytes(remoteBytes);
+        var directory = Path.Combine(Path.GetDirectoryName(local)!, "history");
+        var history = new CutlistUploadHistory(directory);
+        var origin = new string('A', 64);
+        var server = CutlistRatingTests.Source();
+        var scope = CutlistUploadHistory.ServerScope(server.PersonalServerUrl);
+        history.RememberOwn(original);
+        Assert.True(history.RememberForeignOrigin(original, origin));
+        history.RememberUploaded(history.CreateUpload(local, original, scope));
+        typeof(MainWindow).GetField("_cutlistUploadHistory", Private)!.SetValue(fixture.Window, new CutlistUploadHistory(directory));
+        fixture.Window.CutlistReplacementPrompt = () => true;
+        fixture.Window.CutlistCompatibilityPrompt = (_, _) => throw new InvalidOperationException("Unexpected warning");
+        fixture.Window.CutlistImportError = message => throw new InvalidOperationException(message);
+        var context = new CutlistMediaContext(fixture.Field<MainWindowViewModel>("_viewModel").FilePath, media,
+            fixture.Field<int>("_cutlistMediaGeneration"));
+        var row = CutlistResultRow.FromServer(new() { Id = "12345", CutlistFileName = source + ".cutlist", Author = "Community" },
+            server.PersonalServerUrl, CutlistRecordingMatch.Exact);
+        await fixture.Window.LoadSelectedCutlistAsync(row, context, media.Duration!.Value,
+            (_, _, _) => Task.FromResult(remoteBytes), CancellationToken.None);
+        var button = (Button)fixture.Window.FindName("GenerateCutlistButton");
+        Assert.Equal("Cutlist bearbeiten", button.Content);
+        var work = fixture.Field<CutlistWorkState>("_cutlistWork");
+        Assert.NotNull(work.EditableServerBytes);
+        Assert.True(history.IsOwn(remote));
+        Assert.Equal(origin, history.ReadForeignOrigin(remote));
+        Assert.True(history.TryReadOwnServerPublication(server, remote, out var stored));
+        Assert.Equal(origin, stored);
+        var changed = new CutPlan(TimeSpan.FromSeconds(100));
+        changed.Add(new(TimeSpan.Zero, TimeSpan.FromSeconds(10)));
+        changed.Add(new(TimeSpan.FromSeconds(14), TimeSpan.FromSeconds(100)));
+        fixture.Plan.LoadCutPlan(changed);
+        Assert.Equal("Cutlist bearbeiten", button.Content);
+        Assert.Equal(localText, File.ReadAllText(local));
+    });
+
     private static async Task<(byte[] Bytes, string Local, string Source, string Target, MediaAnalysisResult Media)>
         PrepareA6Import(WindowFixture fixture, int sourceRate, int targetRate, bool sizeMismatch,
             bool directSize, bool autoRate, bool sameQuality = false, string targetSuffix = "", bool differentSource = false,
