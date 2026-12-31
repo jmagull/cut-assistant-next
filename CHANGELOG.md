@@ -3,7 +3,7 @@
 ## 2.0.0.79 – C4-Server-Nachkorrektur (Prüffassung, 31.12.2026)
 
 - Eigene passende Server-Cutlists auch bei serverseitig normalisierten technischen Angaben anhand konkreter Eigentums- und Uploadnachweise erkennen. Vorlagenherkunft, Metadaten, Fremdschutz und Überschreibschutz bleiben erhalten; keine automatische Veröffentlichung.
-- Gezielte Tests: 153/153 bestanden; Release-Build 0 Fehler und 0 Warnungen. Lokale C4-Schnittkorrektur „Liftoff“ persönlich bestanden, Server-Nachprüfung offen. [Prüfhinweise](docs/PRUEFHINWEISE-BUILD79-C4-SERVER.md).
+- Gezielte Tests: 153/153 bestanden; Release-Build 0 Fehler und 0 Warnungen. Lokale C4-Schnittkorrektur „Liftoff“ persönlich bestanden, Server-Nachprüfung am 31.12.2026 mit 4/4 bestätigten Prüfpunkten bestanden. [Prüfhinweise](docs/PRUEFHINWEISE-BUILD79-C4-SERVER.md).
 
 ## 2.0.0.79 – Gemeinsamer D1/C4-Feinschliff (Prüffassung, 31.12.2026)
 

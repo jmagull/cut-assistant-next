@@ -4,7 +4,7 @@ Stand: 31.12.2026. Branch: `can/build79-cluster-a-batch`. Ausgangscommit: `0af0b
 
 ## Persönlicher Praxisbefund
 
-Der Anwender hat die lokale C4-Bearbeitung mit Schnittkorrektur, Metadatenerhalt und erneutem Realfilmschnitt („Liftoff – Mit dir zum Mars“) erfolgreich persönlich geprüft. Bei derselben Aufnahme zeigte die eigene, ursprünglich mit CAN hochgeladene Server-Cutlist dagegen „Cutlist erzeugen“. Kein Qualitätswechsel, keine Bildratenumrechnung. Das ist der einzige für diese Nachkorrektur beauftragte C4-Punkt. Die erneute persönliche Server-Prüfung bleibt offen.
+Der Anwender hat die lokale C4-Bearbeitung mit Schnittkorrektur, Metadatenerhalt und erneutem Realfilmschnitt („Liftoff – Mit dir zum Mars“) erfolgreich persönlich geprüft. Bei derselben Aufnahme zeigte die eigene, ursprünglich mit CAN hochgeladene Server-Cutlist dagegen „Cutlist erzeugen“. Kein Qualitätswechsel, keine Bildratenumrechnung. Das ist der einzige für diese Nachkorrektur beauftragte C4-Punkt. Die erneute persönliche Server-Prüfung wurde am 31.12.2026 erfolgreich abgeschlossen (siehe Abnahme unten).
 
 ## Technische Ursache
 
@@ -39,3 +39,18 @@ Vorheriger Stand: 856/856 gezielte Tests; keine erneute vollständige Release-Re
 3. Schnittgrenze vorübergehend korrigieren, „Cutlist bearbeiten“ öffnen. Vorhandene Angaben müssen korrekt vorbelegt sein. Abbrechen; keine Cutlist-Datei wird geändert. Kein erneuter Upload oder Realfilmschnitt für diese Nachprüfung erforderlich.
 
 Prüffassung: `artifacts/prueffassung-2.0.0-build79-c4-server/Portable/CutAssistantNext.App.exe` (2.0.0.79). Keine Installation, kein Merge nach main, kein Push, keine Veröffentlichung. Build 77 unverändert.
+
+## Persönliche Abnahme – 31.12.2026
+
+Funktionscommit: `936933957592e673f1fa99f40e95255f0f10f8be`.
+
+Der Anwender bestätigte alle vier zuletzt vorgelegten persönlichen Prüfungen ausdrücklich: „alles prima, check“.
+
+- Originalaufnahme „Liftoff – Mit dir zum Mars“ geladen: bestanden.
+- Eigene Cutlist aus der Serverliste geladen: bestanden.
+- Beschriftung „Cutlist bearbeiten“: bestanden.
+- Schnittpunkt verändert; Beschriftung und vorhandene Metadaten bleiben erhalten: bestanden.
+
+Persönliche Abnahme 4/4 bestanden. C4 ist im dokumentierten Umfang vollständig abgeschlossen. Ein erneuter Server-Upload, erneuter Schnitt und eine bytegenaue Prüfung aller Metadaten wurden in dieser Nachprüfung nicht verlangt und sind nicht als zusätzlich persönlich bestanden dokumentiert. Die vorherige lokale Realfilmabnahme und 153/153 gezielten Tests bleiben gültig. Vollständige Release-Regression, finale Paketierung und persönliche Setup-Abnahme bleiben offen.
+
+Nur Dokumentationsnachtrag. Keine neue Kompilierung, keine Änderung der abgenommenen Portable-Prüffassung, keine Installation, kein Merge nach main und keine Veröffentlichung.

@@ -109,4 +109,4 @@ D1-Filmübersicht im bisherigen Arbeitsablauf persönlich positiv bestätigt; ab
 
 [Gemeinsame Prüfhinweise D1/C4](PRUEFHINWEISE-BUILD79-D1-C4-FEINSCHLIFF.md). Keine weiteren Merkliste-Punkte vorgezogen.
 
-Build 79 – C4 letzter Nachtrag (31.12.2026): lokale Schnittkorrektur einschließlich Metadatenerhalt und erneutem Realfilmschnitt mit „Liftoff“ persönlich abgenommen. Servernormalisierung bei eigener exakt passender Cutlist korrigiert; gezielte Prüfung 153/153 bestanden. Persönliche Server-Nachprüfung ausstehend. [Prüfhinweise](PRUEFHINWEISE-BUILD79-C4-SERVER.md). Keine anderen Merkliste-Punkte vorgezogen.
+Build 79 – C4 letzter Nachtrag (31.12.2026): lokale Schnittkorrektur einschließlich Metadatenerhalt und erneutem Realfilmschnitt mit „Liftoff“ persönlich abgenommen. Servernormalisierung bei eigener exakt passender Cutlist korrigiert; gezielte Prüfung 153/153 bestanden. Persönliche Server-Nachprüfung am 31.12.2026 mit 4/4 bestätigten Prüfpunkten bestanden; C4 abgeschlossen. [Prüfhinweise](PRUEFHINWEISE-BUILD79-C4-SERVER.md). Keine anderen Merkliste-Punkte vorgezogen.
