@@ -1,5 +1,9 @@
 # Cut Assistant Next 2.0 – Integrierte Funktionen
 
+## Build 79 – Bedienkomfort und Cutlist-Workflow
+
+Flackerfreies Batch-Tableau, Sammelupload, nicht blockierende Rückmeldungen, gemeinsames Entfernen erledigter Einträge, Hintergrundbetrieb und statische Warnzeile. Zwei unabhängige Ladeoptionen; Server-/lokale Suche über alle zulässigen Qualitäten und User-IDs derselben Ausstrahlung. Favorisierte Autoren, frei sortierbare Schnellbausteine, geschützte Bearbeitung eigener Cutlists. Auto-Batch nutzt die bestehende Queue: bewusst ausgewählte Cutlist startet den Auftrag automatisch im Hintergrund; AVI/R-Group-Originale bleiben manuell. Keine automatische persönliche Freigabe oder Serveraktion. [Bedienung](NUTZERANLEITUNG.md) · [Release Notes](RELEASE-NOTES-2.0.0-build79.md).
+
 ## Build 77 – Entscheidungsdialoge und Arbeitskomfort
 
 Einzel- und Batch-Schnitt verwenden einheitliche Tonfehlerdialoge mit ausdrücklich angebotener Spur-Abwahl und, wenn geeignet, MP4Box-Alternative. Qualifizierte nicht eindeutige Bildzeiten können nach sicherem Abbruch ebenfalls eine ausdrücklich bestätigte MP4Box-Alternative erhalten. MP4Box repariert vorhandene Fehler nicht. Schnittgrenzen, Quell- und Zielschutz sowie strenge Prüfungen bleiben erhalten. [Neuerungen und Hinweise](RELEASE-NOTES-2.0.0.md)

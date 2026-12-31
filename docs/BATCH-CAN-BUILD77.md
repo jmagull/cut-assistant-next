@@ -1,5 +1,7 @@
 # Batch-CAN in Cut Assistant Next 2.0 – Build 77
 
+**Historischer Build-77-Ablauf:** Für Build 79 gelten die zusätzlichen Funktionen Hintergrundbetrieb, Sammelupload und Auto-Batch-CAN. Siehe [aktuelle Nutzeranleitung](NUTZERANLEITUNG.md#7-stapeln-mit-batch-can) und [Build-79-Release-Notes](RELEASE-NOTES-2.0.0-build79.md).
+
 Die Arbeitsliste gilt für die laufende CAN-Sitzung. Sie ist kein dauerhaftes Archiv. Schnittaufträge, persönliche Prüfung, freiwillige Bewertung und freiwilliger Upload bleiben getrennte Entscheidungen.
 
 ## 1. Filme vorbereiten und einreihen

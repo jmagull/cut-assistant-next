@@ -1,5 +1,20 @@
 # Versionen und Nachweise
 
+## Build 79 – Release-Kandidat (31.12.2026)
+
+| Bestandteil | Version / Stand |
+| --- | --- |
+| Produktanzeige | Cut Assistant Next 2.0, Build 79 |
+| Paket-/Assemblyreihe | 2.0.0 |
+| Dateiversion | 2.0.0.79 |
+| Informationsversion | 2.0.0+build.79 |
+| libmpv | 0.41.0 |
+| Motor | otr-can 0.1.7 einschließlich Light; MP4Box separat |
+| Vorgesehener Tag | v2.0.0-build79 (noch nicht angelegt) |
+| Freigabe | Funktionsabnahme abgeschlossen, Paketabnahme und Veröffentlichung offen |
+
+[Prüfbericht](CAN-BUILD79-RELEASE-VORBEREITUNG-20261231.md); Build 77 bleibt veröffentlichte Version.
+
 ## Cut Assistant Next 2.0 – konsolidierter Build 77 (27.12.2026)
 
 | Bestandteil | Version und Stand |

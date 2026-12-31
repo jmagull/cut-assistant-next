@@ -286,7 +286,10 @@ $fileLines = @(Get-ChildItem -LiteralPath $publish -File -Recurse | Sort-Object 
 [System.IO.File]::WriteAllLines((Join-Path $output 'PUBLISH-FILES.sha256'), $fileLines, $utf8)
 $zipPath = Join-Path $output $packageNames.Portable
 [System.IO.Compression.ZipFile]::CreateFromDirectory($publish, $zipPath, [System.IO.Compression.CompressionLevel]::Optimal, $false)
-Invoke-Step 'installer' $compiler @("--define=CanPublishDir=$publish", "--define=CanOutputDir=$output", "--define=CanVersion=$version", "--define=CanBuildNumber=$BuildNumber", "--define=CanCandidate=$Candidate", (Join-Path $repo 'installer\CutAssistantNext-RELEASE.iss'))
+$installerArgs = @("--define=CanPublishDir=$publish", "--define=CanOutputDir=$output", "--define=CanVersion=$version", "--define=CanBuildNumber=$BuildNumber", "--define=CanCandidate=$Candidate")
+# Preserve the regular upgrade confirmation and optional desktop shortcut used by Build 77.
+if ($BuildNumber -ge 79) { $installerArgs += "--define=CanDisplayVersion=$(([version]$version).ToString(2)) (Build $BuildNumber)" }
+Invoke-Step 'installer' $compiler ($installerArgs + (Join-Path $repo 'installer\CutAssistantNext-RELEASE.iss'))
 $setupPath = Join-Path $output $packageNames.Setup
 if (-not (Test-Path -LiteralPath $setupPath)) { throw 'Installer output missing.' }
 $setupVersion = [Diagnostics.FileVersionInfo]::GetVersionInfo($setupPath).FileVersion

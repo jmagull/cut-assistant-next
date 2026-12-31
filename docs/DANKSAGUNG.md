@@ -1,6 +1,6 @@
 # Danksagung
 
-Für Build 76 sind libmpv 0.41.0 und otr-can 0.1.7 sowie die integrierte Spotlight-CAN-Bibliothek im Komponenten- und Quellnachweis des Pakets ausgewiesen.
+Für Build 79 sind libmpv 0.41.0, otr-can 0.1.7 einschließlich Light und die unveränderte gepinnte Spotlight-CAN-Bibliothek im Komponenten- und Quellnachweis des Pakets ausgewiesen. Besonderer Dank gilt auch Ralf für die konstruktiven Vorschläge zum Cutlist- und Batch-Workflow sowie die Praxiserfahrungen mit individualisierten Aufnahmen.
 
 Cut Assistant Next wäre ohne die Arbeit und das Wissen vieler anderer Menschen nicht möglich. Allen, die Programme entwickeln, Anleitungen pflegen, Schnittlisten teilen und ihre Erfahrungen weitergeben, wird gedankt.
 

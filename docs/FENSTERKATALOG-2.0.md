@@ -1,6 +1,6 @@
-# Cut Assistant Next 2.0 – Fensterkatalog (Stand Build 77)
+# Cut Assistant Next 2.0 – Fensterkatalog (Stand Build 79)
 
-Die 27 größenveränderbaren Fenster bilden 28 gespeicherte Rollen. Der Script-CAN-Katalog verwendet eine Fensterklasse für zwei Rollen. Jede Rolle speichert Normalgröße, Bildschirmposition und den letzten normalen oder maximierten Zustand im gemeinsamen Setup- und Portable-Benutzerprofil. Die Kennungen bleiben bei Änderungen an Beschriftungen oder Klassennamen gültig.
+Die 28 größenveränderbaren Fenster bilden 29 gespeicherte Rollen. Der Script-CAN-Katalog verwendet eine Fensterklasse für zwei Rollen. Jede Rolle speichert Normalgröße, Bildschirmposition und den letzten normalen oder maximierten Zustand im gemeinsamen Setup- und Portable-Benutzerprofil. Die Kennungen bleiben bei Änderungen an Beschriftungen oder Klassennamen gültig.
 
 Die Dateien liegen in `%LOCALAPPDATA%\Cut Assistant Next\Settings`. Für die neun bereits in Build 71 gespeicherten Fenster wurden die vorhandenen Dateinamen übernommen. Das Hauptfenster und der Skripteditor behalten zusätzlich ihre bisherigen Wiedergabe- beziehungsweise Layoutwerte.
 
@@ -14,6 +14,7 @@ Der Tastenkürzel-Dialog speichert ab Build 77 auch seine vier tatsächlich darg
 | Audioproblem erkannt (otr-can) | `AudioMp4BoxFallbackDialog` | `audio-recovery-window` | `audio-recovery-window-settings.json` |
 | Tonspur für Filmteile auswählen | `AudioTrackCopyDialog` | `audio-track-copy-window` | `audio-track-copy-window-settings.json` |
 | Batch-CAN · Schnittaufträge | `BatchCutWindow` | `batch-window` | `batch-window-settings.json` |
+| Auto-Batch-CAN · Filmübersicht | `AutoBatchSelectionWindow` | `auto-batch-selection-window` | `auto-batch-selection-window-settings.json` |
 | Credits und Dank | `CreditsDialog` | `credits-window` | `credits-window-settings.json` |
 | Schnittanwendung | `CutApplicationSettingsDialog` | `cut-application-settings-window` | `cut-application-settings-window-settings.json` |
 | Schneiden abgeschlossen | `CutCompletionDialog` | `cut-completion-window` | `cut-completion-window-settings.json` |

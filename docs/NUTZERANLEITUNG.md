@@ -1,8 +1,6 @@
 # Nutzeranleitung – Cut Assistant Next 2.0
 
-Stand: Build 77 (2.0.0.77), endgültige Release-Freigabe 27.12.2026. [Neuerungen seit Build 76](RELEASE-NOTES-2.0.0.md) · [Batch-CAN kompakt](BATCH-CAN-BUILD77.md).
-
-Ergänzung für die unveröffentlichte Build-79-Prüffassung (Cluster A): [persönliche Prüfhinweise](PRUEFHINWEISE-BUILD79-CLUSTER-A.md). Die nachstehenden Neuerungen in Abschnitt 7 gelten ab Build 79.
+Stand: Build 79 (2.0.0.79), 31.12.2026, persönlich abgenommener Release-Kandidat. [Neuerungen seit Build 77](RELEASE-NOTES-2.0.0-build79.md) · [Paketabnahme](PRUEFANLEITUNG-BUILD79-PAKET.md). Der historische Build-77-Workflow bleibt [hier](BATCH-CAN-BUILD77.md) dokumentiert.
 
 ## Fenstergröße und Position
 
@@ -172,7 +170,7 @@ Im **Klebecenter** zwei bereits geschnittene MP4-Teile auswählen. CAN zeigt die
 | Skriptvorschau meldet einen Fehler | Zeile und Spalte lesen, Testdaten kontrollieren und erneut **Skript testen**. Die klassische Namensmaske bleibt nutzbar. |
 | Beschädigte Skripteinstellung | Katalogmeldung beachten. Mitgelieferte Vorlagen sind weiterhin auswählbar. Die betroffene Benutzerskriptdatei vor Änderungen separat sichern. |
 
-Die persönliche Funktionsabnahme von Build 77 ist abgeschlossen. Die [Abnahme- und Prüfnachweise](ABNAHMESTAND-BUILD77-ABSCHLUSS-20261227.md) unterscheiden persönliche Bestätigungen und technische Prüfungen. Die endgültige Paketabnahme erfolgt erst nach gesonderter Freigabe; ältere [Windows-11-Abnahme](WINDOWS-11-ABNAHME-2.0.md) und [Gegenprüfung](WINDOWS-11-GEGENPRUEFUNG-2.0.md) bleiben als historische Nachweise erhalten.
+Die persönliche Funktionsabnahme von Build 79 ist abgeschlossen. Die [Abnahme- und Prüfnachweise](PRUEFHINWEISE-BUILD79.md) unterscheiden persönliche Bestätigungen und technische Prüfungen. Die [Paketabnahme](PRUEFANLEITUNG-BUILD79-PAKET.md) steht noch aus; die älteren Build-77-Nachweise bleiben historisch erhalten.
 
 ## Danksagung
 
@@ -183,3 +181,5 @@ Michael Picht (mipi) und den Mitwirkenden an otr und otr-utils wird für die tec
 Lade eine passende eigene lokale oder nachweislich eigene Server-Cutlist im Hauptfenster. Die Schaltfläche heißt „Cutlist bearbeiten“, auch wenn Du Schnittgrenzen verschiebst oder Bereiche hinzufügst bzw. löschst. Ohne eigene passende Cutlist heißt sie weiterhin „Cutlist erzeugen“. In Batch-CAN wähle einen erfolgreich geschnittenen eigenen Auftrag in „Prüfen“ oder „Erledigt“ aus und klicke auf „Cutlist bearbeiten …“. „Cutlist überarbeiten“ bleibt die getrennte Funktion für Schnittkorrekturen.
 
 Die aktuellen Angaben werden im bekannten Dialog angezeigt. Ändere sie nach Wunsch und klicke auf „Cutlist speichern“. Bei rein redaktionellen Änderungen bleiben Schnittgrenzen, Aufnahmezuordnung und persönliche Filmfreigabe unverändert. Bei geänderten Grenzen speichert CAN den korrigierten Schnittstand mit den bisherigen Angaben; Du musst den neuen Film erneut schneiden und persönlich prüfen. Das alte Schnittergebnis bleibt erhalten. Bei einer eigenen Server-Cutlist ohne lokale Kopie speicherst Du die bearbeitete Fassung lokal; bestehende abweichende Dateien werden nicht überschrieben. Mit „Abbrechen“ verwirfst Du die Änderungen. Die vorhandenen C3-Schnellbausteine stehen zur Verfügung. Geschützte fremde/alternative Cutlists können nicht redaktionell überschrieben werden. Ein erneuter Upload einer geänderten Fassung ist freiwillig; bisherige Serverfassungen werden dabei nicht automatisch ersetzt.
+
+Eigene Server-Cutlists können auch bei vom Server normalisierten technischen Angaben bearbeitbar sein, sofern CAN die Eigentums- und Veröffentlichungsnachweise eindeutig zuordnet. Fehlt bei Alt-Fassungen dieser Nachweis, bleibt „Cutlist erzeugen“ bestehen. Eine bekannte gleichwertige eigene lokale Originalfassung behält ihre technischen und ergänzenden Metadaten. Keine Eigentumserkennung allein anhand des Autorennamens.

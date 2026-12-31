@@ -1,5 +1,7 @@
 # Cut Assistant Next 2.0 – Persönliche Windows-11-Abnahme
 
+**Build 79:** Die bisherige Windows-11-Abnahme bleibt historisch erhalten. Für die aktuelle persönliche Paket-/Upgrade-Prüfung verwende [Paketabnahme Build 79](PRUEFANLEITUNG-BUILD79-PAKET.md).
+
 Verwende für Installation, Upgrade und Deinstallation eine Windows-11-x64-VM mit Snapshot oder eine eigens dafür vorgesehene Testumgebung. Für Schnitt- und Berechtigungstests genügt künstliches Material aus der [Windows-11-Gegenprüfung](WINDOWS-11-GEGENPRUEFUNG-2.0.md). Vorher die Paketdateien mit `Get-FileHash -Algorithm SHA256 -LiteralPath <Datei>` gegen `SHA256SUMS.txt` abgleichen.
 
 ## Status der persönlichen Abnahme

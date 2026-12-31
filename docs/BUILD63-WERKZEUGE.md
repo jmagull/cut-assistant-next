@@ -1,4 +1,4 @@
-# Medienwerkzeuge für Cut Assistant Next 2.0 Build 77
+# Medienwerkzeuge für Cut Assistant Next 2.0 Build 79
 
 | Werkzeug | Aufgabe | Einrichtung |
 | --- | --- | --- |
@@ -27,3 +27,5 @@ Die vorhandenen Sicherheitsprüfungen bleiben uneingeschränkt erhalten.
 Beide EXE-Pfade in **Einstellungen → FFmpeg-Werkzeuge** auf das neu gewählte, vollständige Werkzeugpaket einstellen und gemeinsam prüfen. Die bestehende Funktionsprüfung prüft einen H.264-Streamcopy-Referenzfall; ein positives Ergebnis deckt noch nicht jeden AAC-Grenzfall ab. Die Prüfung während jedes tatsächlichen Schnitts bleibt verbindlich. Bei erneutem Fehler die angebotenen sicheren Alternativen bewusst auswählen; MP4Box repariert keine vorhandenen Tonfehler.
 
 Keine neue allgemeine Mindestversion und keine Änderung der bisherigen Versionsprüfung. [Technischer Vergleich und Vorschlag zur Erweiterung der Funktionsprüfung](PRUEFBERICHT-BUILD77-FFMPEG-AAC-20261221.md).
+
+Build 79 verwendet unverändert die Motorimplementierungen von Build 77. Automatisierter Regressionsstand 31.12.2026: GPAC 26.07-rev0-ga07cbfff-master und FFmpeg/ffprobe 2026-10-12-git-615b07170e; 106/106 mitgelieferte Motor-Dateien und vier libmpv-DLLs byteidentisch zu Build 77. Externe Werkzeuge bleiben individuell konfiguriert; keine neue Mindestversion. [Release-Prüfbericht](CAN-BUILD79-RELEASE-VORBEREITUNG-20261231.md).

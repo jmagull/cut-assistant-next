@@ -34,3 +34,5 @@ Portable: artifacts/prueffassung-2.0.0-build79-d1-filmuebersicht/Portable/CutAss
 Alle drei Schnittmotoren unverändert. Keine Installation, kein Merge nach main, kein Push, keine Veröffentlichung; Build 77 bleibt unverändert.
 
 Nachtrag 31.12.2026: Die dauerhaft geöffnete Filmübersicht und der bisherige Arbeitsablauf wurden vom Anwender positiv bestätigt. Der anschließende [D1/C4-Feinschliff](PRUEFHINWEISE-BUILD79-D1-C4-FEINSCHLIFF.md) ersetzt die ausführliche Fortschrittsanzeige durch die statische Warnzeile und ergänzt den Dateifilter, die Datumsspalte und die erweiterte Cutlist-Bearbeitung. Persönliche Nachprüfung dieser Änderungen offen.
+
+Abschlussnachtrag: D1/C4-Feinschliff im Rahmen der abschließenden persönlichen Funktionsprüfung 31.12.2026 mit 6/6 bestätigt. Historische Zwischenstände bleiben unverändert dokumentiert. [Release-Prüfbericht](CAN-BUILD79-RELEASE-VORBEREITUNG-20261231.md).
