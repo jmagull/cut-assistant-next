@@ -4,7 +4,7 @@
 
 - „Cutlist bearbeiten“ im Hauptfenster und in Batch-CAN für eigene passende lokale Cutlists. Der vorhandene Dialog übernimmt die redaktionellen Angaben und C3-Schnellbausteine. Kein erneuter Schnitt, unveränderte Freigaben, Statusmeldung statt OK-Dialog.
 - Die lokale Bearbeitung erhält alle nicht veränderten Angaben, unbekannte Metadaten und Schnittgrenzen. Herkunft, Aufnahmezuordnung und Schutz vor zwischenzeitlich geänderten Dateien werden geprüft.
-- Geänderte veröffentlichbare Fassungen können ausdrücklich über den bestehenden Upload-Workflow erneut gesendet werden; keine automatische Veröffentlichung oder nicht verifizierte Server-Aktualisierung. Technische Regression 789/789 bestanden. Persönliche C4-Abnahme offen. [Prüfhinweise](docs/PRUEFHINWEISE-BUILD79-C4.md).
+- Geänderte veröffentlichbare Fassungen können ausdrücklich über den bestehenden Upload-Workflow erneut gesendet werden; keine automatische Veröffentlichung oder nicht verifizierte Server-Aktualisierung. Technische Regression 789/789 bestanden. C4 persönlich am 30.12.2026 im dokumentierten Umfang abgenommen (Hauptfenster und Batch-CAN). [Prüfhinweise](docs/PRUEFHINWEISE-BUILD79-C4.md).
 
 ## 2.0.0.79 – Cluster A (Prüffassung, 29.12.2026)
 

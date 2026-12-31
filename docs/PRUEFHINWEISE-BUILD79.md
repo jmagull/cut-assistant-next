@@ -6,4 +6,4 @@
 
 Kein Release, keine Installation und kein Merge. Vollständige Regression, finale Paketierung und Veröffentlichung erst nach ausdrücklicher Freigabe.
 
-- [C4 – Vorhandene Cutlist bearbeiten](PRUEFHINWEISE-BUILD79-C4.md): technisch umgesetzt, gezielte Regression 789/789 bestanden; persönliche Abnahme offen.
+- [C4 – Vorhandene Cutlist bearbeiten](PRUEFHINWEISE-BUILD79-C4.md): technisch umgesetzt, gezielte Regression 789/789 bestanden; persönliche Abnahme im dokumentierten Umfang am 30.12.2026 erfolgreich. [Abschlussnachweis](ABNAHMESTAND-BUILD79-C4-ABSCHLUSS-20261231.md).

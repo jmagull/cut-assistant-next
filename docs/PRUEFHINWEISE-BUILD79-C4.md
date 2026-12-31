@@ -1,6 +1,6 @@
 # CAN 2.0 – Build 79 – C4: Vorhandene Cutlist bearbeiten
 
-Stand 30.12.2026. Entwicklungsbasis e22a38fb85fc5f6b31c099944c5b35a1aee69617, Branch can/build79-cluster-a-batch. C4 ist zur persönlichen Abnahme vorbereitet; A1–A7, B und C3 sind bereits im dokumentierten Umfang persönlich abgenommen.
+Stand 30.12.2026. Entwicklungsbasis e22a38fb85fc5f6b31c099944c5b35a1aee69617, Branch can/build79-cluster-a-batch. C4 am 30.12.2026 im dokumentierten Umfang persönlich abgenommen; A1–A7, B und C3 sind bereits im dokumentierten Umfang persönlich abgenommen.
 
 ## Bedienung
 
@@ -31,7 +31,7 @@ Die vorhandene cutlist.at-Schnittstelle in CutlistServerClient sendet einen Mult
 4. Einen eigenen geschnittenen Auftrag in Batch-CAN persönlich freigeben, in „Erledigt“ auswählen, Cutlist bearbeiten. Der Film bleibt freigegeben, die Datei unverändert; erneutes Öffnen zeigt die gespeicherten Angaben.
 5. Optional: bereits veröffentlichte eigene Cutlist in „Erledigt“ redaktionell ändern. „Cutlist geändert – Upload möglich“ und unveränderte Freigabe prüfen. Nur falls gewünscht ausdrücklich hochladen; Erfolgsstatus/Sitzungszähler prüfen. Keine doppelte Veröffentlichung einer unveränderten Fassung.
 
-Persönliche C4-Abnahme noch offen. Die vollständige Release-Regression und finale Setup-/Paketabnahme bleiben separat offen. C5 bleibt zurückgestellt.
+C4 am 30.12.2026 im persönlich bestätigten Umfang erfolgreich abgenommen: Hauptfenster (Kommentar speichern, Video-Wechsel, Abbruch) und Batch-CAN (Praxisablauf insgesamt erfolgreich). Die nicht einzeln bestätigten Prüfpunkte werden nicht als persönlich bestanden gewertet. [Abschlussnachweis](ABNAHMESTAND-BUILD79-C4-ABSCHLUSS-20261231.md). Die vollständige Release-Regression und finale Setup-/Paketabnahme bleiben separat offen. C5 bleibt zurückgestellt.
 
 Portable-Prüffassung: artifacts/prueffassung-2.0.0-build79-c4/Portable/CutAssistantNext.App.exe.
 ## Paket- und Integritätsprüfung

@@ -11,4 +11,4 @@ Stand 30.12.2026. **Entwicklungsstand, noch nicht zur Veröffentlichung freigege
 
 Keine Änderung an MP4Box, otr-can oder otr-can Light. Cluster A und B persönlich im dokumentierten Umfang abgenommen. C3 am 30.12.2026 persönlich mit 6/6 Prüfpunkten abgenommen, gezielte Regression 708/708 bestanden; keine weiteren C3-Änderungswünsche. C1 finale Setup-/Paketabnahme und abschließende Release-Prüfung bleiben offen. Keine Installations- oder Kompatibilitätszusage über die bisherigen Nachweise hinaus.
 
-- C4: Eigene passende lokale Cutlists im Hauptfenster und in Batch-CAN redaktionell bearbeiten, ohne Schnittgrenzen oder Freigabe zu verändern. Vorbefüllter Dialog, C3-Schnellbausteine, geschützte atomare Speicherung und freiwilliger Versionsupload. Gezielte Regression 789/789 bestanden; persönliche Abnahme offen.
+- C4: Eigene passende lokale Cutlists im Hauptfenster und in Batch-CAN redaktionell bearbeiten, ohne Schnittgrenzen oder Freigabe zu verändern. Vorbefüllter Dialog, C3-Schnellbausteine, geschützte atomare Speicherung und freiwilliger Versionsupload. Gezielte Regression 789/789 bestanden; persönliche Abnahme am 30.12.2026 im dokumentierten Umfang erfolgreich.
