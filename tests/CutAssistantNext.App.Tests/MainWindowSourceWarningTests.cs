@@ -158,6 +158,25 @@ public sealed class MainWindowSourceWarningTests
         Assert.False(viewModel.CanOpenFrameLoupe);
         Assert.True(viewModel.HasSourceWarning);
     }
+    [Theory]
+    [InlineData("Film_26.12.27_20-15_srtl_95_TVOON_DE_user1230331.HQk.mp4", true)]
+    [InlineData("Film_26.12.27_20-15_srtl_95_TVOON_EN_user9.HD.mp4", true)]
+    [InlineData("Film_26.12.27_20-15_srtl_95_TVOON_DE.HQ.mp4", false)]
+    [InlineData("Film_user123.mp4", false)]
+    public async Task IndividualizedSourceNoticeIsInformationalAndResetsOnMediaSwitch(string path, bool expected)
+    {
+        var viewModel = new MainWindowViewModel(new StubRunner((_, _) => Task.FromResult(Analysis("mov,mp4"))));
+        await viewModel.AnalyzeAsync(path);
+        Assert.Equal(expected, viewModel.HasIndividualizedSourceNotice);
+        if (expected)
+            Assert.Equal("Individualisierte R-Group-Aufnahme: Schnittpunkte können gegenüber fremden Cutlists abweichen. Bitte sämtliche Schnittübergänge sorgfältig kontrollieren.", viewModel.IndividualizedSourceNotice);
+        Assert.False(viewModel.HasError);
+        Assert.True(viewModel.CanOpenFrameLoupe);
+        await viewModel.AnalyzeAsync("Zweite.mp4");
+        Assert.False(viewModel.HasIndividualizedSourceNotice);
+        Assert.Empty(viewModel.IndividualizedSourceNotice);
+    }
+
     private static MediaAnalysisResult Analysis(string format) =>
         new(format, null, null, TimeSpan.FromMinutes(40), [new(0, "h264", null, 720, 576, null, null, 25, "progressive")], []);
 

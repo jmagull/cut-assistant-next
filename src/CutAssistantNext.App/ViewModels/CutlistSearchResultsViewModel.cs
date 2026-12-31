@@ -27,6 +27,7 @@ internal sealed class CutlistSearchResultsViewModel : INotifyPropertyChanged
     public string ServerStatus { get => _serverStatus; private set { _serverStatus = value; Changed(); Changed(nameof(Summary)); } }
     public string LocalStatus { get => _localStatus; private set { _localStatus = value; Changed(); Changed(nameof(Summary)); } }
     public string Summary => $"Server: {ServerStatus}    ·    Lokal: {LocalStatus}";
+    internal bool HasIssue { get; private set; }
     public bool IsSearching => !_serverDone || !_localDone;
     public bool CanLoad => !IsSearching && SelectedResult?.CanLoad == true;
     public CutlistResultRow? SelectedResult
@@ -52,6 +53,7 @@ internal sealed class CutlistSearchResultsViewModel : INotifyPropertyChanged
             catch (OperationCanceledException) { result = new([], "Zeitlimit der Anfrage erreicht.", true); }
             catch (Exception) { result = new([], isServer ? "Serveranfrage fehlgeschlagen." : "Lokale Suche fehlgeschlagen.", true); }
             if (generation != _generation || cancellationToken.IsCancellationRequested) return;
+            HasIssue |= result.HasIssue;
             foreach (var row in result.Rows)
             {
                 row.IsFavoriteAuthor = _favoriteAuthors.Contains(row.Author.Trim());

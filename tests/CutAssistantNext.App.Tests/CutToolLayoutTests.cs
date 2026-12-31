@@ -32,6 +32,154 @@ namespace CutAssistantNext.App.Tests;
 [Collection("WpfUi")]
 public sealed class CutToolLayoutTests
 {
+    [Fact]
+    public void AutoBatchStartsHiddenDrainsAppendedJobsAndRestartsWithoutManualStart() => OnUiThread(_ =>
+    {
+        var root = Directory.CreateTempSubdirectory("can-auto-batch-").FullName;
+        var source = Path.Combine(root, "source.mp4");
+        File.WriteAllText(source, "source");
+        var window = new BatchCutWindow(() => true);
+        var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var calls = new System.Collections.Concurrent.ConcurrentQueue<string>();
+        var status = new List<bool>();
+        window.RunningStatusChanged += value => status.Add(value is not null);
+        BatchCutJob Make(string name, bool auto = true) => new(CutEngineKind.OtrCanLight,
+            new CutRequest(source, Path.Combine(root, name + ".mp4"), [new(TimeSpan.Zero, TimeSpan.FromSeconds(2))], 25))
+            { IsAutoBatch = auto };
+        ICutEngine Engine(string name, bool wait = false) => new BatchTestEngine(async (request, _, token) =>
+        {
+            calls.Enqueue(name);
+            if (wait)
+            {
+                started.TrySetResult();
+                await release.Task.WaitAsync(token);
+            }
+            File.WriteAllText(request.OutputFilePath, "cut");
+        });
+        try
+        {
+            var manual = Make("manual", false);
+            var first = Make("first");
+            var second = Make("second");
+            var later = Make("later");
+            window.Enqueue(manual, _ => Engine("manual"));
+            var run = Dispatcher.CurrentDispatcher.Invoke(() => window.EnqueueAutoAsync(first, _ => Engine("first", true)));
+            RunOnDispatcher(() => started.Task);
+            Assert.True(window.IsRunning);
+            Assert.False(window.IsVisible);
+            Assert.Same(run, window.EnqueueAutoAsync(second, _ => Engine("second")));
+            Assert.False(File.Exists(second.Request.OutputFilePath));
+            release.TrySetResult();
+            RunOnDispatcher(() => run);
+            Assert.Equal(new[] { "first", "second" }, calls.ToArray());
+            Assert.False(window.IsVisible);
+            Assert.False(window.IsRunning);
+            Assert.Equal(2, Get<ListBox>(window, "ReviewJobs").Items.Count);
+            Assert.All(Get<ListBox>(window, "ReviewJobs").Items.Cast<BatchCutRow>(), row => Assert.False(row.IsApproved));
+            Assert.Single(Get<ListBox>(window, "CutJobs").Items);
+            Assert.False(File.Exists(manual.Request.OutputFilePath));
+            Assert.Equal(1, status.Count(value => !value)); // no false idle state between the two cohorts
+            RunOnDispatcher(() => window.EnqueueAutoAsync(later, _ => Engine("later")));
+            Assert.Equal(new[] { "first", "second", "later" }, calls.ToArray());
+            Assert.Equal(3, Get<ListBox>(window, "ReviewJobs").Items.Count);
+            Assert.False(window.IsVisible);
+            Assert.Equal(3, window.CompletionNotice!.Ready);
+            RunOnDispatcher(window.StartWaitingAsync);
+            Assert.Equal(new[] { "first", "second", "later", "manual" }, calls.ToArray());
+        }
+        finally
+        {
+            release.TrySetResult();
+            RunOnDispatcher(window.CloseFromOwnerAsync);
+            Directory.Delete(root, true);
+        }
+    });
+
+    [Fact]
+    public void AutoBatchPreparationNoticesAndCollisionsDoNotExecuteOrStopOtherJobs() => OnUiThread(_ =>
+    {
+        var root = Directory.CreateTempSubdirectory("can-auto-batch-decisions-").FullName;
+        var source = Path.Combine(root, "source.mp4");
+        File.WriteAllText(source, "source");
+        var window = new BatchCutWindow(() => true);
+        var calls = 0;
+        BatchCutJob Make(string name) => new(CutEngineKind.Mp4Box,
+            new CutRequest(source, Path.Combine(root, name + ".mp4"), [new(TimeSpan.Zero, TimeSpan.FromSeconds(2))], 25))
+            { IsAutoBatch = true };
+        try
+        {
+            window.RecordAutoPreparation(source, CutEngineKind.Mp4Box, BatchCutStatus.Skipped, "Keine Cutlist gefunden.");
+            Assert.False(window.HasOpenJobs);
+            window.RecordAutoPreparation(source, CutEngineKind.Mp4Box, BatchCutStatus.DecisionRequired, "Vorlage prüfen.");
+            window.RecordAutoPreparation(source, CutEngineKind.Mp4Box, BatchCutStatus.Failed, "Analysefehler.");
+            var collision = Make("occupied");
+            File.WriteAllText(collision.Request.OutputFilePath, "keep");
+            RunOnDispatcher(() => window.EnqueueAutoAsync(collision, _ => throw new InvalidOperationException("must not execute")));
+            var next = Make("next");
+            RunOnDispatcher(() => window.EnqueueAutoAsync(next, _ => new BatchTestEngine((request, _, _) =>
+            {
+                calls++;
+                File.WriteAllText(request.OutputFilePath, "cut");
+                return Task.CompletedTask;
+            })));
+            Assert.Equal("keep", File.ReadAllText(collision.Request.OutputFilePath));
+            Assert.Equal(1, calls);
+            Assert.Equal(1, window.CompletionNotice!.Skipped);
+            Assert.Equal(2, window.CompletionNotice.Decisions);
+            Assert.Equal(1, window.CompletionNotice.Failed);
+            Assert.Equal(1, window.CompletionNotice.Ready);
+            Assert.False(window.IsVisible);
+            var notices = Get<ListBox>(window, "FailedJobs").Items.Cast<BatchCutRow>();
+            Assert.All(notices, row => Assert.False(row.CanRetry));
+            Assert.Contains(notices, row => row.DescribeProtocol().Contains("Keine Cutlist gefunden."));
+        }
+        finally
+        {
+            RunOnDispatcher(window.CloseFromOwnerAsync);
+            Directory.Delete(root, true);
+        }
+    });
+
+    [Fact]
+    public void AutoBatchCancelDoesNotRestartAppendedWaitingJobs() => OnUiThread(_ =>
+    {
+        var root = Directory.CreateTempSubdirectory("can-auto-batch-cancel-").FullName;
+        var source = Path.Combine(root, "source.mp4");
+        File.WriteAllText(source, "source");
+        var window = new BatchCutWindow(() => true);
+        var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var cancelled = 0;
+        window.CancelRequested += () => cancelled++;
+        BatchCutJob Make(string name) => new(CutEngineKind.Mp4Box,
+            new CutRequest(source, Path.Combine(root, name + ".mp4"), [new(TimeSpan.Zero, TimeSpan.FromSeconds(2))], 25))
+            { IsAutoBatch = true };
+        try
+        {
+            var first = Make("first");
+            var second = Make("second");
+            var run = Dispatcher.CurrentDispatcher.Invoke(() => window.EnqueueAutoAsync(first, _ => new BatchTestEngine(async (_, _, token) =>
+            {
+                entered.TrySetResult();
+                await Task.Delay(Timeout.Infinite, token);
+            })));
+            RunOnDispatcher(() => entered.Task);
+            Assert.Same(run, window.EnqueueAutoAsync(second, _ => throw new InvalidOperationException("must not execute")));
+            window.CancelRun();
+            RunOnDispatcher(() => run);
+            Assert.Equal(1, cancelled);
+            Assert.Equal(1, window.CompletionNotice!.Cancelled);
+            Assert.Equal(1, window.CompletionNotice.Waiting);
+            Assert.False(window.IsRunning);
+            Assert.False(File.Exists(second.Request.OutputFilePath));
+        }
+        finally
+        {
+            RunOnDispatcher(window.CloseFromOwnerAsync);
+            Directory.Delete(root, true);
+        }
+    });
+
     [Theory]
     [InlineData("missing-review")]
     [InlineData("missing-approval")]

@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.0.0.79 - D1 (Prüffassung, 31.12.2026)
+
+- Auto-Batch-CAN nutzt die bestehende Batch-Warteschlange: Videodateien mehrfach auswählen, pro Film eine Cutlist selbst auswählen, automatisch im Hintergrund einreihen und schneiden. Standardmotor otr-can Light; MP4Box und otr-can sind ausschließlich für Auto-Batch-CAN dauerhaft wählbar. Favoritenzeilen, Namensmaske, Ausgabe-/TEMP-Einstellungen, Cutlist-Speicherstandard und Aufnahmeprüfungen bleiben wirksam. Kein automatischer Motorwechsel, keine automatische Freigabe, Bewertung oder Veröffentlichung. Individualisierte R-Group-Originale mit erkannter User-ID (auch HQk) und AVI-Originale werden in Auto-Batch-CAN mit Begründung übersprungen; AVI-Vorlagen für geeignete MP4-Quellen bleiben erlaubt. Manuelles Schneiden und manuelles Einreihen bleiben möglich; bei individualisierten Originalen erscheint ein dezenter Hinweis auf mögliche abweichende Schnittpunkte.
+- Gezielte Regression: 832/832 bestanden, keine Fehler oder übersprungenen Tests. [Prüfhinweise D1](docs/PRUEFHINWEISE-BUILD79-D1.md). Persönliche Abnahme und vollständige Release-Regression offen.
+
 ## 2.0.0.79 – C4 (Prüffassung, 30.12.2026)
 
 - „Cutlist bearbeiten“ im Hauptfenster und in Batch-CAN für eigene passende lokale Cutlists. Der vorhandene Dialog übernimmt die redaktionellen Angaben und C3-Schnellbausteine. Kein erneuter Schnitt, unveränderte Freigaben, Statusmeldung statt OK-Dialog.

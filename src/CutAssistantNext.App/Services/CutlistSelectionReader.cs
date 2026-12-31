@@ -4,7 +4,7 @@ using CutAssistantNext.Cutlists.Model;
 
 namespace CutAssistantNext.App.Services;
 
-internal sealed record CutlistImportDocument(CutlistDocument Document, string? LocalFilePath, CutlistRatingSource? ServerSource = null);
+internal sealed record CutlistImportDocument(CutlistDocument Document, string? LocalFilePath, CutlistRatingSource? ServerSource = null, byte[]? ServerBytes = null);
 
 internal static class CutlistSelectionReader
 {
@@ -58,6 +58,6 @@ internal static class CutlistSelectionReader
             throw new InvalidDataException("Die heruntergeladene Cutlist nennt einen anderen Originaldateinamen als der Server-Treffer oder passt nicht zur geladenen Aufnahme.");
 
         return new CutlistImportDocument(document, null, CutlistRatingSource.Create(
-            row.ServerUrl, row.Server.Id, row.Server.Author, row.Server.CutlistFileName));
+            row.ServerUrl, row.Server.Id, row.Server.Author, row.Server.CutlistFileName), serverBytes);
     }
 }

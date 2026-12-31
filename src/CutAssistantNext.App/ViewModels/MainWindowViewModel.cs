@@ -2,6 +2,7 @@ using System.ComponentModel;
 using System.Globalization;
 using System.IO;
 using System.Runtime.CompilerServices;
+using CutAssistantNext.App.Services;
 using CutAssistantNext.Core.Logging;
 using CutAssistantNext.Core.Media;
 using CutAssistantNext.Core.Metadata;
@@ -21,6 +22,7 @@ public sealed class MainWindowViewModel : INotifyPropertyChanged
     private string _statusMessage = "Bereit.";
     private string _errorMessage = string.Empty;
     private string _sourceWarningMessage = string.Empty;
+    private string _individualizedSourceNotice = string.Empty;
     private string _fileName = NotAvailable;
     private string _filePath = NotAvailable;
     private string _containerFormat = NotAvailable;
@@ -98,6 +100,18 @@ public sealed class MainWindowViewModel : INotifyPropertyChanged
     }
 
     public bool HasSourceWarning => !string.IsNullOrWhiteSpace(SourceWarningMessage);
+
+    public string IndividualizedSourceNotice
+    {
+        get => _individualizedSourceNotice;
+        private set
+        {
+            if (SetProperty(ref _individualizedSourceNotice, value))
+                OnPropertyChanged(nameof(HasIndividualizedSourceNotice));
+        }
+    }
+
+    public bool HasIndividualizedSourceNotice => !string.IsNullOrWhiteSpace(IndividualizedSourceNotice);
 
     public string FileName
     {
@@ -268,6 +282,9 @@ public sealed class MainWindowViewModel : INotifyPropertyChanged
 
             ApplyResult(result);
             SourceWarningMessage = AviSourceWarningDetector.Detect(FileName, result) ?? string.Empty;
+            IndividualizedSourceNotice = CutlistRecordingIdentity.IndividualizedSearchText(FileName) is not null
+                ? "Individualisierte R-Group-Aufnahme: Schnittpunkte können gegenüber fremden Cutlists abweichen. Bitte sämtliche Schnittübergänge sorgfältig kontrollieren."
+                : string.Empty;
 
             StatusMessage = "Analyse erfolgreich abgeschlossen, geladen:";
 
@@ -366,6 +383,7 @@ public sealed class MainWindowViewModel : INotifyPropertyChanged
     private void ResetDisplayValues()
     {
         SourceWarningMessage = string.Empty;
+        IndividualizedSourceNotice = string.Empty;
         FileName = NotAvailable;
         FilePath = NotAvailable;
         ContainerFormat = NotAvailable;

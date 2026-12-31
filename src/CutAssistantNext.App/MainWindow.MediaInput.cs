@@ -12,7 +12,7 @@ public partial class MainWindow
     private readonly CancellationTokenSource _mediaInputCancellation = new();
 
     private bool CanOpenMedia => !_isClosed && !_shutdownStarted && !_ratingTransitionInProgress && !_mediaLoadInProgress &&
-        !_spotlightInProgress && !_cutlistSearchInProgress && !_cutlistUploadInProgress && !_frameLoupeOpening &&
+        !_autoBatchPreparing && !_spotlightInProgress && !_cutlistSearchInProgress && !_cutlistUploadInProgress && !_frameLoupeOpening &&
         !_cutOutputOpening && !_audioTrackCopyInProgress && !_joinInProgress && !_playerFrameSearch.IsNavigating && !_keyframeNavigation.IsNavigating && IsEnabled;
 
     private void InitializeMediaInput(string[] arguments, string startupDirectory)

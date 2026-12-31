@@ -69,6 +69,14 @@
                 <MenuItem Header="Cutlist-Einstellungen …"
                           Click="CutlistSettingsMenuItem_Click" />
 
+                <MenuItem Header="Batch-CAN" SubmenuOpened="AutoBatchSettings_Opened">
+                    <MenuItem Header="Standard-Schnittmotor für Auto-Batch-CAN">
+                        <MenuItem x:Name="AutoBatchLightMenu" Header="otr-can Light – framegenau, Ton kopieren" IsCheckable="True" Tag="OtrCanLight" Click="AutoBatchMotor_Click" />
+                        <MenuItem x:Name="AutoBatchMp4Menu" Header="MP4Box – schnell, keyframeorientiert" IsCheckable="True" Tag="Mp4Box" Click="AutoBatchMotor_Click" />
+                        <MenuItem x:Name="AutoBatchOtrMenu" Header="otr-can – framegenau, Ton neu kodieren" IsCheckable="True" Tag="OtrCan" Click="AutoBatchMotor_Click" />
+                    </MenuItem>
+                </MenuItem>
+
                 <MenuItem Header="Namensmaske …"
                           Click="NamingSettingsButton_Click" />
 
@@ -170,15 +178,17 @@
                            Text="Analyse, Schnitt und mehr" />
             </StackPanel>
 
-            <Button Grid.Column="1"
-                    MinWidth="190"
-                    Height="42"
-                    Margin="20,0,0,0"
-                    Padding="18,0"
-                    VerticalAlignment="Center"
-                    IsEnabled="{Binding CanAnalyze}"
-                    Click="SelectMediaFileButton_Click"
-                    Content="Videodatei laden" />
+            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                <Button MinWidth="190"
+                        Height="42"
+                        Margin="20,0,0,0"
+                        Padding="18,0"
+                        IsEnabled="{Binding CanAnalyze}"
+                        Click="SelectMediaFileButton_Click"
+                        Content="Videodatei laden" />
+                <Button x:Name="AutoBatchButton" MinWidth="150" Height="42" Margin="8,0,0,0"
+                        Padding="12,0" Click="AutoBatch_Click" Content="Auto-Batch-CAN" />
+            </StackPanel>
         </Grid>
 
         <Border Grid.Row="1" Grid.ColumnSpan="3"
@@ -209,8 +219,11 @@
                          TextWrapping="Wrap"
                          Text="{Binding FileName, Mode=OneWay}" />
 
+                <StackPanel Grid.Row="2">
+                    <TextBlock Margin="0,6,0,0" Foreground="#1E3A5F" TextWrapping="Wrap"
+                               Visibility="{Binding HasIndividualizedSourceNotice, Converter={StaticResource BooleanToVisibilityConverter}}"
+                               Text="{Binding IndividualizedSourceNotice}" />
                 <Border x:Name="SourceWarningBanner"
-                        Grid.Row="2"
                         Margin="0,10,0,0"
                         Padding="12"
                         Background="#FFF4CE"
@@ -230,6 +243,7 @@
                                    TextWrapping="Wrap" />
                     </StackPanel>
                 </Border>
+                </StackPanel>
 
                 <ProgressBar Grid.Row="3"
                              Height="6"

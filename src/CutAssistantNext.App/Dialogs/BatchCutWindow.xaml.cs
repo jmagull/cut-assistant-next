@@ -68,6 +68,7 @@ public partial class BatchCutWindow : GeometryWindow
 
     internal event Action<BatchRunStatus?>? RunningStatusChanged;
     internal event Action<BatchCompletionNotice?>? CompletionChanged;
+    internal event Action? CancelRequested;
     internal BatchCompletionNotice? CompletionNotice { get; private set; }
 
     internal BatchCutWindow(Func<bool> canStart, Func<CutReviewContext, int, Task>? review = null,
@@ -106,24 +107,60 @@ public partial class BatchCutWindow : GeometryWindow
     internal bool IsRunning => _cancellation is not null;
     internal bool IsUploadInProgress => _uploadInProgress;
     internal bool HasOpenJobs => _uploadInProgress || _ratingInProgress || _openingRevision || _approvalInProgress ||
-        _rows.Any(row => !row.IsApproved);
+        _rows.Any(row => !row.IsApproved && row.State != BatchCutStatus.Skipped);
 
     internal void Enqueue(BatchCutJob job, Func<IProgress<CutProgressUpdate>, ICutEngine>? createEngine = null,
-        BatchCutDecision? initialDecision = null, Guid? revisionOf = null)
+        BatchCutDecision? initialDecision = null, Guid? revisionOf = null) =>
+        EnqueueCore(job, createEngine, initialDecision, revisionOf, autoStart: false);
+
+    internal Task EnqueueAutoAsync(BatchCutJob job, Func<IProgress<CutProgressUpdate>, ICutEngine>? createEngine = null,
+        BatchCutDecision? initialDecision = null)
     {
-        if (_closingFromOwner || (IsRunning && revisionOf is null))
+        if (!job.IsAutoBatch || job.PreparationOnly) throw new ArgumentException("Kein ausführbarer Auto-Batch-Auftrag.");
+        EnqueueCore(job, createEngine, initialDecision, null, autoStart: true);
+        if (!IsRunning) return StartWaitingAsync(autoOnly: true);
+        return _run;
+    }
+
+    internal void RecordAutoPreparation(string source, CutEngineKind engine, BatchCutStatus status, string message)
+    {
+        if (_closingFromOwner) return;
+        if (status is not (BatchCutStatus.Skipped or BatchCutStatus.Failed or BatchCutStatus.DecisionRequired))
+            throw new ArgumentOutOfRangeException(nameof(status));
+        var job = BatchCutJob.PreparationNotice(source, engine);
+        var row = new BatchCutRow(job, null);
+        var decision = status == BatchCutStatus.DecisionRequired
+            ? new BatchCutDecision(message, ["Bitte den Film bewusst neu vorbereiten (Auto-Batch-CAN oder normaler Einzelschnitt)."])
+            : null;
+        row.Apply(new(0, status, Outcome: new(job, status, null, null,
+            [new(CutProgressKind.Output, message)], decision)));
+        AddRow(row);
+        if (!IsRunning) SetCompletionNotice(CreateCompletionNotice());
+    }
+
+    private void EnqueueCore(BatchCutJob job, Func<IProgress<CutProgressUpdate>, ICutEngine>? createEngine,
+        BatchCutDecision? initialDecision, Guid? revisionOf, bool autoStart)
+    {
+        if (job.PreparationOnly) throw new ArgumentException("Der Auftrag ist nicht ausführbar.");
+        if (_closingFromOwner || (IsRunning && revisionOf is null && !autoStart))
             throw new InvalidOperationException("Bitte warte, bis der laufende Batch beendet ist.");
         if (createEngine is null && _captureEngines is null)
             throw new InvalidOperationException("Keine Schnittmotor-Konfiguration verfügbar.");
         if (_rows.Any(row => row.State is BatchCutStatus.NotStarted or BatchCutStatus.Running &&
             StringComparer.OrdinalIgnoreCase.Equals(row.Job.Request.OutputFilePath, job.Request.OutputFilePath)))
-            throw new IOException("Ein wartender Auftrag nutzt bereits diese Ausgabedatei. Bitte wähle einen anderen Namen.");
+        {
+            if (!autoStart) throw new IOException("Ein wartender Auftrag nutzt bereits diese Ausgabedatei. Bitte wähle einen anderen Namen.");
+            initialDecision = BatchCutDecision.OutputExists(job.Request.OutputFilePath);
+        }
 
         var previous = revisionOf is { } id
             ? _rows.SingleOrDefault(row => row.Job.Id == id && row.UnderRevision) ??
                 throw new InvalidOperationException("Der bisherige Auftrag ist nicht mehr in Überarbeitung.")
             : null;
-        var row = new BatchCutRow(job, createEngine, revisionParent: previous);
+        var row = new BatchCutRow(job, createEngine, revisionParent: previous)
+        {
+            AutoStartPending = autoStart && initialDecision is null && _cancellation?.IsCancellationRequested != true
+        };
         if (initialDecision is not null)
             row.Apply(new(0, BatchCutStatus.DecisionRequired, Outcome:
                 new(job, BatchCutStatus.DecisionRequired, null, null, [], initialDecision)));
@@ -137,7 +174,7 @@ public partial class BatchCutWindow : GeometryWindow
         var column = Column(row);
         _columns[column].Add(row);
         // A newly completed or restored film must not enter an approval selection automatically.
-        if (column is not (1 or 4))
+        if (column is not (1 or 4) && !row.Job.IsAutoBatch)
         {
             _boxes[column].SelectedItem = row;
             _boxes[column].ScrollIntoView(row);
@@ -145,16 +182,28 @@ public partial class BatchCutWindow : GeometryWindow
         Refresh();
     }
 
-    internal Task StartWaitingAsync()
+    internal Task StartWaitingAsync() => StartWaitingAsync(autoOnly: false);
+
+    private Task StartWaitingAsync(bool autoOnly)
     {
         if (_closingFromOwner || IsRunning) return _run;
+        var pending = _rows.Where(row => row.State == BatchCutStatus.NotStarted &&
+            (!autoOnly || row.AutoStartPending)).ToArray();
+        if (pending.Length == 0)
+        {
+            if (autoOnly) SetCompletionNotice(CreateCompletionNotice());
+            return Task.CompletedTask;
+        }
         if (!_canStart())
         {
             ShowQueueError("Bitte beende zuerst den anderen Schnitt in CAN.");
+            if (autoOnly)
+            {
+                _runError = "Auto-Batch konnte wegen eines anderen Schnitts nicht starten. Bitte anschließend Batch starten.";
+                SetCompletionNotice(CreateCompletionNotice());
+            }
             return Task.CompletedTask;
         }
-        var pending = _rows.Where(row => row.State == BatchCutStatus.NotStarted).ToArray();
-        if (pending.Length == 0) return Task.CompletedTask;
 
         _cancellation = new CancellationTokenSource();
         SetCompletionNotice(null);
@@ -169,18 +218,32 @@ public partial class BatchCutWindow : GeometryWindow
     private async Task RunAsync(BatchCutRow[] pending, CancellationTokenSource cancellation)
     {
         var updates = new BatchProgress();
+        var processed = 0;
         var timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(160) };
         timer.Tick += (_, _) => ApplyUpdates();
         timer.Start();
         try
         {
-            var rowsByJob = pending.ToDictionary(row => row.Job);
-            var engines = pending.Any(row => row.CreateEngine is null) ? _captureEngines?.Invoke() : null;
-            var queue = new SerialBatchCutQueue((job, progress) => rowsByJob[job].CreateEngine is { } create
-                ? create(progress)
-                : engines!(job, progress));
-            await Task.Run(() => queue.RunAsync(pending.Select(row => row.Job), updates, cancellation.Token));
-            ApplyUpdates();
+
+            while (pending.Length > 0 && !cancellation.IsCancellationRequested)
+            {
+                var current = pending;
+                foreach (var row in current) row.AutoStartPending = false;
+                _activeJob = (processed + 1, processed + current.Length, current[0]);
+                RefreshRunBanner();
+                var rowsByJob = current.ToDictionary(row => row.Job);
+                var engines = current.Any(row => row.CreateEngine is null) ? _captureEngines?.Invoke() : null;
+                var queue = new SerialBatchCutQueue((job, progress) => rowsByJob[job].CreateEngine is { } create
+                    ? create(progress)
+                    : engines!(job, progress));
+                await Task.Run(() => queue.RunAsync(current.Select(row => row.Job), updates, cancellation.Token));
+                ApplyUpdates();
+                processed += current.Length;
+                // Stay in the same run (and keep the main-window banner static)
+                // while newly supplied auto jobs are available. Manual waiting
+                // jobs are only started by the manual Start command.
+                pending = _rows.Where(row => row.State == BatchCutStatus.NotStarted && row.AutoStartPending).ToArray();
+            }
         }
         catch (Exception error)
         {
@@ -208,7 +271,7 @@ public partial class BatchCutWindow : GeometryWindow
                 var previousState = row.State;
                 row.Apply(update);
                 if (update.Status == BatchCutStatus.Running)
-                    _activeJob = (update.JobNumber, pending.Length, row);
+                    _activeJob = (processed + update.JobNumber, processed + pending.Length, row);
                 var after = Column(row);
                 stateChanged |= row.State != previousState;
                 protocolChanged |= ReferenceEquals(_selected, row);
@@ -243,6 +306,9 @@ public partial class BatchCutWindow : GeometryWindow
     internal void CancelRun()
     {
         if (_cancellation is not { IsCancellationRequested: false } cancellation) return;
+        // Explicit cancel must not silently restart waiting jobs.
+        foreach (var row in _rows) row.AutoStartPending = false;
+        CancelRequested?.Invoke();
         cancellation.Cancel();
         RefreshRunBanner();
         Refresh();
@@ -273,7 +339,7 @@ public partial class BatchCutWindow : GeometryWindow
         _rows.Count(row => row.State == BatchCutStatus.Failed),
         _rows.Count(row => row.State == BatchCutStatus.Cancelled),
         _rows.Count(row => row.State == BatchCutStatus.NotStarted),
-        _runError);
+        _runError, _rows.Count(row => row.State == BatchCutStatus.Skipped));
 
     private void SetCompletionNotice(BatchCompletionNotice? notice)
     {
@@ -425,7 +491,7 @@ public partial class BatchCutWindow : GeometryWindow
     {
         BatchCutStatus.Succeeded => 1,
         BatchCutStatus.DecisionRequired => 2,
-        BatchCutStatus.Failed or BatchCutStatus.Cancelled => 3,
+        BatchCutStatus.Failed or BatchCutStatus.Cancelled or BatchCutStatus.Skipped => 3,
         _ => 0,
     };
 
@@ -1011,7 +1077,7 @@ public partial class BatchCutWindow : GeometryWindow
         if (!IsVisible || !IsActive || _changingAudioDecision || _audioDecisionWindow is not null ||
             _openingRevision || _reviewInProgress) return;
         var row = _columns[2].FirstOrDefault(candidate => IsRecoveryDecision(candidate) &&
-            !_automaticallyShownAudioDecisions.Contains(candidate.Job.Id));
+            !candidate.Job.IsAutoBatch && !_automaticallyShownAudioDecisions.Contains(candidate.Job.Id));
         if (row is not null) ShowAudioDecision(row, activate: false);
     }
 
@@ -1318,6 +1384,7 @@ internal sealed class BatchCutRow(BatchCutJob job, Func<IProgress<CutProgressUpd
     internal BatchCutJob Job { get; } = job;
     internal Func<IProgress<CutProgressUpdate>, ICutEngine>? CreateEngine { get; } = createEngine;
     internal BatchCutStatus State { get; private set; }
+    internal bool AutoStartPending { get; set; }
     internal CutResult? Result => _outcome?.Result;
     internal CutOutputIdentity? ReviewIdentity => _outcome?.ReviewIdentity;
     internal bool IsApproved { get; private set; }
@@ -1337,10 +1404,10 @@ internal sealed class BatchCutRow(BatchCutJob job, Func<IProgress<CutProgressUpd
     internal string? CurrentPhase => _latestPhase;
     internal double? CurrentPercentage { get; private set; }
     internal bool UnderRevision { get; private set; }
-    internal bool CanRetry => State == BatchCutStatus.Failed || State == BatchCutStatus.Cancelled && Decision is null ||
-        Decision is { CanChooseDifferentOutput: true };
-    public string OutputName => Path.GetFileName(Job.Request.OutputFilePath);
-    public string TargetDirectory => Path.GetDirectoryName(Job.Request.OutputFilePath)!;
+    internal bool CanRetry => !Job.PreparationOnly && (State == BatchCutStatus.Failed || State == BatchCutStatus.Cancelled && Decision is null ||
+        Decision is { CanChooseDifferentOutput: true });
+    public string OutputName => Path.GetFileName(Job.PreparationOnly ? Job.Request.OriginalFilePath : Job.Request.OutputFilePath);
+    public string TargetDirectory => Path.GetDirectoryName(Job.PreparationOnly ? Job.Request.OriginalFilePath : Job.Request.OutputFilePath)!;
     public string EngineName => Job.Engine.DisplayName();
     public string StatusTone => IsApproved ? "Approved" : State switch
     {
@@ -1357,6 +1424,7 @@ internal sealed class BatchCutRow(BatchCutJob job, Func<IProgress<CutProgressUpd
         BatchCutStatus.DecisionRequired => "Entscheidung erforderlich",
         BatchCutStatus.Failed => "Fehlgeschlagen",
         BatchCutStatus.Cancelled => "Vom Anwender abgebrochen",
+        BatchCutStatus.Skipped => "Übersprungen",
         _ => "Nicht gestartet",
     };
 
@@ -1456,11 +1524,12 @@ internal sealed class BatchCutRow(BatchCutJob job, Func<IProgress<CutProgressUpd
                 BatchCutlistStorage.Modified => "Cutlist: bearbeiteter Schnittstand, nur für diese Batch-Sitzung übernommen.",
                 _ => $"Gespeicherte Cutlist: {Job.SavedCutlistPath ?? "-"}",
             },
-            $"Ausgabe: {Job.Request.OutputFilePath}",
-            $"TEMP: {Job.Request.WorkingDirectory}",
+            Job.PreparationOnly ? "Ausgabe: kein Schnittauftrag vorbereitet." : $"Ausgabe: {Job.Request.OutputFilePath}",
+            Job.PreparationOnly ? "TEMP: nicht benötigt." : $"TEMP: {Job.Request.WorkingDirectory}",
             $"Status: {StatusText}",
-            $"Schnittmodell: {(Job.EditingMode == CutEditingMode.Keep ? "Behalten" : "Entfernen")} · Behaltebereiche: {Job.Request.KeepSegments.Count}",
+            Job.PreparationOnly ? "Kein ausführbarer Schnittplan." : $"Schnittmodell: {(Job.EditingMode == CutEditingMode.Keep ? "Behalten" : "Entfernen")} · Behaltebereiche: {Job.Request.KeepSegments.Count}",
         };
+        lines.AddRange(Job.PreparationNotes);
         if (Job.PreviousJobId is { } previous) lines.Add($"Vorgänger: {previous}");
         if (State == BatchCutStatus.Running && _latestPhase is not null)
             lines.Add("Arbeitsschritt: " + _latestPhase);

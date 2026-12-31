@@ -234,6 +234,11 @@ public partial class MainWindow : GeometryWindow
         PreviewKeyDown -= MainWindow_PreviewKeyDown;
 
 
+        if (_autoBatchPreparationTask is { } preparation)
+        {
+            try { await preparation; }
+            catch (Exception error) { _logger.Warning("Auto-Batch-CAN beendet: " + error.Message); }
+        }
         if (_batchCutWindow is not null) await _batchCutWindow.CloseFromOwnerAsync();
         await CloseSpotlightSafelyAsync();
         await _cutReviewController.CloseAsync();
@@ -1208,7 +1213,7 @@ public partial class MainWindow : GeometryWindow
 
     private async Task ShowCutOutputAsync(CutEngineKind engineKind)
     {
-        if (_cutOutputOpening || _shutdownStarted) return;
+        if (_cutOutputOpening || _shutdownStarted || _autoBatchPreparing) return;
         if (_batchCutWindow is { IsRunning: true })
         {
             MessageBox.Show(this, "Bitte warte, bis der laufende Batch beendet ist.",

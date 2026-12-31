@@ -1,7 +1,7 @@
 namespace CutAssistantNext.App.Controls;
 
 internal sealed record BatchCompletionNotice(int Ready, int Decisions, int Failed, int Cancelled, int Waiting,
-    string? RunError)
+    string? RunError, int Skipped = 0)
 {
     internal string Heading => Ready > 0
         ? "Batch-Verarbeitung abgeschlossen – Ergebnisse zur Prüfung bereit."
@@ -17,6 +17,7 @@ internal sealed record BatchCompletionNotice(int Ready, int Decisions, int Faile
             if (Failed > 0) counts.Add($"Fehlgeschlagen: {Failed}");
             if (Cancelled > 0) counts.Add($"Abgebrochen: {Cancelled}");
             if (Waiting > 0) counts.Add($"Nicht gestartet: {Waiting}");
+            if (Skipped > 0) counts.Add($"Übersprungen: {Skipped}");
             var detail = string.Join(" · ", counts);
             return RunError is null ? detail : string.IsNullOrEmpty(detail) ? RunError : detail + "\n" + RunError;
         }
