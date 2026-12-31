@@ -9,7 +9,7 @@ namespace CutAssistantNext.App.Dialogs;
 
 internal partial class CutlistSearchResultsDialog : GeometryWindow
 {
-    internal CutlistSearchResultsDialog(CutlistSearchResultsViewModel model)
+    internal CutlistSearchResultsDialog(CutlistSearchResultsViewModel model, bool forAutoBatch = false)
     {
         Model = model;
         ResultsView = new ListCollectionView(model.Results);
@@ -18,6 +18,11 @@ internal partial class CutlistSearchResultsDialog : GeometryWindow
         ResultsView.SortDescriptions.Add(new SortDescription(nameof(CutlistResultRow.ServerOrder), ListSortDirection.Descending));
         InitializeComponent();
         DataContext = this;
+        if (forAutoBatch)
+        {
+            LoadSelectedButton.Content = "In Batch-CAN";
+            ContinueButton.Content = "Abbrechen";
+        }
     }
 
     public CutlistSearchResultsViewModel Model { get; }

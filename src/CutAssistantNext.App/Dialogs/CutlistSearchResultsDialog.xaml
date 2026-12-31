@@ -198,6 +198,7 @@
             <Button MinWidth="180"
                     Height="36"
                     Padding="14,0"
+                    x:Name="ContinueButton"
                     Click="ContinueButton_Click"
                     Content="Ohne Cutlist fortfahren" />
         </StackPanel>

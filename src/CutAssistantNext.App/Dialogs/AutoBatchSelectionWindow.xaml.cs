@@ -1,13 +1,14 @@
 using System.Collections.ObjectModel;
 using System.ComponentModel;
-using System.IO;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Threading;
+using CutAssistantNext.App.Controls;
 using CutAssistantNext.App.Services;
 using CutAssistantNext.App.Services.Cutting;
 using CutAssistantNext.App.Settings;
 using CutAssistantNext.App.ViewModels;
-using Microsoft.Win32;
 
 namespace CutAssistantNext.App.Dialogs;
 
@@ -15,220 +16,239 @@ internal partial class AutoBatchSelectionWindow : GeometryWindow
 {
     private readonly Func<string, CancellationToken, Task<AutoBatchCandidate>> _search;
     private readonly Func<AutoBatchCandidate, CutlistResultRow, CancellationToken, Task> _enqueue;
-    private readonly Func<string, bool> _alreadyQueued;
-    private readonly CancellationToken _ownerToken;
+    private readonly Func<string?> _sourceFolder;
+    private readonly BatchCutWindow _batch;
+    private readonly Func<AutoBatchCandidate, CancellationToken, CutlistResultRow?> _choose;
+    private readonly CancellationTokenSource _lifetime;
+    private readonly DispatcherTimer _folderTimer = new() { Interval = TimeSpan.FromSeconds(2) };
     private CancellationTokenSource? _preparationCancellation;
     private Task? _operation;
     private bool _busy;
+    private bool _scanning;
+    private bool _folderAvailable;
     private bool _exitRequested;
     private bool _closed;
-    private bool _addingFiles;
-    private CutlistSearchResultsViewModel? _observedModel;
+    private string[] _waiting = [];
+    private BatchRunStatus? _shownStatus;
 
     internal AutoBatchSelectionWindow(Func<string, CancellationToken, Task<AutoBatchCandidate>> search,
         Func<AutoBatchCandidate, CutlistResultRow, CancellationToken, Task> enqueue,
-        Func<string, bool> alreadyQueued, CancellationToken ownerToken = default, WindowSettingsStore? geometryStore = null)
+        BatchCutWindow batch, Func<string?> sourceFolder, CancellationToken ownerToken = default,
+        WindowSettingsStore? geometryStore = null,
+        Func<AutoBatchCandidate, CancellationToken, CutlistResultRow?>? choose = null)
     {
         _search = search;
         _enqueue = enqueue;
-        _alreadyQueued = alreadyQueued;
-        _ownerToken = ownerToken;
+        _batch = batch;
+        _sourceFolder = sourceFolder;
+        _choose = choose ?? ChooseCutlist;
+        _lifetime = CancellationTokenSource.CreateLinkedTokenSource(ownerToken);
         CustomGeometryStore = geometryStore;
         InitializeComponent();
         FilmGrid.ItemsSource = Rows;
-        RefreshActions();
+        _batch.RunningStatusChanged += RunningStatusChanged;
+        _batch.SelectionOverviewChanged += RefreshOverview;
+        _folderTimer.Tick += async (_, _) => await RefreshFolderAsync();
+        Loaded += async (_, _) =>
+        {
+            _folderTimer.Start();
+            await RefreshFolderAsync();
+        };
+        RefreshOverview();
     }
 
     internal ObservableCollection<AutoBatchSelectionRow> Rows { get; } = [];
     internal bool HasActivePreparation => _busy;
     internal AutoBatchSelectionRow? SelectedFilm => FilmGrid.SelectedItem as AutoBatchSelectionRow;
 
-    internal void PickFiles()
+    internal async Task RefreshFolderAsync()
     {
-        if (_busy || _exitRequested || _closed) return;
+        if (_scanning || _busy || _exitRequested || _closed) return;
+        _scanning = true;
+        var token = _lifetime.Token;
         try
         {
-            var picker = new OpenFileDialog
-            {
-                Title = "Auto-Batch-CAN – Videodateien auswählen",
-                InitialDirectory = VideoFolderPathResolver.Resolve(new VideoFolderSettingsStore().Load().OriginalVideosDirectory),
-                Filter = "Videodateien (*.mp4;*.avi;*.mkv;*.mov;*.ts;*.m2ts;*.mpg;*.mpeg;*.wmv;*.webm)|*.mp4;*.avi;*.mkv;*.mov;*.ts;*.m2ts;*.mpg;*.mpeg;*.wmv;*.webm",
-                CheckFileExists = true,
-                Multiselect = true
-            };
-            if (picker.ShowDialog(this) == true) AddFiles(picker.FileNames);
+            // Directory enumeration and settings-file reads must not block the UI,
+            // particularly when the configured source is on a network drive.
+            var snapshot = await Task.Run(() => AutoBatchFolderScan.Read(_sourceFolder(), token), token);
+            if (_closed || _exitRequested || _busy || token.IsCancellationRequested) return;
+            _folderAvailable = snapshot.Error is null;
+            var hint = snapshot.Error ?? $"{snapshot.Directory} · {snapshot.Files.Count} Videodateien";
+            if (FolderHint.Text != hint) FolderHint.Text = hint;
+            if (!_folderAvailable) return; // Keep existing rows on a transient directory error.
+
+            var paths = snapshot.Files.ToHashSet(StringComparer.OrdinalIgnoreCase);
+            var known = Rows.ToDictionary(row => row.SourcePath, StringComparer.OrdinalIgnoreCase);
+            // Change only rows that actually appeared/disappeared. Existing selection,
+            // status and scroll position are not reset, and no search is started here.
+            foreach (var row in Rows.Where(row => !paths.Contains(row.SourcePath)).ToArray())
+                Rows.Remove(row);
+            foreach (var path in snapshot.Files)
+                if (!known.ContainsKey(path)) Rows.Add(new(path));
+            RefreshOverview();
         }
-        catch (Exception error) { ActionHint.Text = error.Message; }
-    }
-
-    internal void AddFiles(IEnumerable<string> paths)
-    {
-        if (_busy || _exitRequested || _closed) return;
-        _addingFiles = true;
-        try
+        catch (OperationCanceledException) when (token.IsCancellationRequested) { }
+        catch (Exception error)
         {
-            foreach (var path in paths)
-            {
-                var full = Path.GetFullPath(path);
-                if (Rows.Any(row => StringComparer.OrdinalIgnoreCase.Equals(row.SourcePath, full))) continue;
-                Rows.Add(new(full, _alreadyQueued(full)));
-            }
-        }
-        finally { _addingFiles = false; }
-        // Never move the current selection when more films are added.
-        if (FilmGrid.SelectedItem is null && Rows.Count > 0) FilmGrid.SelectedIndex = 0;
-        RefreshActions();
-    }
-
-    private void AddFiles_Click(object sender, RoutedEventArgs e) => PickFiles();
-
-    private async void FilmSelectionChanged(object sender, SelectionChangedEventArgs e)
-    {
-        if (_addingFiles) return;
-        ShowCandidate();
-        if (SelectedFilm is { CanSearch: true, Candidate: null } && !_busy)
-            await SearchSelectedAsync();
-    }
-
-    private void ShowCandidate()
-    {
-        if (_observedModel is not null) _observedModel.PropertyChanged -= ModelChanged;
-        var candidate = SelectedFilm?.Candidate;
-        _observedModel = candidate?.Model;
-        CutlistPanel.DataContext = candidate;
-        if (_observedModel is not null) _observedModel.PropertyChanged += ModelChanged;
-        RefreshActions();
-    }
-
-    private void ModelChanged(object? sender, PropertyChangedEventArgs e)
-    {
-        if (e.PropertyName == nameof(CutlistSearchResultsViewModel.CanLoad))
-            RefreshActions();
-    }
-
-    private void CutlistSelectionChanged(object sender, SelectionChangedEventArgs e) => RefreshActions();
-
-    private void ClearSelection_Click(object sender, RoutedEventArgs e) => ClearCutlistSelection();
-
-    internal void ClearCutlistSelection()
-    {
-        if (_busy || SelectedFilm is not { CanSearch: true, Candidate: { } candidate } row) return;
-        ResultsGrid.SelectedItem = null;
-        candidate.Model.SelectedResult = null;
-        row.SetStatus("Keine Cutlist ausgewählt – erneute Auswahl möglich");
-        RefreshActions();
-    }
-
-    private async void Search_Click(object sender, RoutedEventArgs e) => await SearchSelectedAsync();
-    private async void Enqueue_Click(object sender, RoutedEventArgs e) => await EnqueueSelectedAsync();
-
-    internal Task SearchSelectedAsync()
-    {
-        if (_busy || _exitRequested || SelectedFilm is not { CanSearch: true } row) return Task.CompletedTask;
-        if (_alreadyQueued(row.SourcePath))
-        {
-            row.MarkQueued();
-            RefreshActions();
-            return Task.CompletedTask;
-        }
-        return RunOperationAsync(row, "Cutlists werden gesucht …", async token =>
-        {
-            row.SetCandidate(null);
-            ShowCandidate();
-            var candidate = await _search(row.SourcePath, token);
-            token.ThrowIfCancellationRequested();
-            row.SetCandidate(candidate);
-            row.SetStatus(candidate.Model.Results.Any(result => result.CanLoad)
-                ? "Cutlist auswählen"
-                : "Keine passende Cutlist gefunden. " + candidate.Model.Summary);
-            ShowCandidate();
-        });
-    }
-
-    internal Task EnqueueSelectedAsync()
-    {
-        if (_busy || _exitRequested || SelectedFilm is not { CanEnqueue: true, Candidate: { } candidate } row ||
-            candidate.Model.SelectedResult is not { } selected) return Task.CompletedTask;
-        if (_alreadyQueued(row.SourcePath))
-        {
-            row.MarkQueued();
-            RefreshActions();
-            return Task.CompletedTask;
-        }
-        return RunOperationAsync(row, "Auftrag wird vorbereitet …", async token =>
-        {
-            // The chosen film and Cutlist are fixed for the duration of preparation.
-            // No CutRequest is issued by this window until the explicit submit.
-            await _enqueue(candidate, selected, token);
-            row.MarkQueued();
-        });
-    }
-
-    private async Task RunOperationAsync(AutoBatchSelectionRow row, string status, Func<CancellationToken, Task> action)
-    {
-        _busy = true;
-        using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(_ownerToken);
-        _preparationCancellation = cancellation;
-        row.SetStatus(status);
-        RefreshActions();
-        try
-        {
-            _operation = PerformAsync();
-            await _operation;
+            if (_closed || _exitRequested) return;
+            _folderAvailable = false;
+            FolderHint.Text = "Quellordner derzeit nicht verfügbar: " + error.Message;
         }
         finally
         {
-            _busy = false;
-            _preparationCancellation = null;
-            _operation = null;
+            _scanning = false;
             RefreshActions();
-            if (_exitRequested && !_closed) _ = Dispatcher.BeginInvoke(new Action(() => { if (!_closed) Close(); }));
         }
+    }
+
+    private void RunningStatusChanged(BatchRunStatus? status)
+    {
+        if (_closed || _shownStatus == status) return;
+        _shownStatus = status;
+        AutoRunBanner.UpdateStatus(status);
+        IdleStatus.Visibility = status is null ? Visibility.Visible : Visibility.Collapsed;
+        RefreshOverview();
+    }
+
+    private void RefreshOverview()
+    {
+        if (_closed) return;
+        var snapshot = _batch.GetSelectionOverview();
+        if (_shownStatus != snapshot.Running)
+        {
+            _shownStatus = snapshot.Running;
+            AutoRunBanner.UpdateStatus(snapshot.Running);
+            IdleStatus.Visibility = snapshot.Running is null ? Visibility.Visible : Visibility.Collapsed;
+        }
+        var waiting = snapshot.Jobs.Where(job => job.Waiting)
+            .Select(job => $"{job.OutputName} · {job.EngineName}").ToArray();
+        if (!_waiting.SequenceEqual(waiting))
+        {
+            _waiting = waiting;
+            WaitingJobs.ItemsSource = waiting;
+            WaitingHeading.Text = $"Wartende Aufträge: {waiting.Length}";
+        }
+        var bySource = snapshot.Jobs.GroupBy(job => job.Source, StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(group => group.Key, group => group.Last(), StringComparer.OrdinalIgnoreCase);
+        foreach (var row in Rows)
+            if (bySource.TryGetValue(row.SourcePath, out var job))
+                row.UpdateBatchStatus(job.Waiting ? "Eingereiht – wartet" : job.Status, job.Tone);
+        RefreshActions();
+    }
+
+    private void FilmSelectionChanged(object sender, SelectionChangedEventArgs e) => RefreshActions();
+
+    private async void FilmDoubleClick(object sender, MouseButtonEventArgs e)
+    {
+        if (e.OriginalSource is DependencyObject source &&
+            ItemsControl.ContainerFromElement(FilmGrid, source) is DataGridRow)
+            await SelectCutlistAsync();
+    }
+
+    private async void SelectCutlist_Click(object sender, RoutedEventArgs e) => await SelectCutlistAsync();
+
+    internal Task SelectCutlistAsync()
+    {
+        if (_busy || _exitRequested || _closed || !_folderAvailable ||
+            SelectedFilm is not { CanSearch: true } row) return Task.CompletedTask;
+        if (_batch.HasSourceJob(row.SourcePath))
+        {
+            row.MarkQueued();
+            RefreshOverview();
+            return Task.CompletedTask;
+        }
+
+        return RunOperationAsync(row, async token =>
+        {
+            row.SetStatus("Cutlists werden gesucht …");
+            RefreshActions();
+            var candidate = await _search(row.SourcePath, token);
+            token.ThrowIfCancellationRequested();
+            if (!candidate.Model.Results.Any(result => result.CanLoad))
+            {
+                row.SetStatus("Keine passende Cutlist gefunden. " + candidate.Model.Summary);
+                return;
+            }
+
+            row.SetStatus("Cutlist auswählen");
+            RefreshActions();
+            var selected = _choose(candidate, token);
+            token.ThrowIfCancellationRequested();
+            if (selected is null)
+            {
+                row.SetStatus("Keine Cutlist ausgewählt – erneute Auswahl möglich");
+                return;
+            }
+            if (!selected.CanLoad || !candidate.Model.Results.Contains(selected))
+                throw new InvalidOperationException("Bitte eine passende Cutlist auswählen.");
+
+            row.SetStatus("Auftrag wird vorbereitet …");
+            RefreshActions();
+            // The chosen film and Cutlist are fixed for the duration of preparation.
+            // Neither directory discovery nor opening the dialog submits an order.
+            await _enqueue(candidate, selected, token);
+            row.MarkQueued(selected);
+            RefreshOverview();
+        });
+    }
+
+    private CutlistResultRow? ChooseCutlist(AutoBatchCandidate candidate, CancellationToken token)
+    {
+        token.ThrowIfCancellationRequested();
+        var dialog = new CutlistSearchResultsDialog(candidate.Model, forAutoBatch: true) { Owner = this };
+        using var cancellation = token.Register(() =>
+            _ = Dispatcher.BeginInvoke(new Action(() => { if (dialog.IsVisible) dialog.Close(); })));
+        return dialog.ShowDialog() == true ? dialog.SelectedResult : null;
+    }
+
+    private Task RunOperationAsync(AutoBatchSelectionRow row, Func<CancellationToken, Task> action)
+    {
+        _busy = true;
+        var cancellation = CancellationTokenSource.CreateLinkedTokenSource(_lifetime.Token);
+        _preparationCancellation = cancellation;
+        RefreshActions();
+        return _operation = PerformAsync();
 
         async Task PerformAsync()
         {
-            try { await action(cancellation.Token); }
+            // Establish the tracked operation before entering a modal selection dialog.
+            await Task.Yield();
+            if (_exitRequested) cancellation.Cancel();
+            try
+            {
+                cancellation.Token.ThrowIfCancellationRequested();
+                await action(cancellation.Token);
+            }
             catch (AutoBatchSourceExcludedException error) { row.MarkExcluded(error.Message); }
-            catch (AutoBatchAlreadyQueuedException) { row.MarkQueued(); }
+            catch (AutoBatchAlreadyQueuedException) { row.MarkQueued(); RefreshOverview(); }
             catch (OperationCanceledException) when (cancellation.IsCancellationRequested)
             { row.SetStatus("Vorbereitung abgebrochen – erneut auswählen möglich"); }
             catch (Exception error) { row.SetStatus("Nicht eingereiht: " + error.Message); }
+            finally
+            {
+                _busy = false;
+                _preparationCancellation = null;
+                cancellation.Dispose();
+                _operation = null;
+                RefreshActions();
+                if (_exitRequested && !_closed)
+                    _ = Dispatcher.BeginInvoke(new Action(() => { if (!_closed) Close(); }));
+            }
         }
     }
 
     private void RefreshActions()
     {
-        if (_closed || FilmGrid is null || SearchButton is null || InBatchButton is null) return;
+        if (_closed || FilmGrid is null || SelectCutlistButton is null) return;
         var row = SelectedFilm;
         FilmGrid.IsEnabled = !_busy && !_exitRequested;
-        AddFilesButton.IsEnabled = !_busy && !_exitRequested;
-        SearchButton.IsEnabled = !_busy && !_exitRequested && row?.CanSearch == true;
-        CutlistPanel.IsEnabled = !_busy && !_exitRequested && row?.CanSearch == true;
-        ClearSelectionButton.IsEnabled = !_busy && !_exitRequested && row?.CanEnqueue == true;
-        InBatchButton.IsEnabled = !_busy && !_exitRequested && row?.CanEnqueue == true;
-        ActionHint.Text = row?.IsQueued == true ? "Der Auftrag bleibt in Batch-CAN. Wähle einen weiteren Film."
-            : row is null ? "Videodateien hinzufügen." : row.Status;
-    }
-
-    private void ResultsGrid_Sorting(object sender, DataGridSortingEventArgs e)
-    {
-        if (SelectedFilm?.Candidate?.ResultsView is not { } view) return;
-        e.Handled = true;
-        var direction = e.Column.SortDirection == ListSortDirection.Ascending
-            ? ListSortDirection.Descending : ListSortDirection.Ascending;
-        using (view.DeferRefresh())
-        {
-            view.SortDescriptions.Clear();
-            view.SortDescriptions.Add(new SortDescription(nameof(CutlistResultRow.SourceOrder), ListSortDirection.Ascending));
-            view.SortDescriptions.Add(new SortDescription(e.Column.SortMemberPath, direction));
-            view.SortDescriptions.Add(new SortDescription(nameof(CutlistResultRow.ServerOrder), ListSortDirection.Descending));
-        }
-        foreach (var column in ResultsGrid.Columns) column.SortDirection = null;
-        e.Column.SortDirection = direction;
+        SelectCutlistButton.IsEnabled = !_busy && !_exitRequested && _folderAvailable && row?.CanSearch == true;
+        var hint = row?.IsQueued == true ? "Der Auftrag bleibt in Batch-CAN. Wähle einen weiteren Film."
+            : row is null ? "Wähle einen Film aus der Tabelle." : row.Status;
+        if (ActionHint.Text != hint) ActionHint.Text = hint;
     }
 
     internal void CancelPreparation() => _preparationCancellation?.Cancel();
-
     private void Exit_Click(object sender, RoutedEventArgs e) => Close();
 
     protected override void OnClosing(CancelEventArgs e)
@@ -246,7 +266,11 @@ internal partial class AutoBatchSelectionWindow : GeometryWindow
     protected override void OnClosed(EventArgs e)
     {
         _closed = true;
-        if (_observedModel is not null) _observedModel.PropertyChanged -= ModelChanged;
+        _folderTimer.Stop();
+        _lifetime.Cancel();
+        _lifetime.Dispose();
+        _batch.RunningStatusChanged -= RunningStatusChanged;
+        _batch.SelectionOverviewChanged -= RefreshOverview;
         base.OnClosed(e);
     }
 
@@ -256,7 +280,6 @@ internal partial class AutoBatchSelectionWindow : GeometryWindow
         _exitRequested = true;
         CancelPreparation();
         if (_operation is { } operation) await operation;
-        if (!_closed && !_busy) Close();
-        // If the busy continuation has not yet run, RunOperationAsync closes the window.
+        if (!_closed) Close();
     }
 }

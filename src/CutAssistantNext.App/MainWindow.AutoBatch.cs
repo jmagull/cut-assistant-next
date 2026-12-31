@@ -35,7 +35,8 @@ public partial class MainWindow
 
         _autoBatchPreparing = true;
         var window = new AutoBatchSelectionWindow(SearchAutoBatchFileAsync, PrepareAutoBatchFileAsync,
-            source => _batchCutWindow?.HasSourceJob(source) == true, _mediaInputCancellation.Token) { Owner = this };
+            GetBatchCutWindow(), () => new VideoFolderSettingsStore().Load().OriginalVideosDirectory,
+            _mediaInputCancellation.Token) { Owner = this };
         _autoBatchSelectionWindow = window;
         window.Closed += (_, _) =>
         {
@@ -43,7 +44,6 @@ public partial class MainWindow
             _autoBatchPreparing = false;
         };
         window.Show();
-        window.PickFiles();
     }
 
     private async Task<AutoBatchCandidate> SearchAutoBatchFileAsync(string path, CancellationToken token)

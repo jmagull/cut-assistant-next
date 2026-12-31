@@ -2,6 +2,8 @@
 
 Stand: 31.12.2026. Branch: can/build79-cluster-a-batch. Funktionsbasis e9a9f4b0a0a96510599f063371db1e177ff11968.
 
+Historischer Zwischenstand: Die eingebettete Cutlist-Treffertabelle und separate Dateiauswahl wurden durch die [verfeinerte D1-Filmübersicht](PRUEFHINWEISE-BUILD79-D1-FILMUEBERSICHT.md) ersetzt. Die dortige Prüfanleitung gilt für die aktuelle Prüffassung.
+
 ## Persönliche Erstprüfung (vor der Nachkorrektur)
 
 Jörg bestätigte: drei Filme erfolgreich automatisch geschnitten; bereits bewertete und hochgeladene Cutlists korrekt erkannt; persönliche Freigabe weiterhin erforderlich; individualisierte R-Group-Aufnahmen korrekt ausgeschlossen. Keine weitergehenden Prüfpunkte als persönlich bestanden gewertet. A–C4 bleiben im zuvor dokumentierten Umfang abgenommen.

@@ -67,6 +67,7 @@ public partial class BatchCutWindow : GeometryWindow
     private bool _uploadSummaryError;
 
     internal event Action<BatchRunStatus?>? RunningStatusChanged;
+    internal event Action? SelectionOverviewChanged;
     internal event Action<BatchCompletionNotice?>? CompletionChanged;
     internal event Action? CancelRequested;
     internal BatchCompletionNotice? CompletionNotice { get; private set; }
@@ -121,6 +122,10 @@ public partial class BatchCutWindow : GeometryWindow
         if (!IsRunning) return StartWaitingAsync(autoOnly: true);
         return _run;
     }
+
+    internal BatchSelectionOverview GetSelectionOverview() => new(_publishedStatus, _rows.Select(row =>
+        new BatchSelectionJob(row.Job.Request.OriginalFilePath, row.OutputName, row.EngineName,
+            row.StatusText, row.StatusTone, row.State == BatchCutStatus.NotStarted)).ToArray());
 
     internal bool HasSourceJob(string source) => _columns.SelectMany(column => column)
         .Any(row => StringComparer.OrdinalIgnoreCase.Equals(row.Job.Request.OriginalFilePath, source));
@@ -1250,6 +1255,8 @@ public partial class BatchCutWindow : GeometryWindow
             : _rows.Count == 0 ? "Die Warteschlange ist leer." : string.Empty;
         RefreshProtocol();
 
+        SelectionOverviewChanged?.Invoke();
+
         static void SetAction(Button button, bool visible, bool enabled)
         {
             button.Visibility = visible ? Visibility.Visible : Visibility.Collapsed;
@@ -1357,6 +1364,9 @@ public partial class BatchCutWindow : GeometryWindow
 
 internal sealed record SingleBatchCorrection(BatchCutJob Job, CutResult Result, BatchSourceIdentity Identity,
     CutOutputIdentity? ReviewIdentity = null, CutCompletionViewModel? Completion = null);
+
+internal sealed record BatchSelectionJob(string Source, string OutputName, string EngineName, string Status, string Tone, bool Waiting);
+internal sealed record BatchSelectionOverview(BatchRunStatus? Running, IReadOnlyList<BatchSelectionJob> Jobs);
 
 internal sealed class BatchCutRow(BatchCutJob job, Func<IProgress<CutProgressUpdate>, ICutEngine>? createEngine,
     string? previousProtocol = null, BatchCutRow? revisionParent = null)

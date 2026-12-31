@@ -3,36 +3,66 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:windows="clr-namespace:CutAssistantNext.App.Dialogs"
-        Title="Auto-Batch-CAN – Filmauswahl"
-        Width="1200" Height="820" MinWidth="860" MinHeight="620"
+        xmlns:controls="clr-namespace:CutAssistantNext.App.Controls"
+        Title="Auto-Batch-CAN"
+        Width="1200" Height="740" MinWidth="720" MinHeight="460"
         WindowStartupLocation="CenterOwner" Background="#F4F6F8">
     <Grid Margin="18">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
-            <RowDefinition Height="2*" MinHeight="125" />
             <RowDefinition Height="Auto" />
-            <RowDefinition Height="3*" MinHeight="220" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" MinHeight="100" />
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
-        <DockPanel Margin="0,0,0,8">
-            <Button DockPanel.Dock="Right" x:Name="AddFilesButton" Height="34" Padding="14,0"
-                    Content="Videodateien hinzufügen …" Click="AddFiles_Click" />
-            <TextBlock FontSize="24" FontWeight="SemiBold" Foreground="#111827" Text="Auto-Batch-CAN" />
-        </DockPanel>
-        <DataGrid x:Name="FilmGrid" Grid.Row="1" AutoGenerateColumns="False" IsReadOnly="True"
+        <TextBlock FontSize="24" FontWeight="SemiBold" Foreground="#111827" Text="Auto-Batch-CAN" Margin="0,0,0,8" />
+        <Border Grid.Row="1" Background="White" BorderBrush="#D9DEE5" BorderThickness="1" CornerRadius="8" Padding="10" Margin="0,0,0,12">
+            <StackPanel>
+                <TextBlock x:Name="IdleStatus" Text="Kein laufender Schnittauftrag." FontWeight="SemiBold" />
+                <controls:BatchRunBanner x:Name="AutoRunBanner" />
+                <TextBlock x:Name="WaitingHeading" Text="Wartende Aufträge: 0" FontWeight="SemiBold" Margin="0,8,0,3" />
+                <ScrollViewer MaxHeight="90" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                    <ItemsControl x:Name="WaitingJobs">
+                        <ItemsControl.ItemTemplate><DataTemplate><TextBlock Text="{Binding}" TextWrapping="Wrap" /></DataTemplate></ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+            </StackPanel>
+        </Border>
+        <StackPanel Grid.Row="2" Margin="0,0,0,8">
+            <TextBlock FontSize="16" FontWeight="SemiBold" Text="Videodateien im Quellordner" />
+            <TextBlock x:Name="FolderHint" Foreground="#6B7280" TextWrapping="Wrap" />
+        </StackPanel>
+        <DataGrid x:Name="FilmGrid" Grid.Row="3" AutoGenerateColumns="False" IsReadOnly="True"
                   CanUserAddRows="False" CanUserDeleteRows="False" SelectionMode="Single"
-                  SelectionUnit="FullRow" HeadersVisibility="Column" SelectionChanged="FilmSelectionChanged">
+                  SelectionUnit="FullRow" HeadersVisibility="Column" SelectionChanged="FilmSelectionChanged"
+                  MouseDoubleClick="FilmDoubleClick">
             <DataGrid.RowStyle>
                 <Style TargetType="DataGridRow">
                     <Setter Property="ToolTip" Value="{Binding SourcePath}" />
                     <Style.Triggers>
                         <MultiDataTrigger>
                             <MultiDataTrigger.Conditions>
-                                <Condition Binding="{Binding IsQueued}" Value="True" />
+                                <Condition Binding="{Binding StatusTone}" Value="Approved" />
                                 <Condition Binding="{Binding IsSelected, RelativeSource={RelativeSource Self}}" Value="False" />
                             </MultiDataTrigger.Conditions>
-                            <Setter Property="Background" Value="#E8F7E8" />
+                            <Setter Property="Background" Value="#F0FDF4" />
                             <Setter Property="Foreground" Value="#166534" />
+                        </MultiDataTrigger>
+                        <MultiDataTrigger>
+                            <MultiDataTrigger.Conditions>
+                                <Condition Binding="{Binding StatusTone}" Value="Decision" />
+                                <Condition Binding="{Binding IsSelected, RelativeSource={RelativeSource Self}}" Value="False" />
+                            </MultiDataTrigger.Conditions>
+                            <Setter Property="Background" Value="#FFF7ED" />
+                            <Setter Property="Foreground" Value="#9A3412" />
+                        </MultiDataTrigger>
+                        <MultiDataTrigger>
+                            <MultiDataTrigger.Conditions>
+                                <Condition Binding="{Binding StatusTone}" Value="Error" />
+                                <Condition Binding="{Binding IsSelected, RelativeSource={RelativeSource Self}}" Value="False" />
+                            </MultiDataTrigger.Conditions>
+                            <Setter Property="Background" Value="#FEF2F2" />
+                            <Setter Property="Foreground" Value="#B91C1C" />
                         </MultiDataTrigger>
                     </Style.Triggers>
                 </Style>
@@ -47,161 +77,13 @@
                 </DataGridTextColumn>
             </DataGrid.Columns>
         </DataGrid>
-        <DockPanel Grid.Row="2" Margin="0,12,0,0">
-            <Button DockPanel.Dock="Right" x:Name="SearchButton" Height="32" Padding="12,0"
-                    Content="Cutlists suchen / aktualisieren" Click="Search_Click" />
-            <Button DockPanel.Dock="Right" x:Name="ClearSelectionButton" Height="32" Padding="12,0" Margin="0,0,8,0"
-                    Content="Auswahl aufheben" Click="ClearSelection_Click" />
-            <TextBlock VerticalAlignment="Center" FontSize="16" FontWeight="SemiBold" Text="Cutlists für den ausgewählten Film" />
-        </DockPanel>
-        <Grid x:Name="CutlistPanel" Grid.Row="3"
-              Margin="0,10,0,0">
-            <Grid.RowDefinitions>
-                <RowDefinition Height="*" />
-                <RowDefinition Height="Auto" />
-                <RowDefinition Height="Auto" />
-            </Grid.RowDefinitions>
-
-            <Border Background="White"
-                    BorderBrush="#D9DEE5"
-                    BorderThickness="1"
-                    CornerRadius="8">
-                <DataGrid x:Name="ResultsGrid"
-                          Margin="1"
-                          AutoGenerateColumns="False"
-                          CanUserAddRows="False"
-                          CanUserDeleteRows="False"
-                          CanUserReorderColumns="True"
-                          CanUserResizeColumns="True"
-                          HeadersVisibility="Column"
-                          IsReadOnly="True"
-                          ItemsSource="{Binding ResultsView}"
-                          SelectedItem="{Binding Model.SelectedResult, Mode=TwoWay}"
-                          IsSynchronizedWithCurrentItem="False"
-                          VirtualizingPanel.IsVirtualizingWhenGrouping="True"
-                          Sorting="ResultsGrid_Sorting" SelectionChanged="CutlistSelectionChanged"
-                          SelectionMode="Single"
-                          SelectionUnit="FullRow">
-
-                    <DataGrid.RowStyle>
-                        <Style TargetType="DataGridRow">
-                            <Setter Property="ToolTip" Value="{Binding Details}" />
-                            <Style.Triggers>
-                                <MultiDataTrigger>
-                                    <MultiDataTrigger.Conditions>
-                                        <Condition Binding="{Binding IsFavoriteAuthor}" Value="True" />
-                                        <Condition Binding="{Binding IsSelected, RelativeSource={RelativeSource Self}}" Value="False" />
-                                    </MultiDataTrigger.Conditions>
-                                    <Setter Property="Background" Value="#E8F7E8" />
-                                </MultiDataTrigger>
-                            </Style.Triggers>
-                        </Style>
-                    </DataGrid.RowStyle>
-                    <DataGrid.GroupStyle>
-                        <GroupStyle>
-                            <GroupStyle.HeaderTemplate>
-                                <DataTemplate>
-                                    <Border Background="#E5EDF5" Padding="10,6">
-                                        <TextBlock FontWeight="SemiBold"><Run Text="{Binding Name, Mode=OneWay}" /><Run Text=" · " /><Run Text="{Binding ItemCount, Mode=OneWay}" /></TextBlock>
-                                    </Border>
-                                </DataTemplate>
-                            </GroupStyle.HeaderTemplate>
-                        </GroupStyle>
-                    </DataGrid.GroupStyle>
-                    <DataGrid.Columns>
-                        <DataGridTextColumn Width="2*"
-                                            Header="Cutlist"
-                                            Binding="{Binding CutlistFileName}" />
-
-                        <DataGridTextColumn Width="90"
-                                            Header="Format"
-                                            Binding="{Binding DisplayFormat}" />
-
-                        <DataGridTextColumn Width="110"
-                                            Header="Autor"
-                                            Binding="{Binding Author}">
-                            <DataGridTextColumn.ElementStyle>
-                                <Style TargetType="TextBlock" BasedOn="{x:Static DataGridTextColumn.DefaultElementStyle}">
-                                    <Style.Triggers>
-                                        <DataTrigger Binding="{Binding IsFavoriteAuthor}" Value="True">
-                                            <Setter Property="FontWeight" Value="Bold" />
-                                            <Setter Property="Foreground" Value="#166534" />
-                                        </DataTrigger>
-                                        <MultiDataTrigger>
-                                            <MultiDataTrigger.Conditions>
-                                                <Condition Binding="{Binding IsFavoriteAuthor}" Value="True" />
-                                                <Condition Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=DataGridRow}}" Value="True" />
-                                                <Condition Binding="{Binding (Selector.IsSelectionActive), RelativeSource={RelativeSource AncestorType=DataGridRow}}" Value="True" />
-                                            </MultiDataTrigger.Conditions>
-                                            <Setter Property="Foreground" Value="#C6F6D5" />
-                                        </MultiDataTrigger>
-                                    </Style.Triggers>
-                                </Style>
-                            </DataGridTextColumn.ElementStyle>
-                        </DataGridTextColumn>
-
-                        <DataGridTextColumn Width="90"
-                                            Header="Bewertung"
-                                            Binding="{Binding Rating}" />
-
-                        <DataGridTextColumn Width="70"
-                                            Header="Stimmen"
-                                            Binding="{Binding RatingCount}" />
-
-                        <DataGridTextColumn Width="95"
-                                            Header="Autorwertung"
-                                            Binding="{Binding RatingByAuthor}" />
-
-                        <DataGridTextColumn Width="70"
-                                            Header="Schnitte"
-                                            Binding="{Binding Cuts}" />
-
-                        <DataGridTextColumn Width="90"
-                                            Header="Dauer"
-                                            Binding="{Binding Duration}" />
-
-                        <DataGridTextColumn Width="110"
-                                            Header="Downloads (reg.)"
-                                            Binding="{Binding DownloadCount}">
-                            <DataGridTextColumn.HeaderStyle>
-                                <Style TargetType="DataGridColumnHeader">
-                                    <Setter Property="ToolTip" Value="Registrierte Downloads. Die Gesamtzahl aller Downloads wird von der Serversuche nicht mitgeliefert." />
-                                </Style>
-                            </DataGridTextColumn.HeaderStyle>
-                        </DataGridTextColumn>
-                    <DataGridTextColumn Width="130" Header="Befund" Binding="{Binding Finding}" />
-                    </DataGrid.Columns>
-                </DataGrid>
-            </Border>
-
-            <Border Grid.Row="1" Margin="0,8,0,0" Padding="8" Background="White"
-                    BorderBrush="#D9DEE5" BorderThickness="1" CornerRadius="8">
-                <Grid>
-                    <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="2*" /></Grid.ColumnDefinitions>
-                    <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
-                    <TextBlock FontWeight="SemiBold" Foreground="#374151" Text="Vorgeschlagener Name" />
-                    <TextBlock Grid.Column="1" Margin="12,0,0,0" FontWeight="SemiBold" Foreground="#374151" Text="Kommentar" />
-                    <TextBox Grid.Row="1" Margin="0,5,0,0" Padding="6,4" MinHeight="32" MaxHeight="48" IsReadOnly="True"
-                             TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"
-                             Text="{Binding SelectedItem.SuggestedMovieName, ElementName=ResultsGrid, Mode=OneWay}" />
-                    <TextBox Grid.Row="1" Grid.Column="1" Margin="12,5,0,0" Padding="6,4" MinHeight="32" MaxHeight="48"
-                             IsReadOnly="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"
-                             Text="{Binding SelectedItem.UserComment, ElementName=ResultsGrid, Mode=OneWay}" />
-                    <TextBox Grid.Row="2" Grid.ColumnSpan="2" Margin="0,8,0,0" Padding="6" IsReadOnly="True"
-                             MinHeight="30" MaxHeight="44" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"
-                             Text="{Binding SelectedItem.Details, ElementName=ResultsGrid, Mode=OneWay}" />
-                </Grid>
-            </Border>
-
-            <TextBlock Grid.Row="2" Margin="2,8,0,0" FontSize="12" Foreground="#6B7280"
-                       TextTrimming="CharacterEllipsis" Text="{Binding Model.Summary, Mode=OneWay}"
-                       ToolTip="{Binding Model.Summary, Mode=OneWay}" />
+        <Grid Grid.Row="4" Margin="0,12,0,0">
+            <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+            <TextBlock x:Name="ActionHint" VerticalAlignment="Center" TextWrapping="Wrap" Foreground="#374151" Margin="0,0,12,0" />
+            <Button x:Name="SelectCutlistButton" Grid.Column="1" Height="36" Padding="16,0" Margin="0,0,8,0"
+                    Content="Cutlist auswählen …" Click="SelectCutlist_Click" />
+            <Button Grid.Column="2" Height="36" Padding="16,0"
+                    Content="Auto-Batch-CAN verlassen" Click="Exit_Click" />
         </Grid>
-        <DockPanel Grid.Row="4" Margin="0,12,0,0">
-            <Button DockPanel.Dock="Right" x:Name="ExitButton" Height="36" Padding="14,0" Content="Auto-Batch-CAN verlassen" Click="Exit_Click" />
-            <Button DockPanel.Dock="Right" x:Name="InBatchButton" Height="36" MinWidth="145" Margin="0,0,10,0"
-                    Padding="14,0" Content="In Batch-CAN" Click="Enqueue_Click" />
-            <TextBlock x:Name="ActionHint" VerticalAlignment="Center" Foreground="#4B5563" TextWrapping="Wrap" />
-        </DockPanel>
     </Grid>
 </windows:GeometryWindow>
