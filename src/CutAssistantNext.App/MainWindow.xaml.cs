@@ -1754,8 +1754,13 @@ public partial class MainWindow : GeometryWindow
     internal IFrameAnalysisRunner? CutlistConversionFrameRunner { get; set; }
     internal Action<string>? CutlistImportError { get; set; }
 
-    private async Task LoadCutlistDocument(CutlistDocument document, TimeSpan mediaDuration, string? uploadCandidatePath,
-        CutlistRatingSource? serverSource = null, bool confirmedAlternative = false, bool fromServer = false)
+    private Task LoadCutlistDocument(CutlistDocument document, TimeSpan mediaDuration, string? uploadCandidatePath,
+        CutlistRatingSource? serverSource = null, bool confirmedAlternative = false, bool fromServer = false) =>
+        LoadCutlistDocumentCore(document, mediaDuration, uploadCandidatePath, serverSource, confirmedAlternative, fromServer);
+
+    private async Task LoadCutlistDocumentCore(CutlistDocument document, TimeSpan mediaDuration, string? uploadCandidatePath,
+        CutlistRatingSource? serverSource = null, bool confirmedAlternative = false, bool fromServer = false,
+        byte[]? serverBytes = null)
     {
         var feedbackOperation = CutlistFeedback.BeginOperation();
         var importedLocalPath = uploadCandidatePath;
@@ -1895,6 +1900,16 @@ public partial class MainWindow : GeometryWindow
                     return (history.Own, history.ForeignOrigin, !canOverwrite);
                 })
                 : (false, (string?)null, false);
+            // A server entry is editable only with the same concrete ownership proof as an
+            // own local document. Never grant ownership by a display name from the server.
+            if (fromServer && serverBytes is not null && recordingMatch == CutlistRecordingMatch.Exact &&
+                !frameRateConverted && media?.FileSizeBytes is { } exactSize &&
+                exactSize == document.General.OriginalFileSizeBytes && _cutlistUploadHistory.IsOwn(document) &&
+                _cutlistUploadHistory.ReadForeignOrigin(document) != CutlistRangeSnapshot.Fingerprint(document.Cuts))
+            {
+                own = true;
+                foreignOrigin = _cutlistUploadHistory.ReadForeignOrigin(document);
+            }
             if (context is not null && !IsCurrentCutlistContext(context)) return;
             if (!ConfirmCutlistReplacement()) return;
             if (_ratingTransitionInProgress || _isClosed || _shutdownStarted ||
@@ -1927,7 +1942,14 @@ public partial class MainWindow : GeometryWindow
             // Even a previously owned cutlist of another user recording is only a template here.
             _cutlistWork.Import(review.Plan, fromServer, own && !frameRateConverted && !individualizedTemplate,
                 individualizedTemplate ? CutlistRangeSnapshot.FromPlan(review.Plan).Key : foreignOrigin, importedLocalPath,
-                protectLocalSource, document);
+                protectLocalSource, document, own && fromServer ? serverBytes : null);
+            if (_cutlistWork.EditableServerBytes is not null && serverSource is not null)
+            {
+                // This exact own version has been downloaded from an identified server entry.
+                // Remember that publication, not an upload action in the current session.
+                _cutlistUploadHistory.RememberUploaded(_cutlistUploadHistory.CreateUpload(
+                    serverSource.Name, document, CutlistUploadHistory.ServerScope(serverSource.PersonalServerUrl)));
+            }
             _cutlistRatings.Use(serverSource, _viewModel.FilePath, defaultAuthor, document.Info.Author);
             _ = RefreshRatingActionAsync();
             _cutNamingState = namingState;
@@ -1985,7 +2007,9 @@ public partial class MainWindow : GeometryWindow
 
         if (MainEditableCutlist() is { } editable)
         {
-            EditCurrentCutlist(editable);
+            if (CutlistRangeSnapshot.Fingerprint(editable.Document.Cuts) == CutlistRangeSnapshot.FromPlan(cutPlan).Key ||
+                ConfirmKeepSelection())
+                EditCurrentCutlist(this, editable, cutPlan);
             return;
         }
         if (ConfirmKeepSelection()) ShowCutlistSaveDialog(this, analysis, cutPlan);
@@ -1994,6 +2018,9 @@ public partial class MainWindow : GeometryWindow
     private string? ShowCutlistSaveDialog(Window owner, MediaAnalysisResult analysis, CutPlan cutPlan,
         CutEngineKind? batchEngine = null, CutNamingState? draftNaming = null)
     {
+        if (MainEditableCutlist() is { } editable)
+            return EditCurrentCutlist(owner, editable, cutPlan);
+
         var sourcePath = _viewModel.FilePath;
         var fileName =
             _viewModel.FileName;

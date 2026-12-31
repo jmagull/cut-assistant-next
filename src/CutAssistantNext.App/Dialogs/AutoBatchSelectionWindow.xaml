@@ -19,7 +19,7 @@
         <Border Grid.Row="1" Background="White" BorderBrush="#D9DEE5" BorderThickness="1" CornerRadius="8" Padding="10" Margin="0,0,0,12">
             <StackPanel>
                 <TextBlock x:Name="IdleStatus" Text="Kein laufender Schnittauftrag." FontWeight="SemiBold" />
-                <controls:BatchRunBanner x:Name="AutoRunBanner" />
+                <controls:BatchRunBanner x:Name="AutoRunBanner" SummaryOnly="True" />
                 <TextBlock x:Name="WaitingHeading" Text="Wartende Aufträge: 0" FontWeight="SemiBold" Margin="0,8,0,3" />
                 <ScrollViewer MaxHeight="90" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                     <ItemsControl x:Name="WaitingJobs">
@@ -35,6 +35,7 @@
         <DataGrid x:Name="FilmGrid" Grid.Row="3" AutoGenerateColumns="False" IsReadOnly="True"
                   CanUserAddRows="False" CanUserDeleteRows="False" SelectionMode="Single"
                   SelectionUnit="FullRow" HeadersVisibility="Column" SelectionChanged="FilmSelectionChanged"
+                  CanUserSortColumns="True" ScrollViewer.CanContentScroll="True" VirtualizingPanel.ScrollUnit="Item"
                   MouseDoubleClick="FilmDoubleClick">
             <DataGrid.RowStyle>
                 <Style TargetType="DataGridRow">
@@ -69,6 +70,9 @@
             </DataGrid.RowStyle>
             <DataGrid.Columns>
                 <DataGridTextColumn Header="Film" Width="2*" Binding="{Binding FileName}" />
+                <DataGridTextColumn x:Name="ModifiedDateColumn" Header="Zuletzt geändert" Width="140"
+                                    Binding="{Binding LastWriteTimeLocal, StringFormat=dd.MM.yyyy}"
+                                    SortMemberPath="LastWriteTimeUtc" />
                 <DataGridTextColumn Header="Zugeordnete Cutlist" Width="1.5*" Binding="{Binding CutlistLabel}">
                     <DataGridTextColumn.ElementStyle><Style TargetType="TextBlock"><Setter Property="TextWrapping" Value="Wrap" /></Style></DataGridTextColumn.ElementStyle>
                 </DataGridTextColumn>

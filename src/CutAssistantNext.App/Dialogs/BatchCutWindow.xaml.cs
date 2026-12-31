@@ -125,7 +125,8 @@ public partial class BatchCutWindow : GeometryWindow
 
     internal BatchSelectionOverview GetSelectionOverview() => new(_publishedStatus, _rows.Select(row =>
         new BatchSelectionJob(row.Job.Request.OriginalFilePath, row.OutputName, row.EngineName,
-            row.StatusText, row.StatusTone, row.State == BatchCutStatus.NotStarted)).ToArray());
+            row.StatusText, row.StatusTone, row.State == BatchCutStatus.NotStarted,
+            row.State == BatchCutStatus.Running)).ToArray());
 
     internal bool HasSourceJob(string source) => _columns.SelectMany(column => column)
         .Any(row => StringComparer.OrdinalIgnoreCase.Equals(row.Job.Request.OriginalFilePath, source));
@@ -694,6 +695,25 @@ public partial class BatchCutWindow : GeometryWindow
         !_approvalInProgress && !_openingRevision &&
         row is { State: BatchCutStatus.Succeeded, UnderRevision: false, EditableCutlistPath: not null } &&
         (_columns[1].Contains(row) || _columns[4].Contains(row));
+
+    internal void InvalidateReplacedCutlist(string source, BatchSourceIdentity identity, string newRange, string path)
+    {
+        if (_closingFromOwner) return;
+        foreach (var row in _columns.SelectMany(column => column))
+        {
+            if (row.Job.EditorSnapshot is not { } snapshot || snapshot.Source != identity ||
+                !StringComparer.OrdinalIgnoreCase.Equals(row.Job.Request.OriginalFilePath, source) ||
+                !StringComparer.OrdinalIgnoreCase.Equals(row.EditableCutlistPath, path) ||
+                CutlistRangeSnapshot.Fingerprint(row.Job.Request.KeepSegments.Select(keep =>
+                    new CutAssistantNext.Cutlists.Editing.CutlistKeepSegment(keep.Start, keep.Duration)).ToArray()) == newRange)
+                continue;
+            // The old film retains its own review and upload history. The file at this
+            // path no longer describes that film, so don't offer editing/uploading it.
+            row.EditableCutlistPath = null;
+            row.UpdateUploadCandidate(null, row.CutlistAlreadyUploaded);
+        }
+        Refresh();
+    }
 
     private void EditCutlist_Click(object sender, RoutedEventArgs e)
     {
@@ -1365,7 +1385,7 @@ public partial class BatchCutWindow : GeometryWindow
 internal sealed record SingleBatchCorrection(BatchCutJob Job, CutResult Result, BatchSourceIdentity Identity,
     CutOutputIdentity? ReviewIdentity = null, CutCompletionViewModel? Completion = null);
 
-internal sealed record BatchSelectionJob(string Source, string OutputName, string EngineName, string Status, string Tone, bool Waiting);
+internal sealed record BatchSelectionJob(string Source, string OutputName, string EngineName, string Status, string Tone, bool Waiting, bool Running);
 internal sealed record BatchSelectionOverview(BatchRunStatus? Running, IReadOnlyList<BatchSelectionJob> Jobs);
 
 internal sealed class BatchCutRow(BatchCutJob job, Func<IProgress<CutProgressUpdate>, ICutEngine>? createEngine,

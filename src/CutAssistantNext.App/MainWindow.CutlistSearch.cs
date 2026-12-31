@@ -105,7 +105,7 @@ public partial class MainWindow
         // Verify the actual document before applying the common import preferences.
         var imported = await CutlistSelectionReader.ReadAsync(selected, context.FilePath, download, token);
         if (IsCurrentCutlistContext(context))
-            await LoadCutlistDocument(imported.Document, duration, imported.LocalFilePath, imported.ServerSource,
-                fromServer: selected.Server is not null);
+            await LoadCutlistDocumentCore(imported.Document, duration, imported.LocalFilePath, imported.ServerSource,
+                fromServer: selected.Server is not null, serverBytes: imported.ServerBytes);
     }
 }

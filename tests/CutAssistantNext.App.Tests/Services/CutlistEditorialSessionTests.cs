@@ -3,6 +3,7 @@ using CutAssistantNext.App.Services;
 using CutAssistantNext.App.Settings;
 using CutAssistantNext.App.ViewModels;
 using CutAssistantNext.Core.Naming;
+using CutAssistantNext.Cutlists.Editing;
 using CutAssistantNext.Cutlists.IO;
 using CutAssistantNext.Cutlists.Metadata;
 
@@ -139,6 +140,68 @@ public sealed class CutlistEditorialSessionTests : IDisposable
         Assert.True(upload.IsRevision);
         history.RememberUploaded(upload);
         Assert.Null(history.CaptureOwn(Local, edited, scope));
+    }
+
+    [Fact]
+    public void CorrectedRangesRetainEditorialAndUnknownMetadataAndRequireNewVersion()
+    {
+        File.WriteAllText(Local, Original);
+        var session = Open();
+        var history = History;
+        var scope = CutlistUploadHistory.ServerScope("https://example.invalid/account/");
+        history.RememberUploaded(history.CreateUpload(Local, session.Document, scope));
+        var cuts = new[] { new CutlistKeepSegment(TimeSpan.FromSeconds(0.08), TimeSpan.FromSeconds(1.96)),
+            new CutlistKeepSegment(TimeSpan.FromSeconds(3), TimeSpan.FromSeconds(2)) };
+        var result = session.Save(session.Document.Info, cuts);
+        Assert.Equal(2, result.General.NoOfCuts);
+        Assert.Equal(cuts.Select(c => (c.Start, c.End)), result.Cuts.Select(c => (c.Start, c.End)));
+        Assert.NotEqual(CutlistRangeSnapshot.Fingerprint(session.Document.Cuts), CutlistRangeSnapshot.Fingerprint(result.Cuts));
+        var actual = File.ReadAllText(Local);
+        Assert.Contains("ExtraGeneral=unverändert", actual);
+        Assert.Contains("UnknownCut=unverändert", actual);
+        Assert.Contains(Original[Original.IndexOf("[Info]", StringComparison.Ordinal)..], actual);
+        Assert.DoesNotContain("StartFrame=1", actual);
+        Assert.DoesNotContain("DurationFrames=50", actual);
+        Assert.True(history.IsOwn(result));
+        var upload = Assert.IsType<BatchCutlistUpload>(history.CaptureOwn(Local, result, scope, session.Document));
+        Assert.True(upload.IsRevision);
+        Assert.False(history.WasUploaded(upload));
+
+        var second = Open();
+        // The original session must not overwrite the newer file.
+        Assert.Throws<IOException>(() => session.Save(session.Document.Info, cuts));
+        var reduced = second.Save(second.Document.Info, [cuts[1]]);
+        Assert.Single(reduced.Cuts);
+        Assert.Equal(cuts[1].Start, reduced.Cuts[0].Start);
+        Assert.Contains(Original[Original.IndexOf("[Info]", StringComparison.Ordinal)..], File.ReadAllText(Local));
+    }
+
+    [Fact]
+    public void OwnServerCopyRetainsAllMetadataAndCannotReplaceExistingLocalFile()
+    {
+        var bytes = Encoding.UTF8.GetBytes(Original);
+        var document = CutlistFileReader.ReadBytes(bytes);
+        var history = History;
+        Assert.Throws<InvalidDataException>(() => CutlistEditorialSession.OpenServerCopy(Local, Source, 12345, bytes, history));
+        history.RememberOwn(document);
+        Assert.Throws<InvalidDataException>(() => CutlistEditorialSession.OpenServerCopy(Local, Source, 12346, bytes, history));
+        var session = CutlistEditorialSession.OpenServerCopy(Local, Source, 12345, bytes, history);
+        Assert.False(File.Exists(Local));
+        File.WriteAllText(Local, "fremde Cutlist");
+        Assert.Throws<IOException>(() => session.Save(document.Info));
+        Assert.Equal("fremde Cutlist", File.ReadAllText(Local));
+        Assert.Throws<IOException>(() => CutlistEditorialSession.OpenServerCopy(Local, Source, 12345, bytes, history));
+        File.WriteAllBytes(Local, bytes);
+        var existing = CutlistEditorialSession.OpenServerCopy(Local, Source, 12345, bytes, history);
+        Assert.False(existing.CreatesNewFile);
+        existing.Save(document.Info);
+        Assert.Equal(bytes, File.ReadAllBytes(Local));
+        var free = Path.Combine(_folder, "eigene.cutlist");
+        var copy = CutlistEditorialSession.OpenServerCopy(free, Source, 12345, bytes, history);
+        var saved = copy.Save(document.Info, [new(TimeSpan.FromSeconds(0.08), TimeSpan.FromSeconds(2))]);
+        Assert.True(history.IsOwn(saved));
+        Assert.Contains(Original[Original.IndexOf("[Info]", StringComparison.Ordinal)..], File.ReadAllText(free));
+        Assert.Equal(Original, Encoding.UTF8.GetString(bytes));
     }
 
     public void Dispose() => Directory.Delete(_folder, recursive: true);

@@ -35,3 +35,4 @@ C4 ist im persönlich bestätigten Umfang abgeschlossen. Die vollständige Relea
 [Detail-Prüfbericht](PRUEFHINWEISE-BUILD79-C4.md) · [Entwicklungsmerkliste](CAN-2.0-MERKLISTE.md) · [Prüfnachweisübersicht](PRUEFHINWEISE-BUILD79.md).
 
 Nur Dokumentation; kein neuer Build, keine Paketierung, keine Installation, Veröffentlichung, kein Merge nach main. Build 77 und die abgenommene C4-Prüffassung bleiben unverändert.
+Nachtrag 31.12.2026: Bei der weiteren persönlichen Prüfung stellte der Anwender den Wechsel zu „Cutlist erzeugen“ nach Änderung eines Schnittpunkts fest. Die [gemeinsame D1/C4-Nachkorrektur](PRUEFHINWEISE-BUILD79-D1-C4-FEINSCHLIFF.md) behandelt die eigene Cutlist weiterhin als bearbeitbar. Die vorherige redaktionelle Abnahme bleibt im dokumentierten Umfang gültig; persönliche Nachprüfung der Erweiterung offen.

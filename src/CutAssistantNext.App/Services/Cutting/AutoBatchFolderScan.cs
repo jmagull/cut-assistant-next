@@ -2,13 +2,14 @@ using System.IO;
 
 namespace CutAssistantNext.App.Services.Cutting;
 
-internal sealed record AutoBatchFolderSnapshot(string Directory, IReadOnlyList<string> Files, string? Error);
+internal sealed record AutoBatchFolderFile(string Path, DateTime LastWriteTimeUtc);
+internal sealed record AutoBatchFolderSnapshot(string Directory, IReadOnlyList<AutoBatchFolderFile> Files, string? Error);
 
 internal static class AutoBatchFolderScan
 {
     private static readonly HashSet<string> Extensions = new(StringComparer.OrdinalIgnoreCase)
     {
-        ".mp4", ".avi", ".mkv", ".mov", ".ts", ".m2ts", ".mpg", ".mpeg", ".wmv", ".webm"
+        ".mp4", ".avi"
     };
 
     internal static AutoBatchFolderSnapshot Read(string? configuredDirectory, CancellationToken token)
@@ -22,14 +23,16 @@ internal static class AutoBatchFolderScan
             if (!Path.IsPathFullyQualified(configuredDirectory))
                 return new(configuredDirectory, [], "Der eingestellte Quellordner ist kein vollständiger Pfad.");
             var folder = Path.GetFullPath(configuredDirectory);
-            var files = new List<string>();
-            foreach (var path in Directory.EnumerateFiles(folder))
+            var files = new List<AutoBatchFolderFile>();
+            foreach (var file in new DirectoryInfo(folder).EnumerateFiles())
             {
                 token.ThrowIfCancellationRequested();
-                if (Extensions.Contains(Path.GetExtension(path))) files.Add(path);
+                if (Extensions.Contains(file.Extension))
+                    files.Add(new(file.FullName, file.LastWriteTimeUtc));
             }
-            files.Sort(StringComparer.OrdinalIgnoreCase);
-            return new(folder, files.Distinct(StringComparer.OrdinalIgnoreCase).ToArray(), null);
+            return new(folder, files.DistinctBy(file => file.Path, StringComparer.OrdinalIgnoreCase)
+                .OrderByDescending(file => file.LastWriteTimeUtc)
+                .ThenBy(file => file.Path, StringComparer.OrdinalIgnoreCase).ToArray(), null);
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
         {

@@ -14,21 +14,32 @@ internal sealed record AutoBatchCandidate(string Source, BatchSourceIdentity Ide
 
 internal sealed class AutoBatchSelectionRow : INotifyPropertyChanged
 {
-    internal AutoBatchSelectionRow(string path)
+    internal AutoBatchSelectionRow(AutoBatchFolderFile file)
     {
-        SourcePath = Path.GetFullPath(path);
+        SourcePath = Path.GetFullPath(file.Path);
+        LastWriteTimeUtc = file.LastWriteTimeUtc;
         if (AutoBatchPreparation.ExclusionReason(SourcePath) is { } excluded) MarkExcluded(excluded);
         else SetStatus("Cutlist auswählen");
     }
 
     public string SourcePath { get; }
     public string FileName => Path.GetFileName(SourcePath);
+    public DateTime LastWriteTimeUtc { get; private set; }
+    public DateTime LastWriteTimeLocal => LastWriteTimeUtc.ToLocalTime();
     public string Status { get; private set; } = "";
     public string CutlistLabel { get; private set; } = "";
     public string StatusTone { get; private set; } = "Normal";
     public bool IsQueued { get; private set; }
     public bool IsExcluded { get; private set; }
     internal bool CanSearch => !IsQueued && !IsExcluded;
+
+    internal void UpdateLastWriteTime(DateTime lastWriteTimeUtc)
+    {
+        if (LastWriteTimeUtc == lastWriteTimeUtc) return;
+        LastWriteTimeUtc = lastWriteTimeUtc;
+        Changed(nameof(LastWriteTimeUtc));
+        Changed(nameof(LastWriteTimeLocal));
+    }
 
     internal void SetStatus(string status)
     {

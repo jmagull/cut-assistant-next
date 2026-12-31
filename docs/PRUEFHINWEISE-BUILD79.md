@@ -7,3 +7,5 @@
 Kein Release, keine Installation und kein Merge. Vollständige Regression, finale Paketierung und Veröffentlichung erst nach ausdrücklicher Freigabe.
 
 - [C4 – Vorhandene Cutlist bearbeiten](PRUEFHINWEISE-BUILD79-C4.md): technisch umgesetzt, gezielte Regression 789/789 bestanden; persönliche Abnahme im dokumentierten Umfang am 30.12.2026 erfolgreich. [Abschlussnachweis](ABNAHMESTAND-BUILD79-C4-ABSCHLUSS-20261231.md).
+- [D1 – Filmübersicht](PRUEFHINWEISE-BUILD79-D1-FILMUEBERSICHT.md): 848/848 im damaligen Funktionsstand, dauerhaft geöffnete Filmübersicht und bisheriger Ablauf vom Anwender positiv bestätigt.
+- [D1/C4 – Gemeinsamer Feinschliff](PRUEFHINWEISE-BUILD79-D1-C4-FEINSCHLIFF.md): 856/856 gezielte Tests bestanden, Release-Build fehler- und warnungsfrei, persönliche Nachprüfung der Änderungen offen.

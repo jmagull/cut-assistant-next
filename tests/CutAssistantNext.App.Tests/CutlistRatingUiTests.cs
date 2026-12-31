@@ -13,6 +13,7 @@ using CutAssistantNext.App.Settings;
 using CutAssistantNext.App.Tests.Services;
 using CutAssistantNext.App.ViewModels;
 using CutAssistantNext.Core.Cutting;
+using CutAssistantNext.Core.Editing;
 using CutAssistantNext.Core.Media;
 using CutAssistantNext.Cutlists.Editing;
 using CutAssistantNext.Cutlists.IO;
@@ -455,6 +456,59 @@ public sealed class CutlistRatingUiTests
         Assert.Equal(before, fixture.Plan.RemoveSegments.Select(segment => (segment.Start, segment.End)).ToArray());
         Assert.Equal(pending, fixture.Plan.PendingStart);
         Assert.Equal(bytes, File.ReadAllBytes(local));
+    });
+
+    [Theory]
+    [InlineData(true, true)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    [InlineData(false, false)]
+    public Task CutlistEditorialButtonRetainsOwnDocumentAfterRangeChanges(bool server, bool own) => Sta(async () =>
+    {
+        await using var fixture = new WindowFixture();
+        var (bytes, local, source, _, media) = await PrepareA6Import(fixture, 25, 25, false, true, true, sameQuality: true);
+        var history = new CutlistUploadHistory(Path.Combine(Path.GetDirectoryName(local)!, "history"));
+        typeof(MainWindow).GetField("_cutlistUploadHistory", Private)!.SetValue(fixture.Window, history);
+        var document = CutlistFileReader.ReadBytes(bytes);
+        if (own) history.RememberOwn(document);
+        var button = (Button)fixture.Window.FindName("GenerateCutlistButton");
+        Assert.Equal("Cutlist erzeugen", button.Content);
+        fixture.Window.CutlistReplacementPrompt = () => true;
+        fixture.Window.CutlistCompatibilityPrompt = (_, _) => throw new InvalidOperationException("Unexpected warning");
+        fixture.Window.CutlistImportError = message => throw new InvalidOperationException(message);
+        var context = new CutlistMediaContext(fixture.Field<MainWindowViewModel>("_viewModel").FilePath, media,
+            fixture.Field<int>("_cutlistMediaGeneration"));
+        var row = server
+            ? CutlistResultRow.FromServer(new() { Id = "12345", CutlistFileName = source + ".cutlist", Author = "Community" },
+                CutlistRatingTests.Source().PersonalServerUrl, CutlistRecordingMatch.Exact)
+            : CutlistResultRow.FromLocal(new LocalCutlistCandidate(local, bytes), context);
+        await fixture.Window.LoadSelectedCutlistAsync(row, context, media.Duration!.Value,
+            (_, _, _) => Task.FromResult(bytes), CancellationToken.None);
+        var expected = own ? "Cutlist bearbeiten" : "Cutlist erzeugen";
+        Assert.Equal(expected, button.Content);
+        var scope = CutlistUploadHistory.ServerScope(CutlistRatingTests.Source().PersonalServerUrl);
+        Assert.Equal(own && server, history.WasUploaded(history.CreateUpload(local, document, scope)));
+
+        var changed = new CutPlan(TimeSpan.FromSeconds(100));
+        changed.Add(new(TimeSpan.Zero, TimeSpan.FromSeconds(10)));
+        changed.Add(new(TimeSpan.FromSeconds(14), TimeSpan.FromSeconds(100)));
+        fixture.Plan.LoadCutPlan(changed); // moved edge
+        Assert.Equal(expected, button.Content);
+        var added = new CutPlan(TimeSpan.FromSeconds(100));
+        added.Add(new(TimeSpan.Zero, TimeSpan.FromSeconds(10)));
+        added.Add(new(TimeSpan.FromSeconds(11), TimeSpan.FromSeconds(12)));
+        added.Add(new(TimeSpan.FromSeconds(14), TimeSpan.FromSeconds(100)));
+        fixture.Plan.LoadCutPlan(added); // added removal
+        Assert.Equal(expected, button.Content);
+        fixture.Plan.LoadCutPlan(new CutPlan(TimeSpan.FromSeconds(100))); // removed all removals
+        Assert.Equal(expected, button.Content);
+        Assert.Equal(bytes, File.ReadAllBytes(local));
+        if (own)
+        {
+            var work = fixture.Field<CutlistWorkState>("_cutlistWork");
+            Assert.Equal(document.Info.UserComment, work.ImportedDocument!.Info.UserComment);
+            Assert.Equal(server, work.EditableServerBytes is not null);
+        }
     });
 
     private static async Task<(byte[] Bytes, string Local, string Source, string Target, MediaAnalysisResult Media)>

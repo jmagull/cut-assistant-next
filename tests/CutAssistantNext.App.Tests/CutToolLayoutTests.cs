@@ -5,6 +5,7 @@ using System.Reflection;
 using System.Runtime.ExceptionServices;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Data;
 using System.Windows.Documents;
 using System.Windows.Input;
@@ -256,8 +257,17 @@ public sealed class CutToolLayoutTests
                 await started.Task;
                 var banner = Get<BatchRunBanner>(selection, "AutoRunBanner");
                 var bar = (ProgressBar)banner.FindName("BatchProgress");
-                await Until(() => bar.Value == 42);
-                Assert.Contains("otr-can Light", ((TextBlock)banner.FindName("BatchDetail")).Text);
+                var batchBanner = Get<BatchRunBanner>(batch, "RunBanner");
+                var batchBar = (ProgressBar)batchBanner.FindName("BatchProgress");
+                await Until(() => batchBar.Value == 42);
+                Assert.Contains("otr-can Light", ((TextBlock)batchBanner.FindName("BatchDetail")).Text);
+                Assert.True(banner.SummaryOnly);
+                Assert.Equal(Visibility.Visible, banner.Visibility);
+                Assert.Equal("BATCH-CAN LÄUFT – BITTE CAN NICHT BEENDEN!", ((TextBlock)banner.FindName("RunningHeading")).Text);
+                Assert.Equal(Visibility.Collapsed, ((StackPanel)banner.FindName("RunningDetails")).Visibility);
+                Assert.False(bar.IsIndeterminate);
+                Assert.Equal(0, bar.Value);
+                Assert.Equal("Läuft", row.Status);
                 Assert.True(row.IsQueued);
                 Assert.Contains("Ralf", row.CutlistLabel);
                 Assert.True(selection.IsVisible);
@@ -293,6 +303,116 @@ public sealed class CutToolLayoutTests
         finally
         {
             release.TrySetResult();
+            RunOnDispatcher(selection.CloseFromOwnerAsync);
+            RunOnDispatcher(batch.CloseFromOwnerAsync);
+            Directory.Delete(root, true);
+        }
+    });
+
+    [Fact]
+    public void AutoBatchFilmOverviewSortsActualDatesAndRetainsSortSelectionAndScroll() => OnUiThread(_ =>
+    {
+        var root = Directory.CreateTempSubdirectory("can-auto-date-sort-").FullName;
+        var sourceDir = Directory.CreateDirectory(Path.Combine(root, "source")).FullName;
+        string Make(string name, DateTime timestamp)
+        {
+            var path = Path.Combine(sourceDir, name);
+            File.WriteAllText(path, "source");
+            File.SetLastWriteTimeUtc(path, timestamp);
+            return path;
+        }
+
+        var jan = new DateTime(2026, 1, 31, 12, 0, 0, DateTimeKind.Utc);
+        var feb = jan.AddDays(1);
+        var newest = Make("zz-newest_25.01.01.MP4", feb);
+        Make("zy-older_26.12.31.AVI", jan);
+        for (var i = 0; i < 40; i++) Make($"film-{i:00}.mp4", jan.AddDays(-i - 1));
+        Make("ignored.mkv", feb.AddDays(1));
+        Make("ignored.webm", feb.AddDays(1));
+        var batch = new BatchCutWindow(() => true);
+        var selection = new AutoBatchSelectionWindow((_, _) => throw new InvalidOperationException("No automatic search"),
+            (_, _, _) => throw new InvalidOperationException("No automatic job"), batch, () => sourceDir,
+            geometryStore: new WindowSettingsStore(Path.Combine(root, "geometry.json")));
+        static IEnumerable<T> Descendants<T>(DependencyObject parent) where T : DependencyObject
+        {
+            for (var i = 0; i < VisualTreeHelper.GetChildrenCount(parent); i++)
+            {
+                var child = VisualTreeHelper.GetChild(parent, i);
+                if (child is T match) yield return match;
+                foreach (var item in Descendants<T>(child)) yield return item;
+            }
+        }
+        try
+        {
+            selection.ShowActivated = false;
+            selection.ShowInTaskbar = false;
+            selection.Show();
+            RunOnDispatcher(async () =>
+            {
+                using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(6));
+                while (selection.Rows.Count != 42) await Task.Delay(50, timeout.Token);
+                await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+                var grid = Get<DataGrid>(selection, "FilmGrid");
+                Assert.Equal(new[] { "Film", "Zuletzt geändert", "Zugeordnete Cutlist", "Status / Hinweis" },
+                    grid.Columns.Select(column => (string)column.Header));
+                Assert.Equal(ListSortDirection.Descending, grid.Columns[1].SortDirection);
+                Assert.Equal(nameof(AutoBatchSelectionRow.LastWriteTimeUtc), grid.Columns[1].SortMemberPath);
+                var first = Assert.IsType<AutoBatchSelectionRow>(grid.Items[0]);
+                Assert.Equal(newest, first.SourcePath);
+                grid.UpdateLayout();
+                var dateCell = Assert.IsType<TextBlock>(grid.Columns[1].GetCellContent(first));
+                Assert.Equal(feb.ToLocalTime().ToString("dd.MM.yyyy", CultureInfo.InvariantCulture), dateCell.Text);
+                Assert.Contains("AVI-Aufnahme", selection.Rows.Single(row => row.SourcePath.EndsWith(".AVI")).Status);
+
+                async Task ClickHeader(int column)
+                {
+                    var header = Descendants<DataGridColumnHeader>(grid)
+                        .Single(item => item.Column == grid.Columns[column]);
+                    Assert.True(header.IsEnabled);
+                    Assert.True(grid.Columns[column].CanUserSort);
+                    // Invoke WPF's actual header click implementation; no custom sort handler.
+                    typeof(DataGridColumnHeader).GetMethod("OnClick", BindingFlags.Instance | BindingFlags.NonPublic)!
+                        .Invoke(header, null);
+                    await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+                }
+
+                await ClickHeader(1);
+                Assert.Equal(ListSortDirection.Ascending, grid.Columns[1].SortDirection);
+                Assert.Equal(newest, ((AutoBatchSelectionRow)grid.Items[grid.Items.Count - 1]).SourcePath);
+                var dates = grid.Items.Cast<AutoBatchSelectionRow>().Select(row => row.LastWriteTimeUtc).ToArray();
+                Assert.Equal(dates.Order(), dates);
+                await ClickHeader(0);
+                Assert.Equal(ListSortDirection.Ascending, grid.Columns[0].SortDirection);
+                var scroll = Assert.IsType<ScrollViewer>(grid.Template.FindName("DG_ScrollViewer", grid));
+                scroll.ScrollToVerticalOffset(10);
+                await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+                Assert.True(scroll.VerticalOffset > 0);
+                var anchor = Assert.IsType<AutoBatchSelectionRow>(grid.Items[(int)scroll.VerticalOffset]);
+                grid.SelectedItem = anchor;
+                var added = Make("aaa-added.mp4", feb.AddDays(1));
+                await selection.RefreshFolderAsync();
+                await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+                Assert.Equal(ListSortDirection.Ascending, grid.Columns[0].SortDirection);
+                Assert.Equal(added, ((AutoBatchSelectionRow)grid.Items[0]).SourcePath);
+                Assert.Same(anchor, selection.SelectedFilm);
+                Assert.Same(anchor, grid.Items[(int)scroll.VerticalOffset]);
+
+                await ClickHeader(1);
+                await ClickHeader(1);
+                Assert.Equal(ListSortDirection.Descending, grid.Columns[1].SortDirection);
+                Assert.Equal(added, ((AutoBatchSelectionRow)grid.Items[0]).SourcePath);
+                var changed = selection.Rows.Single(row => row.FileName == "film-00.mp4");
+                File.SetLastWriteTimeUtc(changed.SourcePath, feb.AddDays(2));
+                await selection.RefreshFolderAsync();
+                await Dispatcher.Yield(DispatcherPriority.ApplicationIdle);
+                Assert.Equal(feb.AddDays(2), changed.LastWriteTimeUtc);
+                Assert.Same(changed, grid.Items[0]);
+                Assert.Same(anchor, selection.SelectedFilm);
+                Assert.False(batch.HasOpenJobs);
+            });
+        }
+        finally
+        {
             RunOnDispatcher(selection.CloseFromOwnerAsync);
             RunOnDispatcher(batch.CloseFromOwnerAsync);
             Directory.Delete(root, true);
@@ -1570,6 +1690,11 @@ public sealed class CutToolLayoutTests
 
             var revisedCut = MakeDocument(corrected, "Korrigierte Schnittgrenzen");
             var third = Capture(revisedCut);
+            window.InvalidateReplacedCutlist(source, identity, CutlistRangeSnapshot.FromPlan(corrected).Key, cutlistPath);
+            Assert.True(row.IsApproved);
+            Assert.False(window.CanEditCutlist(row));
+            Assert.Null(row.UploadCandidate);
+            AssertCounter(window, "Cutlists hochgeladen: 2", "#166534");
             window.RefreshSavedCutlist(source, identity, CutlistRangeSnapshot.FromPlan(corrected).Key, third, false);
             Assert.False(window.CanUploadReviewed(row));
             window.Enqueue(MakeJob("korrektur", corrected, null), CreateEngine);

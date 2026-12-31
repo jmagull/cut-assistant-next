@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Data;
 using System.Windows.Input;
 using System.Windows.Threading;
 using CutAssistantNext.App.Controls;
@@ -29,7 +30,7 @@ internal partial class AutoBatchSelectionWindow : GeometryWindow
     private bool _exitRequested;
     private bool _closed;
     private string[] _waiting = [];
-    private BatchRunStatus? _shownStatus;
+    private bool _showingRunning;
 
     internal AutoBatchSelectionWindow(Func<string, CancellationToken, Task<AutoBatchCandidate>> search,
         Func<AutoBatchCandidate, CutlistResultRow, CancellationToken, Task> enqueue,
@@ -45,7 +46,11 @@ internal partial class AutoBatchSelectionWindow : GeometryWindow
         _lifetime = CancellationTokenSource.CreateLinkedTokenSource(ownerToken);
         CustomGeometryStore = geometryStore;
         InitializeComponent();
-        FilmGrid.ItemsSource = Rows;
+        var view = (ListCollectionView)CollectionViewSource.GetDefaultView(Rows);
+        view.SortDescriptions.Add(new(nameof(AutoBatchSelectionRow.LastWriteTimeUtc), ListSortDirection.Descending));
+        view.IsLiveSorting = true;
+        FilmGrid.ItemsSource = view;
+        ModifiedDateColumn.SortDirection = ListSortDirection.Descending;
         _batch.RunningStatusChanged += RunningStatusChanged;
         _batch.SelectionOverviewChanged += RefreshOverview;
         _folderTimer.Tick += async (_, _) => await RefreshFolderAsync();
@@ -77,14 +82,37 @@ internal partial class AutoBatchSelectionWindow : GeometryWindow
             if (FolderHint.Text != hint) FolderHint.Text = hint;
             if (!_folderAvailable) return; // Keep existing rows on a transient directory error.
 
-            var paths = snapshot.Files.ToHashSet(StringComparer.OrdinalIgnoreCase);
+            var paths = snapshot.Files.Select(file => file.Path).ToHashSet(StringComparer.OrdinalIgnoreCase);
             var known = Rows.ToDictionary(row => row.SourcePath, StringComparer.OrdinalIgnoreCase);
-            // Change only rows that actually appeared/disappeared. Existing selection,
-            // status and scroll position are not reset, and no search is started here.
-            foreach (var row in Rows.Where(row => !paths.Contains(row.SourcePath)).ToArray())
-                Rows.Remove(row);
-            foreach (var path in snapshot.Files)
-                if (!known.ContainsKey(path)) Rows.Add(new(path));
+            var removed = Rows.Where(row => !paths.Contains(row.SourcePath)).ToArray();
+            var changed = removed.Length != 0 || snapshot.Files.Any(file =>
+                !known.TryGetValue(file.Path, out var row) || row.LastWriteTimeUtc != file.LastWriteTimeUtc);
+            if (changed)
+            {
+                // Preserve the first visible film when scrolled away from the top.
+                // At the top, keep the newest files visible. The collection view
+                // retains the user's sort and the existing selected row objects.
+                var scroll = FilmGrid.Template?.FindName("DG_ScrollViewer", FilmGrid) as ScrollViewer;
+                var offset = scroll?.VerticalOffset ?? 0;
+                var first = (int)offset;
+                var anchor = offset > 0 && first < FilmGrid.Items.Count ? FilmGrid.Items[first] : null;
+                foreach (var row in removed) Rows.Remove(row);
+                foreach (var file in snapshot.Files)
+                {
+                    if (known.TryGetValue(file.Path, out var row)) row.UpdateLastWriteTime(file.LastWriteTimeUtc);
+                    else Rows.Add(new(file));
+                }
+                if (scroll is not null)
+                {
+                    await Dispatcher.InvokeAsync(() =>
+                    {
+                        if (_closed || _exitRequested) return;
+                        var index = anchor is null ? -1 : FilmGrid.Items.IndexOf(anchor);
+                        scroll.ScrollToVerticalOffset(index >= 0 ? index + offset - first : offset);
+                    }, DispatcherPriority.Loaded);
+                }
+            }
+            if (_closed || _exitRequested) return;
             RefreshOverview();
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested) { }
@@ -103,23 +131,17 @@ internal partial class AutoBatchSelectionWindow : GeometryWindow
 
     private void RunningStatusChanged(BatchRunStatus? status)
     {
-        if (_closed || _shownStatus == status) return;
-        _shownStatus = status;
+        if (_closed || _showingRunning == (status is not null)) return;
+        _showingRunning = status is not null;
         AutoRunBanner.UpdateStatus(status);
         IdleStatus.Visibility = status is null ? Visibility.Visible : Visibility.Collapsed;
-        RefreshOverview();
     }
 
     private void RefreshOverview()
     {
         if (_closed) return;
         var snapshot = _batch.GetSelectionOverview();
-        if (_shownStatus != snapshot.Running)
-        {
-            _shownStatus = snapshot.Running;
-            AutoRunBanner.UpdateStatus(snapshot.Running);
-            IdleStatus.Visibility = snapshot.Running is null ? Visibility.Visible : Visibility.Collapsed;
-        }
+        RunningStatusChanged(snapshot.Running);
         var waiting = snapshot.Jobs.Where(job => job.Waiting)
             .Select(job => $"{job.OutputName} · {job.EngineName}").ToArray();
         if (!_waiting.SequenceEqual(waiting))
@@ -132,7 +154,7 @@ internal partial class AutoBatchSelectionWindow : GeometryWindow
             .ToDictionary(group => group.Key, group => group.Last(), StringComparer.OrdinalIgnoreCase);
         foreach (var row in Rows)
             if (bySource.TryGetValue(row.SourcePath, out var job))
-                row.UpdateBatchStatus(job.Waiting ? "Eingereiht – wartet" : job.Status, job.Tone);
+                row.UpdateBatchStatus(job.Waiting ? "Eingereiht – wartet" : job.Running ? "Läuft" : job.Status, job.Tone);
         RefreshActions();
     }
 

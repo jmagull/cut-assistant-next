@@ -21,6 +21,7 @@ internal sealed class CutlistWorkState
     internal string? ImportedLocalPath { get; private set; }
     internal CutlistDocument? ImportedDocument { get; private set; }
     internal CutlistDocument? SavedDocument { get; private set; }
+    internal byte[]? EditableServerBytes { get; private set; }
 
     internal void Reset()
     {
@@ -33,6 +34,7 @@ internal sealed class CutlistWorkState
         ImportedLocalPath = null;
         ImportedDocument = null;
         SavedDocument = null;
+        EditableServerBytes = null;
         _own = false;
         _restoredUnsaved = false;
     }
@@ -45,16 +47,17 @@ internal sealed class CutlistWorkState
     }
 
     internal void Import(CutPlan original, bool fromServer, bool own, string? foreignOrigin, string? localPath,
-        bool protectLocalSource, CutlistDocument? document = null)
+        bool protectLocalSource, CutlistDocument? document = null, byte[]? ownServerBytes = null)
     {
         Reset();
         _protectedStand = CutlistRangeSnapshot.FromPlan(original);
         _importedStand = _protectedStand;
         ImportedLocalPath = localPath;
-        ImportedDocument = localPath is null ? null : document;
+        EditableServerBytes = fromServer && own && !protectLocalSource ? ownServerBytes : null;
+        ImportedDocument = localPath is null && EditableServerBytes is null ? null : document;
         _serverStand = fromServer ? _protectedStand : null;
-        _own = own && !fromServer;
-        ForeignOrigin = fromServer ? _protectedStand.Key : foreignOrigin ?? (_own ? null : _protectedStand.Key);
+        _own = own && (!fromServer || EditableServerBytes is not null);
+        ForeignOrigin = fromServer && !_own ? _protectedStand.Key : foreignOrigin ?? (_own ? null : _protectedStand.Key);
         ProtectedLocalPath = protectLocalSource ? localPath : null;
     }
 
@@ -77,6 +80,7 @@ internal sealed class CutlistWorkState
         _savedStand = _protectedStand;
         SavedDocument = document;
         _own = true;
+        EditableServerBytes = null;
         _restoredUnsaved = false;
     }
 
@@ -90,10 +94,11 @@ internal sealed class CutlistWorkState
 
     internal sealed record Snapshot(CutlistRangeSnapshot? Server, CutlistRangeSnapshot? Imported,
         CutlistRangeSnapshot? Saved, bool Own, string? ForeignOrigin, string? ProtectedLocalPath,
-        string? ImportedLocalPath, CutlistDocument? ImportedDocument, CutlistDocument? SavedDocument);
+        string? ImportedLocalPath, CutlistDocument? ImportedDocument, CutlistDocument? SavedDocument,
+        byte[]? EditableServerBytes = null);
 
     internal Snapshot Capture() => new(_serverStand, _importedStand, _savedStand, _own, ForeignOrigin,
-        ProtectedLocalPath, ImportedLocalPath, ImportedDocument, SavedDocument);
+        ProtectedLocalPath, ImportedLocalPath, ImportedDocument, SavedDocument, EditableServerBytes);
 
     internal void Restore(Snapshot snapshot, CutPlan plan, bool protectedStand)
     {
@@ -107,6 +112,7 @@ internal sealed class CutlistWorkState
         ImportedLocalPath = snapshot.ImportedLocalPath;
         ImportedDocument = snapshot.ImportedDocument;
         SavedDocument = snapshot.SavedDocument;
+        EditableServerBytes = snapshot.EditableServerBytes;
         if (protectedStand) _protectedStand = CutlistRangeSnapshot.FromPlan(plan);
         else _restoredUnsaved = true;
     }
