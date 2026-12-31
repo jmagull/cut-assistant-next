@@ -9,18 +9,7 @@ internal sealed record BatchCutJob(CutEngineKind Engine, CutRequest Request)
 {
     internal Guid Id { get; } = Guid.NewGuid();
     internal bool IsAutoBatch { get; init; }
-    // A preparation notice has no executable cut plan. Even accidental requeueing
-    // must not be able to run its display-only request.
-    internal bool PreparationOnly { get; init; }
     internal IReadOnlyList<string> PreparationNotes { get; init; } = [];
-
-    internal static BatchCutJob PreparationNotice(string source, CutEngineKind engine)
-    {
-        var path = Path.GetFullPath(source);
-        var displayOnly = new CutRequest(path, path + ".can-not-prepared.mp4",
-            [new KeepSegment(TimeSpan.Zero, TimeSpan.FromTicks(1))]);
-        return new(engine, displayOnly) { IsAutoBatch = true, PreparationOnly = true };
-    }
     internal CutEditingMode EditingMode { get; init; }
     internal string? SavedCutlistPath { get; init; }
     internal BatchCutlistStorage? DirectCutlistMode { get; init; }
@@ -41,7 +30,7 @@ internal sealed record BatchCutJob(CutEngineKind Engine, CutRequest Request)
     internal BatchCutDecision? PreparationDecision { get; init; }
 }
 
-internal enum BatchCutStatus { NotStarted, Running, Succeeded, DecisionRequired, Failed, Cancelled, Skipped }
+internal enum BatchCutStatus { NotStarted, Running, Succeeded, DecisionRequired, Failed, Cancelled }
 
 internal sealed record BatchCutUpdate(int JobNumber, BatchCutStatus Status, CutProgressUpdate? Progress = null,
     BatchCutOutcome? Outcome = null);
@@ -177,8 +166,6 @@ internal sealed class SerialBatchCutQueue(Func<BatchCutJob, IProgress<CutProgres
             try
             {
                 cancellationToken.ThrowIfCancellationRequested();
-                if (job.PreparationOnly)
-                    throw new InvalidOperationException("Dieser Auftrag enthält keinen ausführbaren Schnittplan.");
                 var request = job.Request;
                 if (!File.Exists(request.OriginalFilePath))
                     throw new FileNotFoundException($"Der Quellfilm ist nicht erreichbar: {request.OriginalFilePath}", request.OriginalFilePath);

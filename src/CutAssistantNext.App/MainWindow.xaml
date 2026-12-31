@@ -69,14 +69,6 @@
                 <MenuItem Header="Cutlist-Einstellungen …"
                           Click="CutlistSettingsMenuItem_Click" />
 
-                <MenuItem Header="Batch-CAN" SubmenuOpened="AutoBatchSettings_Opened">
-                    <MenuItem Header="Standard-Schnittmotor für Auto-Batch-CAN">
-                        <MenuItem x:Name="AutoBatchLightMenu" Header="otr-can Light – framegenau, Ton kopieren" IsCheckable="True" Tag="OtrCanLight" Click="AutoBatchMotor_Click" />
-                        <MenuItem x:Name="AutoBatchMp4Menu" Header="MP4Box – schnell, keyframeorientiert" IsCheckable="True" Tag="Mp4Box" Click="AutoBatchMotor_Click" />
-                        <MenuItem x:Name="AutoBatchOtrMenu" Header="otr-can – framegenau, Ton neu kodieren" IsCheckable="True" Tag="OtrCan" Click="AutoBatchMotor_Click" />
-                    </MenuItem>
-                </MenuItem>
-
                 <MenuItem Header="Namensmaske …"
                           Click="NamingSettingsButton_Click" />
 

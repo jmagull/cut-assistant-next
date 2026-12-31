@@ -234,11 +234,7 @@ public partial class MainWindow : GeometryWindow
         PreviewKeyDown -= MainWindow_PreviewKeyDown;
 
 
-        if (_autoBatchPreparationTask is { } preparation)
-        {
-            try { await preparation; }
-            catch (Exception error) { _logger.Warning("Auto-Batch-CAN beendet: " + error.Message); }
-        }
+        if (_autoBatchSelectionWindow is { } autoSelection) await autoSelection.CloseFromOwnerAsync();
         if (_batchCutWindow is not null) await _batchCutWindow.CloseFromOwnerAsync();
         await CloseSpotlightSafelyAsync();
         await _cutReviewController.CloseAsync();
@@ -1044,10 +1040,12 @@ public partial class MainWindow : GeometryWindow
             serverSettingsStore.Load()
             ?? CutlistServerSettings.CreateDefault();
 
+        var autoBatchSettingsStore = new AutoBatchSettingsStore();
         var viewModel =
             new CutlistSettingsViewModel(
                 cutlistSettings,
-                serverSettings);
+                serverSettings,
+                autoBatchSettingsStore.Load());
 
         var dialog =
             new CutlistSettingsDialog(
@@ -1066,6 +1064,12 @@ public partial class MainWindow : GeometryWindow
 
         serverSettingsStore.Save(
             viewModel.CreateServerSettings());
+        try { autoBatchSettingsStore.Save(viewModel.AutoBatchEngine); }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            MessageBox.Show(this, "Der Standard-Schnittmotor konnte nicht gespeichert werden.\n" + error.Message,
+                "Cutlist-Einstellungen", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
     }
 
     private void VideoFolderSettingsMenuItem_Click(object sender, RoutedEventArgs e)

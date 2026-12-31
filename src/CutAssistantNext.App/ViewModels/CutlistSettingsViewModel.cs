@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using CutAssistantNext.App.Settings;
+using CutAssistantNext.App.Services.Cutting;
 
 namespace CutAssistantNext.App.ViewModels;
 
@@ -36,7 +37,7 @@ internal sealed class CutlistSettingsViewModel
 
     internal CutlistSettingsViewModel(
         CutlistSettings settings,
-        CutlistServerSettings serverSettings)
+        CutlistServerSettings serverSettings, CutEngineKind autoBatchEngine = CutEngineKind.OtrCanLight)
     {
         ArgumentNullException.ThrowIfNull(
             settings);
@@ -57,6 +58,7 @@ internal sealed class CutlistSettingsViewModel
             foreach (var example in new[] { "Yoda", "LukeSkywalker", "ObiWan" })
                 FavoriteAuthors.Add(new(example));
 
+        AutoBatchEngine = autoBatchEngine;
         PublishedBatchStorage = settings.PublishedBatchStorage;
         FileSizeLoad = settings.FileSizeLoad;
         FrameRateLoad = settings.FrameRateLoad;
@@ -70,6 +72,13 @@ internal sealed class CutlistSettingsViewModel
     public ObservableCollection<EditableCutlistText> FavoriteAuthors { get; } = [];
 
     public BatchPublishedStoragePreference PublishedBatchStorage { get; set; }
+    public CutEngineKind AutoBatchEngine { get; set; }
+    public IReadOnlyList<CutlistLoadOption<CutEngineKind>> AutoBatchEngineOptions { get; } =
+    [
+        new(CutEngineKind.OtrCanLight, "otr-can Light"),
+        new(CutEngineKind.Mp4Box, "MP4Box"),
+        new(CutEngineKind.OtrCan, "otr-can")
+    ];
 
     public CutlistFileSizeLoadPreference FileSizeLoad { get; set; }
     public CutlistFrameRateLoadPreference FrameRateLoad { get; set; }

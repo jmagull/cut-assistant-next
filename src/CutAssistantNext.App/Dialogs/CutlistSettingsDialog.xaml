@@ -128,6 +128,14 @@
                                    Foreground="#1F2937"
                                    Text="Batch-CAN" />
 
+                        <TextBlock x:Name="AutoBatchEngineLabel" Margin="0,0,0,5" FontWeight="SemiBold"
+                                   Foreground="#4B5563" Text="Standard-Schnittmotor für Auto-Batch-CAN" />
+                        <ComboBox x:Name="AutoBatchEngineSelector" MinHeight="32" Padding="8,4"
+                                  AutomationProperties.LabeledBy="{Binding ElementName=AutoBatchEngineLabel}"
+                                  ItemsSource="{Binding AutoBatchEngineOptions}" DisplayMemberPath="Label"
+                                  SelectedValuePath="Value" SelectedValue="{Binding AutoBatchEngine, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                        <TextBlock Margin="0,6,0,14" Foreground="#6B7280" TextWrapping="Wrap"
+                                   Text="Gilt ausschließlich für Auto-Batch-CAN. Voreinstellung: otr-can Light." />
                         <TextBlock x:Name="PublishedBatchStorageLabel"
                                    Margin="0,0,0,5"
                                    FontWeight="SemiBold"

@@ -107,7 +107,7 @@ public partial class BatchCutWindow : GeometryWindow
     internal bool IsRunning => _cancellation is not null;
     internal bool IsUploadInProgress => _uploadInProgress;
     internal bool HasOpenJobs => _uploadInProgress || _ratingInProgress || _openingRevision || _approvalInProgress ||
-        _rows.Any(row => !row.IsApproved && row.State != BatchCutStatus.Skipped);
+        _rows.Any(row => !row.IsApproved);
 
     internal void Enqueue(BatchCutJob job, Func<IProgress<CutProgressUpdate>, ICutEngine>? createEngine = null,
         BatchCutDecision? initialDecision = null, Guid? revisionOf = null) =>
@@ -116,32 +116,17 @@ public partial class BatchCutWindow : GeometryWindow
     internal Task EnqueueAutoAsync(BatchCutJob job, Func<IProgress<CutProgressUpdate>, ICutEngine>? createEngine = null,
         BatchCutDecision? initialDecision = null)
     {
-        if (!job.IsAutoBatch || job.PreparationOnly) throw new ArgumentException("Kein ausführbarer Auto-Batch-Auftrag.");
+        if (!job.IsAutoBatch) throw new ArgumentException("Kein ausführbarer Auto-Batch-Auftrag.");
         EnqueueCore(job, createEngine, initialDecision, null, autoStart: true);
         if (!IsRunning) return StartWaitingAsync(autoOnly: true);
         return _run;
     }
 
-    internal void RecordAutoPreparation(string source, CutEngineKind engine, BatchCutStatus status, string message)
-    {
-        if (_closingFromOwner) return;
-        if (status is not (BatchCutStatus.Skipped or BatchCutStatus.Failed or BatchCutStatus.DecisionRequired))
-            throw new ArgumentOutOfRangeException(nameof(status));
-        var job = BatchCutJob.PreparationNotice(source, engine);
-        var row = new BatchCutRow(job, null);
-        var decision = status == BatchCutStatus.DecisionRequired
-            ? new BatchCutDecision(message, ["Bitte den Film bewusst neu vorbereiten (Auto-Batch-CAN oder normaler Einzelschnitt)."])
-            : null;
-        row.Apply(new(0, status, Outcome: new(job, status, null, null,
-            [new(CutProgressKind.Output, message)], decision)));
-        AddRow(row);
-        if (!IsRunning) SetCompletionNotice(CreateCompletionNotice());
-    }
-
+    internal bool HasSourceJob(string source) => _columns.SelectMany(column => column)
+        .Any(row => StringComparer.OrdinalIgnoreCase.Equals(row.Job.Request.OriginalFilePath, source));
     private void EnqueueCore(BatchCutJob job, Func<IProgress<CutProgressUpdate>, ICutEngine>? createEngine,
         BatchCutDecision? initialDecision, Guid? revisionOf, bool autoStart)
     {
-        if (job.PreparationOnly) throw new ArgumentException("Der Auftrag ist nicht ausführbar.");
         if (_closingFromOwner || (IsRunning && revisionOf is null && !autoStart))
             throw new InvalidOperationException("Bitte warte, bis der laufende Batch beendet ist.");
         if (createEngine is null && _captureEngines is null)
@@ -339,7 +324,7 @@ public partial class BatchCutWindow : GeometryWindow
         _rows.Count(row => row.State == BatchCutStatus.Failed),
         _rows.Count(row => row.State == BatchCutStatus.Cancelled),
         _rows.Count(row => row.State == BatchCutStatus.NotStarted),
-        _runError, _rows.Count(row => row.State == BatchCutStatus.Skipped));
+        _runError);
 
     private void SetCompletionNotice(BatchCompletionNotice? notice)
     {
@@ -491,7 +476,7 @@ public partial class BatchCutWindow : GeometryWindow
     {
         BatchCutStatus.Succeeded => 1,
         BatchCutStatus.DecisionRequired => 2,
-        BatchCutStatus.Failed or BatchCutStatus.Cancelled or BatchCutStatus.Skipped => 3,
+        BatchCutStatus.Failed or BatchCutStatus.Cancelled => 3,
         _ => 0,
     };
 
@@ -1404,10 +1389,10 @@ internal sealed class BatchCutRow(BatchCutJob job, Func<IProgress<CutProgressUpd
     internal string? CurrentPhase => _latestPhase;
     internal double? CurrentPercentage { get; private set; }
     internal bool UnderRevision { get; private set; }
-    internal bool CanRetry => !Job.PreparationOnly && (State == BatchCutStatus.Failed || State == BatchCutStatus.Cancelled && Decision is null ||
-        Decision is { CanChooseDifferentOutput: true });
-    public string OutputName => Path.GetFileName(Job.PreparationOnly ? Job.Request.OriginalFilePath : Job.Request.OutputFilePath);
-    public string TargetDirectory => Path.GetDirectoryName(Job.PreparationOnly ? Job.Request.OriginalFilePath : Job.Request.OutputFilePath)!;
+    internal bool CanRetry => State == BatchCutStatus.Failed || State == BatchCutStatus.Cancelled && Decision is null ||
+        Decision is { CanChooseDifferentOutput: true };
+    public string OutputName => Path.GetFileName(Job.Request.OutputFilePath);
+    public string TargetDirectory => Path.GetDirectoryName(Job.Request.OutputFilePath)!;
     public string EngineName => Job.Engine.DisplayName();
     public string StatusTone => IsApproved ? "Approved" : State switch
     {
@@ -1424,7 +1409,6 @@ internal sealed class BatchCutRow(BatchCutJob job, Func<IProgress<CutProgressUpd
         BatchCutStatus.DecisionRequired => "Entscheidung erforderlich",
         BatchCutStatus.Failed => "Fehlgeschlagen",
         BatchCutStatus.Cancelled => "Vom Anwender abgebrochen",
-        BatchCutStatus.Skipped => "Übersprungen",
         _ => "Nicht gestartet",
     };
 
@@ -1524,10 +1508,10 @@ internal sealed class BatchCutRow(BatchCutJob job, Func<IProgress<CutProgressUpd
                 BatchCutlistStorage.Modified => "Cutlist: bearbeiteter Schnittstand, nur für diese Batch-Sitzung übernommen.",
                 _ => $"Gespeicherte Cutlist: {Job.SavedCutlistPath ?? "-"}",
             },
-            Job.PreparationOnly ? "Ausgabe: kein Schnittauftrag vorbereitet." : $"Ausgabe: {Job.Request.OutputFilePath}",
-            Job.PreparationOnly ? "TEMP: nicht benötigt." : $"TEMP: {Job.Request.WorkingDirectory}",
+            $"Ausgabe: {Job.Request.OutputFilePath}",
+            $"TEMP: {Job.Request.WorkingDirectory}",
             $"Status: {StatusText}",
-            Job.PreparationOnly ? "Kein ausführbarer Schnittplan." : $"Schnittmodell: {(Job.EditingMode == CutEditingMode.Keep ? "Behalten" : "Entfernen")} · Behaltebereiche: {Job.Request.KeepSegments.Count}",
+            $"Schnittmodell: {(Job.EditingMode == CutEditingMode.Keep ? "Behalten" : "Entfernen")} · Behaltebereiche: {Job.Request.KeepSegments.Count}",
         };
         lines.AddRange(Job.PreparationNotes);
         if (Job.PreviousJobId is { } previous) lines.Add($"Vorgänger: {previous}");

@@ -20,6 +20,7 @@ internal static class WindowGeometryCatalog
         [typeof(AudioMp4BoxFallbackDialog)] = "audio-recovery-window",
         [typeof(AudioTrackCopyDialog)] = "audio-track-copy-window",
         [typeof(BatchCutWindow)] = "batch-window",
+        [typeof(AutoBatchSelectionWindow)] = "auto-batch-selection-window",
         [typeof(CreditsDialog)] = "credits-window",
         [typeof(CutApplicationSettingsDialog)] = "cut-application-settings-window",
         [typeof(CutCompletionDialog)] = "cut-completion-window",

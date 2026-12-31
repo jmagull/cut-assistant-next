@@ -25,7 +25,7 @@ public partial class MainWindow
 
     private void BatchCutMenuItem_Click(object sender, RoutedEventArgs e) => ShowBatchCutWindow();
 
-    internal bool ConfirmBatchDeparture(Func<bool>? confirm = null) => (!_autoBatchPreparing && _batchCutWindow is not { HasOpenJobs: true }) ||
+    internal bool ConfirmBatchDeparture(Func<bool>? confirm = null) => (_autoBatchSelectionWindow is not { HasActivePreparation: true } && _batchCutWindow is not { HasOpenJobs: true }) ||
         (confirm?.Invoke() ?? (new BatchExitDialog { Owner = this }).ShowDialog() == true);
 
     private BatchCutWindow GetBatchCutWindow()
@@ -37,7 +37,7 @@ public partial class MainWindow
             RateBatchCutlistAsync, CaptureBatchEngines, revise: OpenBatchRevisionAsync,
             endRevision: ConfirmEndBatchRevision, completeRevision: CompleteBatchEditorRevision,
             ratingAvailable: context => _cutlistRatings.IsAvailableAsync(context), editCutlist: EditBatchCutlist) { Owner = this };
-        window.CancelRequested += () => _autoBatchPreparationCancellation?.Cancel();
+        window.CancelRequested += () => _autoBatchSelectionWindow?.CancelPreparation();
         window.RunningStatusChanged += MainBatchBanner.UpdateStatus;
         window.CompletionChanged += MainBatchBanner.UpdateCompletion;
         MainBatchBanner.OpenBatchRequested += ShowBatchCutWindow;

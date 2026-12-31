@@ -1,6 +1,6 @@
 # CAN 2.0 – Build 79 – D1: Auto-Batch-CAN
 
-Stand 31.12.2026. Basis: 986e918ad8358bda19caf6c85947d3fdb4c7217b (C4 persönlich im dokumentierten Umfang abgenommen), Branch can/build79-cluster-a-batch. Keine Änderungen an den drei Schnittmotoren, Build 77, main oder Tags. Keine Installation oder Veröffentlichung.
+Historischer Stand vor der D1-Nachkorrektur vom 31.12.2026. Die damalige Menüführung und künstlichen Vorbereitungsaufträge sind in der Nachkorrektur ersetzt. Basis: 986e918ad8358bda19caf6c85947d3fdb4c7217b (C4 persönlich im dokumentierten Umfang abgenommen), Branch can/build79-cluster-a-batch. Keine Änderungen an den drei Schnittmotoren, Build 77, main oder Tags. Keine Installation oder Veröffentlichung.
 
 ## Ablauf und Grenzen
 
@@ -31,7 +31,7 @@ Stand 31.12.2026. Basis: 986e918ad8358bda19caf6c85947d3fdb4c7217b (C4 persönlic
 5. Auswahl einer Cutlist bewusst abbrechen oder Film ohne Treffer wählen: nachvollziehbarer Status „Übersprungen“, weitere Filme laufen. Bei einer erforderlichen A6-/B3-Entscheidung oder belegtem Ziel wird der betroffene Auftrag zurückgestellt; keine automatische Bestätigung und kein Überschreiben.
 6. Ergebnisse persönlich im Kontrollplayer prüfen. Keine automatische Freigabe, Bewertung oder Upload. Manuelle Freigabe, Bewertung, Upload, redaktionelle Bearbeitung und normaler Einzelschnitt weiterhin wie bisher.
 
-Persönliche D1-Abnahme: offen. A–C4 bereits im jeweils dokumentierten Umfang abgenommen. Finale Setup-/Release-Paketierung, vollständige Regression und Veröffentlichung bleiben getrennt.
+Persönlicher erster D1-Praxislauf am 31.12.2026: drei Filme erfolgreich automatisch geschnitten, bewertete und hochgeladene Cutlists korrekt erkannt, persönliche Freigabe weiterhin erforderlich, R-Group-Aufnahmen korrekt ausgeschlossen. Nur diese Prüfpunkte sind persönlich bestätigt. Die nachfolgenden Bedienkorrekturen und die neue Prüfanleitung stehen in [D1-Nachkorrektur](PRUEFHINWEISE-BUILD79-D1-NACHKORREKTUR.md). A–C4 bereits im jeweils dokumentierten Umfang abgenommen. Finale Setup-/Release-Paketierung, vollständige Regression und Veröffentlichung bleiben getrennt.
 
 Portable: artifacts/prueffassung-2.0.0-build79-d1/Portable/CutAssistantNext.App.exe.
 ## Paketvorbereitung

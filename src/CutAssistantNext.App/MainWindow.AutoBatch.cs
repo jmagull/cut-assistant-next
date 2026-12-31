@@ -21,90 +21,33 @@ namespace CutAssistantNext.App;
 public partial class MainWindow
 {
     private bool _autoBatchPreparing;
-    private Task? _autoBatchPreparationTask;
-    private CancellationTokenSource? _autoBatchPreparationCancellation;
+    private AutoBatchSelectionWindow? _autoBatchSelectionWindow;
 
-    private void AutoBatchSettings_Opened(object sender, RoutedEventArgs e) =>
-        UpdateAutoBatchMotor(new AutoBatchSettingsStore().Load());
-
-    private void UpdateAutoBatchMotor(CutEngineKind engine)
+    private void AutoBatch_Click(object sender, RoutedEventArgs e)
     {
-        AutoBatchLightMenu.IsChecked = engine == CutEngineKind.OtrCanLight;
-        AutoBatchMp4Menu.IsChecked = engine == CutEngineKind.Mp4Box;
-        AutoBatchOtrMenu.IsChecked = engine == CutEngineKind.OtrCan;
-    }
-
-    private void AutoBatchMotor_Click(object sender, RoutedEventArgs e)
-    {
-        if (sender is not MenuItem { Tag: string name } || !Enum.TryParse<CutEngineKind>(name, out var engine)) return;
-        var store = new AutoBatchSettingsStore();
-        try { store.Save(engine); }
-        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        if (_autoBatchSelectionWindow is { } current)
         {
-            MessageBox.Show(this, "Der Standard-Schnittmotor konnte nicht gespeichert werden.\n" + error.Message,
-                "Auto-Batch-CAN", MessageBoxButton.OK, MessageBoxImage.Error);
-        }
-        UpdateAutoBatchMotor(store.Load());
-    }
-
-    private async void AutoBatch_Click(object sender, RoutedEventArgs e)
-    {
-        if (!CanOpenMedia) return;
-        _autoBatchPreparing = true;
-        AutoBatchButton.IsEnabled = false;
-        using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(_mediaInputCancellation.Token);
-        _autoBatchPreparationCancellation = cancellation;
-        try
-        {
-            _autoBatchPreparationTask = PrepareAutoBatchSelectionAsync(cancellation.Token);
-            await _autoBatchPreparationTask;
-        }
-        catch (OperationCanceledException) when (cancellation.IsCancellationRequested) { }
-        catch (Exception error)
-        {
-            if (!_shutdownStarted)
-                MessageBox.Show(this, error.Message, "Auto-Batch-CAN", MessageBoxButton.OK, MessageBoxImage.Error);
-        }
-        finally
-        {
-            _autoBatchPreparationCancellation = null;
-            _autoBatchPreparationTask = null;
-            _autoBatchPreparing = false;
-            if (!_isClosed) AutoBatchButton.IsEnabled = true;
-        }
-    }
-
-    private async Task PrepareAutoBatchSelectionAsync(CancellationToken token)
-    {
-        var folders = await Task.Run(() => new VideoFolderSettingsStore().Load(), token);
-        var originalDirectory = await Task.Run(() => VideoFolderPathResolver.Resolve(folders.OriginalVideosDirectory), token);
-        token.ThrowIfCancellationRequested();
-        var picker = new OpenFileDialog
-        {
-            Title = "Auto-Batch-CAN – Videodateien auswählen",
-            InitialDirectory = originalDirectory,
-            Filter = "Videodateien (*.mp4;*.avi;*.mkv;*.mov;*.ts;*.m2ts;*.mpg;*.mpeg;*.wmv;*.webm)|*.mp4;*.avi;*.mkv;*.mov;*.ts;*.m2ts;*.mpg;*.mpeg;*.wmv;*.webm",
-            CheckFileExists = true,
-            Multiselect = true
-        };
-        if (picker.ShowDialog(this) != true) return;
-
-        var engine = new AutoBatchSettingsStore().Load();
-        await AutoBatchPreparation.ProcessSelectionAsync(picker.FileNames,
-            (path, ct) => PrepareAutoBatchFileAsync(path, engine, ct),
-            (path, status, message) =>
-            {
-                if (!_shutdownStarted) GetBatchCutWindow().RecordAutoPreparation(path, engine, status, message);
-            }, token);
-    }
-
-    private async Task PrepareAutoBatchFileAsync(string path, CutEngineKind engine, CancellationToken token)
-    {
-        if (AutoBatchPreparation.ExclusionReason(path) is { } excluded)
-        {
-            GetBatchCutWindow().RecordAutoPreparation(path, engine, BatchCutStatus.Skipped, excluded);
+            if (current.WindowState == WindowState.Minimized) current.WindowState = WindowState.Normal;
+            current.Activate();
             return;
         }
+        if (!CanOpenMedia) return;
+
+        _autoBatchPreparing = true;
+        var window = new AutoBatchSelectionWindow(SearchAutoBatchFileAsync, PrepareAutoBatchFileAsync,
+            source => _batchCutWindow?.HasSourceJob(source) == true, _mediaInputCancellation.Token) { Owner = this };
+        _autoBatchSelectionWindow = window;
+        window.Closed += (_, _) =>
+        {
+            _autoBatchSelectionWindow = null;
+            _autoBatchPreparing = false;
+        };
+        window.Show();
+        window.PickFiles();
+    }
+
+    private async Task<AutoBatchCandidate> SearchAutoBatchFileAsync(string path, CancellationToken token)
+    {
         var source = await MediaOpenRequest.ResolveAsync(path, Environment.CurrentDirectory, true, token);
         var identity = await Task.Run(() => BatchSourceIdentity.Read(source), token);
         MediaAnalysisResult analysis;
@@ -115,15 +58,12 @@ public partial class MainWindow
                 tool => new FfprobeRunner(tool)).RunAsync(source, timeout.Token);
         }
         if (AutoBatchPreparation.ExclusionReason(source, analysis) is { } detected)
-        {
-            GetBatchCutWindow().RecordAutoPreparation(source, engine, BatchCutStatus.Skipped, detected);
-            return;
-        }
+            throw new AutoBatchSourceExcludedException(detected);
         if (analysis.Duration is not { } duration || duration <= TimeSpan.Zero || analysis.VideoStreams.Count == 0)
             throw new InvalidDataException("Die Videodauer oder Videospur konnte nicht eindeutig ermittelt werden.");
         if (analysis.FileSizeBytes is { } size && size != identity.Length)
             throw new IOException("Die Originalaufnahme hat sich seit der Erfassung verändert.");
-        var fps = CutMediaAnalysisValidator.GetFramesPerSecond(analysis);
+        _ = CutMediaAnalysisValidator.GetFramesPerSecond(analysis);
 
         var settings = new CutlistSettingsStore().Load() ?? CutlistSettings.CreateDefault();
         var server = new CutlistServerSettingsStore().Load() ?? CutlistServerSettings.CreateDefault();
@@ -140,25 +80,23 @@ public partial class MainWindow
             return await CutlistServerSearch.SearchAsync(client, server.PersonalServerUrl, Path.GetFileName(source), ct);
         }, ct => Task.Run(() => new LocalCutlistDiscoveryService().SearchAsync(context, folders.OwnCutlistsDirectory, ct), ct), token);
         token.ThrowIfCancellationRequested();
-        if (!model.Results.Any(row => row.CanLoad))
-        {
-            GetBatchCutWindow().RecordAutoPreparation(source, engine,
-                model.HasIssue ? BatchCutStatus.Failed : BatchCutStatus.Skipped,
-                "Keine geeignete Cutlist gefunden. " + model.Summary);
-            return;
-        }
+        return new AutoBatchCandidate(source, identity, analysis, model);
+    }
 
-        // This is the explicitly requested Cutlist selection, not a background notification.
-        // Never set the editor, rating context, player position or current media in the main window.
-        var dialog = new CutlistSearchResultsDialog(model) { Owner = this };
-        var accepted = dialog.ShowDialog() == true;
-        token.ThrowIfCancellationRequested();
-        if (!accepted || dialog.SelectedResult is not { } selected)
-        {
-            GetBatchCutWindow().RecordAutoPreparation(source, engine, BatchCutStatus.Skipped, "Keine Cutlist ausgewählt.");
-            return;
-        }
-        token.ThrowIfCancellationRequested();
+    private async Task PrepareAutoBatchFileAsync(AutoBatchCandidate candidate, CutlistResultRow selected, CancellationToken token)
+    {
+        var (source, identity, analysis, _) = candidate;
+        if (_batchCutWindow?.HasSourceJob(source) == true)
+            throw new AutoBatchAlreadyQueuedException();
+        await Task.Run(() => identity.Verify(source), token);
+        var engine = new AutoBatchSettingsStore().Load();
+        var duration = analysis.Duration!.Value;
+        var fps = CutMediaAnalysisValidator.GetFramesPerSecond(analysis);
+        var settings = new CutlistSettingsStore().Load() ?? CutlistSettings.CreateDefault();
+        var server = new CutlistServerSettingsStore().Load() ?? CutlistServerSettings.CreateDefault();
+        var folders = new VideoFolderSettingsStore().Load();
+        using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(15) };
+        var client = new CutlistServerClient(http);
         var imported = await CutlistSelectionReader.ReadAsync(selected, source, client.DownloadBytesAsync, token);
         var document = imported.Document;
         var notes = AutoBatchPreparation.CheckCompatibility(source, analysis, document, settings).ToList();
@@ -251,6 +189,8 @@ public partial class MainWindow
 
         // Do not await the cut: the next selected film is prepared while the
         // existing window-owned queue processes the first one.
+        if (_batchCutWindow?.HasSourceJob(source) == true)
+            throw new AutoBatchAlreadyQueuedException();
         _ = GetBatchCutWindow().EnqueueAutoAsync(job, initialDecision:
             target.Exists ? BatchCutDecision.OutputExists(target.FilePath) : decision);
     }

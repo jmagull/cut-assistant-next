@@ -16,32 +16,11 @@ internal static class AutoBatchPreparation
     internal static string? ExclusionReason(string source, MediaAnalysisResult? media = null)
     {
         if (CutlistRecordingIdentity.IndividualizedSearchText(source) is not null)
-            return "Individualisierte R-Group-Aufnahme: Auto-Batch-CAN ist für diese Quelle noch nicht freigegeben. Manuell schneiden oder in Batch-CAN einreihen.";
+            return "Individualisierte R-Group-Aufnahme – Auto-Batch-CAN derzeit nicht unterstützt. Manuell schneiden oder in Batch-CAN einreihen.";
         if (Path.GetExtension(source).Equals(".avi", StringComparison.OrdinalIgnoreCase) ||
             media is not null && AviSourceWarningDetector.IsAvi(media))
-            return "AVI-Originalaufnahme: Auto-Batch-CAN ist für diese Quelle noch nicht freigegeben. Manuell schneiden oder in Batch-CAN einreihen.";
+            return "AVI-Aufnahme – Auto-Batch-CAN derzeit nicht unterstützt. Manuell schneiden oder in Batch-CAN einreihen.";
         return null;
-    }
-
-    internal static async Task ProcessSelectionAsync(IEnumerable<string> paths,
-        Func<string, CancellationToken, Task> prepare,
-        Action<string, BatchCutStatus, string> record, CancellationToken token)
-    {
-        foreach (var path in paths.Distinct(StringComparer.OrdinalIgnoreCase))
-        {
-            token.ThrowIfCancellationRequested();
-            try { await prepare(path, token); }
-            catch (OperationCanceledException) when (token.IsCancellationRequested) { return; }
-            catch (AutoBatchDecisionRequiredException error)
-            {
-                if (!token.IsCancellationRequested) record(path, BatchCutStatus.DecisionRequired, error.Message);
-            }
-            catch (Exception error)
-            {
-                if (!token.IsCancellationRequested) record(path, BatchCutStatus.Failed,
-                    "Auftrag konnte nicht sicher vorbereitet werden: " + error.Message);
-            }
-        }
     }
 
     internal static IReadOnlyList<string> CheckCompatibility(string source, MediaAnalysisResult media,

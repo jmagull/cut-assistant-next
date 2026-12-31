@@ -97,7 +97,7 @@ public sealed class CutToolLayoutTests
     });
 
     [Fact]
-    public void AutoBatchPreparationNoticesAndCollisionsDoNotExecuteOrStopOtherJobs() => OnUiThread(_ =>
+    public void AutoBatchRealDecisionsAndFailuresDoNotStopOtherJobs() => OnUiThread(_ =>
     {
         var root = Directory.CreateTempSubdirectory("can-auto-batch-decisions-").FullName;
         var source = Path.Combine(root, "source.mp4");
@@ -109,13 +109,13 @@ public sealed class CutToolLayoutTests
             { IsAutoBatch = true };
         try
         {
-            window.RecordAutoPreparation(source, CutEngineKind.Mp4Box, BatchCutStatus.Skipped, "Keine Cutlist gefunden.");
             Assert.False(window.HasOpenJobs);
-            window.RecordAutoPreparation(source, CutEngineKind.Mp4Box, BatchCutStatus.DecisionRequired, "Vorlage prüfen.");
-            window.RecordAutoPreparation(source, CutEngineKind.Mp4Box, BatchCutStatus.Failed, "Analysefehler.");
             var collision = Make("occupied");
             File.WriteAllText(collision.Request.OutputFilePath, "keep");
             RunOnDispatcher(() => window.EnqueueAutoAsync(collision, _ => throw new InvalidOperationException("must not execute")));
+            var broken = Make("broken");
+            RunOnDispatcher(() => window.EnqueueAutoAsync(broken, _ => new BatchTestEngine((_, _, _) =>
+                throw new IOException("Schnittfehler"))));
             var next = Make("next");
             RunOnDispatcher(() => window.EnqueueAutoAsync(next, _ => new BatchTestEngine((request, _, _) =>
             {
@@ -125,14 +125,15 @@ public sealed class CutToolLayoutTests
             })));
             Assert.Equal("keep", File.ReadAllText(collision.Request.OutputFilePath));
             Assert.Equal(1, calls);
-            Assert.Equal(1, window.CompletionNotice!.Skipped);
-            Assert.Equal(2, window.CompletionNotice.Decisions);
+            Assert.Equal(1, window.CompletionNotice!.Decisions);
             Assert.Equal(1, window.CompletionNotice.Failed);
             Assert.Equal(1, window.CompletionNotice.Ready);
             Assert.False(window.IsVisible);
-            var notices = Get<ListBox>(window, "FailedJobs").Items.Cast<BatchCutRow>();
-            Assert.All(notices, row => Assert.False(row.CanRetry));
-            Assert.Contains(notices, row => row.DescribeProtocol().Contains("Keine Cutlist gefunden."));
+            var failed = Assert.IsType<BatchCutRow>(Assert.Single(Get<ListBox>(window, "FailedJobs").Items));
+            Assert.True(failed.CanRetry);
+            Assert.Equal("Error", failed.StatusTone);
+            AssertCounter(window, "Fehler: 1", "#B91C1C");
+            AssertCounter(window, "Entscheidungen: 1", "#9A3412");
         }
         finally
         {
@@ -180,6 +181,203 @@ public sealed class CutToolLayoutTests
         }
     });
 
+    private static async Task<AutoBatchCandidate> SelectionCandidateAsync(string path, CancellationToken token, bool empty = false)
+    {
+        var media = new MediaAnalysisResult("mp4", null, new FileInfo(path).Length, TimeSpan.FromSeconds(10),
+            [new(0, "h264", null, null, null, null, null, 25, null)], []);
+        var model = new CutlistSearchResultsViewModel(Path.GetFileName(path), ["Ralf"]);
+        var result = CutlistResultRow.FromServer(new CutlistSearchResult
+        { Id = "123", Author = "Ralf", CutlistFileName = Path.GetFileName(path) + ".cutlist" }, "https://example.invalid/");
+        await model.SearchAsync(_ => Task.FromResult(new CutlistSourceResult(empty ? [] : [result], "Server")),
+            _ => Task.FromResult(new CutlistSourceResult([], "Lokal")), token);
+        return new(path, BatchSourceIdentity.Read(path), media, model);
+    }
+
+    [Fact]
+    public void AutoBatchSelectionStaysVisibleAndClosingDoesNotCancelRunningCuts() => OnUiThread(_ =>
+    {
+        var root = Directory.CreateTempSubdirectory("can-auto-selection-").FullName;
+        var first = Path.Combine(root, "first.mp4");
+        var second = Path.Combine(root, "second.mp4");
+        File.WriteAllText(first, "one");
+        File.WriteAllText(second, "two");
+        var batch = new BatchCutWindow(() => true);
+        var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        Task? run = null;
+        var calls = 0;
+        var selection = new AutoBatchSelectionWindow((path, token) => SelectionCandidateAsync(path, token),
+            (candidate, _, _) =>
+            {
+                calls++;
+                var job = new BatchCutJob(CutEngineKind.OtrCanLight,
+                    new CutRequest(candidate.Source, candidate.Source + ".cut.mp4", [new(TimeSpan.Zero, TimeSpan.FromSeconds(2))], 25))
+                    { IsAutoBatch = true };
+                run = batch.EnqueueAutoAsync(job, _ => new BatchTestEngine(async (request, _, token) =>
+                {
+                    started.TrySetResult();
+                    await release.Task.WaitAsync(token);
+                    File.WriteAllText(request.OutputFilePath, "cut");
+                }));
+                return Task.CompletedTask;
+            }, batch.HasSourceJob, geometryStore: new WindowSettingsStore(Path.Combine(root, "geometry.json")));
+        try
+        {
+            selection.ShowActivated = false;
+            selection.ShowInTaskbar = false;
+            selection.Show();
+            RunOnDispatcher(async () =>
+            {
+                selection.AddFiles([first, first.ToUpperInvariant()]);
+                await Dispatcher.Yield();
+                Assert.Single(selection.Rows);
+                var row = selection.Rows[0];
+                Assert.NotNull(row.Candidate);
+                var results = Get<DataGrid>(selection, "ResultsGrid");
+                Assert.Single(row.Candidate!.Model.Results);
+                Assert.True(row.Candidate.Model.Results[0].IsFavoriteAuthor);
+                Assert.False(Get<Button>(selection, "InBatchButton").IsEnabled);
+                results.SelectedItem = row.Candidate.Model.Results[0];
+                await Dispatcher.Yield();
+                Assert.True(Get<Button>(selection, "InBatchButton").IsEnabled);
+                await selection.EnqueueSelectedAsync();
+                await started.Task;
+                Assert.Equal("Eingereiht", row.Status);
+                Assert.True(selection.IsVisible);
+                Assert.False(batch.IsVisible);
+                Assert.False(Get<Button>(selection, "InBatchButton").IsEnabled);
+                await selection.EnqueueSelectedAsync();
+                Assert.Equal(1, calls);
+                selection.AddFiles([first, second]);
+                Assert.Equal(2, selection.Rows.Count);
+                Assert.Same(row, selection.SelectedFilm);
+                Get<DataGrid>(selection, "FilmGrid").SelectedItem = selection.Rows[1];
+                await Dispatcher.Yield();
+                var next = selection.Rows[1];
+                Assert.NotNull(next.Candidate);
+                results.SelectedItem = next.Candidate!.Model.Results[0];
+                await Dispatcher.Yield();
+                await selection.EnqueueSelectedAsync();
+                Assert.Equal("Eingereiht", next.Status);
+                Assert.Equal(2, calls);
+                Assert.True(selection.IsVisible);
+                selection.Close();
+                Assert.True(batch.IsRunning);
+                Assert.False(batch.IsVisible);
+                release.TrySetResult();
+                await run!;
+            });
+            Assert.Equal(2, Get<ListBox>(batch, "ReviewJobs").Items.Count);
+            Assert.All(Get<ListBox>(batch, "ReviewJobs").Items.Cast<BatchCutRow>(), row => Assert.False(row.IsApproved));
+        }
+        finally
+        {
+            release.TrySetResult();
+            RunOnDispatcher(selection.CloseFromOwnerAsync);
+            RunOnDispatcher(batch.CloseFromOwnerAsync);
+            Directory.Delete(root, true);
+        }
+    });
+
+    [Fact]
+    public void AutoBatchSelectionKeepsUnissuedSourcesOutOfQueueAndAllowsRetry() => OnUiThread(_ =>
+    {
+        var root = Directory.CreateTempSubdirectory("can-auto-selection-status-").FullName;
+        string PathFor(string name) { var p = Path.Combine(root, name); File.WriteAllText(p, "source"); return p; }
+        var good = PathFor("good.mp4");
+        var missing = PathFor("missing.mp4");
+        var avi = PathFor("old.avi");
+        var individual = PathFor("Film_26.12.27_20-15_srtl_95_TVOON_DE_user123.HQk.mp4");
+        var batch = new BatchCutWindow(() => true);
+        var searches = new List<string>();
+        var attempts = 0;
+        var selection = new AutoBatchSelectionWindow((path, token) =>
+        {
+            searches.Add(path);
+            return SelectionCandidateAsync(path, token, empty: path == missing);
+        }, (candidate, _, _) =>
+        {
+            attempts++;
+            if (attempts == 1) throw new AutoBatchDecisionRequiredException("Bitte Schnittgrenzen prüfen.");
+            return batch.EnqueueAutoAsync(new BatchCutJob(CutEngineKind.Mp4Box,
+                new CutRequest(candidate.Source, candidate.Source + ".cut.mp4", [new(TimeSpan.Zero, TimeSpan.FromSeconds(2))], 25))
+                { IsAutoBatch = true },
+                _ => new BatchTestEngine((request, _, _) => { File.WriteAllText(request.OutputFilePath, "cut"); return Task.CompletedTask; }));
+        }, batch.HasSourceJob, geometryStore: new WindowSettingsStore(Path.Combine(root, "geometry.json")));
+        try
+        {
+            RunOnDispatcher(async () =>
+            {
+                selection.AddFiles([individual, avi, missing, good]);
+                Assert.Contains("Individualisierte R-Group-Aufnahme", selection.Rows[0].Status);
+                Assert.Contains("AVI-Aufnahme", selection.Rows[1].Status);
+                await selection.SearchSelectedAsync();
+                Assert.Empty(searches);
+                var grid = Get<DataGrid>(selection, "FilmGrid");
+                grid.SelectedItem = selection.Rows[2];
+                await Dispatcher.Yield();
+                Assert.Contains("Keine passende Cutlist gefunden", selection.Rows[2].Status);
+                grid.SelectedItem = selection.Rows[3];
+                await Dispatcher.Yield();
+                var row = selection.Rows[3];
+                var results = Get<DataGrid>(selection, "ResultsGrid");
+                results.SelectedItem = row.Candidate!.Model.Results[0];
+                await Dispatcher.Yield();
+                selection.ClearCutlistSelection();
+                Assert.Contains("erneute Auswahl", row.Status);
+                await selection.EnqueueSelectedAsync();
+                Assert.Equal(0, attempts);
+                Assert.False(batch.HasOpenJobs);
+                results.SelectedItem = row.Candidate.Model.Results[0];
+                await Dispatcher.Yield();
+                await selection.EnqueueSelectedAsync();
+                Assert.Contains("Bitte Schnittgrenzen prüfen", row.Status);
+                Assert.False(batch.HasOpenJobs);
+                Assert.Empty(Get<ListBox>(batch, "FailedJobs").Items);
+                Assert.Empty(Get<ListBox>(batch, "DecisionJobs").Items);
+                await selection.EnqueueSelectedAsync();
+                Assert.Equal("Eingereiht", row.Status);
+                Assert.Equal(2, attempts);
+                Assert.Single(Get<ListBox>(batch, "ReviewJobs").Items);
+            });
+        }
+        finally
+        {
+            RunOnDispatcher(selection.CloseFromOwnerAsync);
+            RunOnDispatcher(batch.CloseFromOwnerAsync);
+            Directory.Delete(root, true);
+        }
+    });
+
+    [Fact]
+    public void AutoBatchMotorDropdownUsesPreviouslyStoredChoiceAndAllThreeMotors() => OnUiThread(_ =>
+    {
+        var root = Directory.CreateTempSubdirectory("can-auto-motor-ui-").FullName;
+        try
+        {
+            var store = new AutoBatchSettingsStore(Path.Combine(root, "auto.json"));
+            store.Save(CutEngineKind.Mp4Box);
+            var model = new CutlistSettingsViewModel(CutlistSettings.CreateDefault(), CutlistServerSettings.CreateDefault(), store.Load());
+            var dialog = new CutlistSettingsDialog(model);
+            try
+            {
+                dialog.ShowActivated = false;
+                dialog.ShowInTaskbar = false;
+                dialog.Show();
+                dialog.Dispatcher.Invoke(() => { }, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+                var combo = Get<ComboBox>(dialog, "AutoBatchEngineSelector");
+                Assert.Equal(3, combo.Items.Count);
+                Assert.Equal(CutEngineKind.Mp4Box, combo.SelectedValue);
+                combo.SelectedValue = CutEngineKind.OtrCan;
+                Assert.Equal(CutEngineKind.OtrCan, model.AutoBatchEngine);
+                Assert.Equal(CutEngineKind.Mp4Box, store.Load()); // no saving on selection alone
+                store.Save(model.AutoBatchEngine);
+                Assert.Equal(CutEngineKind.OtrCan, store.Load());
+            }
+            finally { dialog.Close(); }
+        }
+        finally { Directory.Delete(root, true); }
+    });
     [Theory]
     [InlineData("missing-review")]
     [InlineData("missing-approval")]
