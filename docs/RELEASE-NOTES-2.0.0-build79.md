@@ -2,7 +2,7 @@
 
 **Weniger Klicks, mehr Bedienkomfort – Auto & Silent.**
 
-Produktversion **2.0.0.79** · vorgesehener Tag `v2.0.0-build79`. Stand 31.12.2026: funktional abgeschlossen und persönlich abgenommen; Release-Kandidat, noch keine Veröffentlichung. Basis: veröffentlichter Build 77, nicht Build 78.
+Produktversion **2.0.0.79** · Release-Tag `v2.0.0-build79`. Stand 01.01.2027: Funktions- und Paketabnahme abgeschlossen, endgültige Veröffentlichungsfreigabe erteilt. Basis: veröffentlichter Build 77, nicht Build 78.
 
 ## Was ist neu gegenüber Build 77?
 
@@ -33,6 +33,6 @@ Die eigentliche Programmdatei heißt weiterhin `CutAssistantNext.App.exe`. [Inst
 - Persönliche Funktionsabnahme im dokumentierten Umfang: abschließende 6/6; zusätzlich C4-Server-Nachprüfung 4/4.
 - Vollständiger Release-Build: 0 Fehler, 0 Warnungen. Regression: 2.907/2.907, keine Fehler/übersprungenen Tests.
 - Persönlicher NuGet-Liveabgleich am 31.12.2026: 11/11 Projekte einschließlich transitiver Abhängigkeiten; keine anfälligen Pakete, keine Warnungen/Abruffehler, Exitcode 0.
-- Persönliche Paketabnahme und separate Veröffentlichungsfreigabe noch offen. Keine Windows-10-Kompatibilitätszusage.
+- Persönliche Paketabnahme vollständig abgeschlossen: Upgrade auf dem Arbeitsrechner, Setup/Realfilm/Deinstallation sowie frisch entpackte Portable-Version mit Auto-Batch-Realfilm in der Windows-11-VM. 18/18 Paketprüfsummen, 707/707 ZIP-Dateien und Portable-Manifestdateien; Dateiversion 2.0.0.79 und Exitcode 0 bestätigt. Endgültige Freigabe am 01.01.2027. [Finaler Abnahmenachweis](ABNAHMESTAND-BUILD79-RELEASE-20270101.md). Keine Windows-10-Kompatibilitätszusage.
 
 [Prüfnachweise](PRUEFHINWEISE-BUILD79.md) · [Release-Vorbereitung](CAN-BUILD79-RELEASE-VORBEREITUNG-20261231.md) · [Danksagung](DANKSAGUNG.md) · [Merkliste](CAN-2.0-MERKLISTE.md).

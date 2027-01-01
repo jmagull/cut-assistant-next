@@ -1,8 +1,8 @@
 # Aktueller Projektstand
 
-## Build 79 – funktional abgeschlossen, Release-Kandidat
+## Build 79 – funktional abgeschlossen, endgültige Release-Freigabe
 
-Stand 31.12.2026. Persönliche Abschlussprüfung 6/6 einschließlich D1/C4-Feinschliff; Server-C4-Nachprüfung separat 4/4. Vollständiger Release-Build 0 Fehler/0 Warnungen; Regression 2.907/2.907, NuGet-Personenabgleich 11/11 ohne Sicherheitsmeldungen. Build 77 bleibt veröffentlicht, Build 79 bis ausdrücklicher Freigabe unveröffentlicht. [Release-Vorbereitung](CAN-BUILD79-RELEASE-VORBEREITUNG-20261231.md) · [Release Notes](RELEASE-NOTES-2.0.0-build79.md).
+Stand 01.01.2027. Persönliche Abschlussprüfung 6/6 einschließlich D1/C4-Feinschliff; Server-C4-Nachprüfung separat 4/4. Vollständiger Release-Build 0 Fehler/0 Warnungen; Regression 2.907/2.907, NuGet-Personenabgleich 11/11 ohne Sicherheitsmeldungen. Persönliche Setup-/Portable-Abnahme auf Arbeitsrechner und Windows-11-VM vollständig abgeschlossen. 18/18 Paketprüfsummen und 707/707 ZIP-/Portable-Manifestdateien in der VM bestätigt. Endgültige Freigabe 01.01.2027; Build 77 bleibt unverändert erhalten. [Finaler Abnahmenachweis](ABNAHMESTAND-BUILD79-RELEASE-20270101.md). [Release-Vorbereitung](CAN-BUILD79-RELEASE-VORBEREITUNG-20261231.md) · [Release Notes](RELEASE-NOTES-2.0.0-build79.md).
 
 ## Cut Assistant Next 2.0 Build 77 – konsolidierter Entwicklungsstand
 

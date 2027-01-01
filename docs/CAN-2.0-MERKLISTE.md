@@ -1,8 +1,8 @@
 # Entwicklungsmerkliste – Cut Assistant Next 2.0
 
-## Build 79 – Abschlussstand 31.12.2026
+## Build 79 – Abschlussstand 01.01.2027
 
-A1–A7, B, C3, C4 und D1 funktional abgeschlossen und im dokumentierten Umfang persönlich abgenommen. Abschlussnachprüfung 6/6, letzte Server-C4-Prüfung separat 4/4. C1 versionierte Paketnamen umgesetzt (persönliche Paketabnahme offen), C2 [öffentliche TODO.md](../TODO.md) erstellt. Vollständiger Release-Build und Regression 2.907/2.907 bestanden; persönlicher NuGet-Abgleich 11/11 ohne Sicherheitsmeldungen. Die folgenden datierten Zwischenstände sind historische Nachweise; C5, LosslessCut und weitere zukünftige Wünsche bleiben offen. [Konsolidierung](CAN-BUILD79-RELEASE-VORBEREITUNG-20261231.md).
+A1–A7, B, C3, C4 und D1 funktional abgeschlossen und im dokumentierten Umfang persönlich abgenommen. Abschlussnachprüfung 6/6, letzte Server-C4-Prüfung separat 4/4. C1 versionierte Paketnamen umgesetzt und persönlich abgenommen, C2 [öffentliche TODO.md](../TODO.md) erstellt. Vollständiger Release-Build und Regression 2.907/2.907 bestanden; persönlicher NuGet-Abgleich 11/11 ohne Sicherheitsmeldungen. Persönliche Paketabnahme und endgültige Release-Freigabe am 01.01.2027 abgeschlossen. Weitere Entwicklungsideen bleiben Build 80 vorbehalten. [Finaler Abnahmenachweis](ABNAHMESTAND-BUILD79-RELEASE-20270101.md). Die folgenden datierten Zwischenstände sind historische Nachweise; C5, LosslessCut und weitere zukünftige Wünsche bleiben offen. [Konsolidierung](CAN-BUILD79-RELEASE-VORBEREITUNG-20261231.md).
 
 ## Build 79 · Cluster A (29.12.2026)
 

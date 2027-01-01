@@ -35,5 +35,7 @@ README und Dokumentationsindex (keine weiteren Projekt-README-Sprachversionen im
 Produkt 2.0.0.79, Informationsversion 2.0.0+build.79, Programmdatei CutAssistantNext.App.exe. Versionierte Setup- und ZIP-Namen aus tatsächlicher Dateiversion. Bei der Skriptprüfung wurde die bestehende Build-77-Upgradeabfrage im allgemeinen Paketierungsskript für Build 79 ausdrücklich sichergestellt (Inno-Define CanDisplayVersion); keine Änderung am Programmcode oder an der App-ID. Das persönliche Prüfskript wurde auf Build 79 und das aktuelle Manifest angepasst. Beide Kandidaten aus identischem getestetem Binärstand; separate Paketprüfung mit Quellmanifest, Provenienz und SHA-256.
 Verbindlicher lokaler Paketordner: `artifacts/review-2.0.0-build79-20261231`. Tatsächliche Hashes, Paketinhalt, Setup-Eingabe, ZIP- und Entpackprüfung sowie Paketquellcommit stehen im abschließenden lokalen `PAKETBERICHT.md` samt maschinenlesbaren Manifesten. Diese Nachweise werden nach Compiler-Abschluss erstellt und können nicht selbst in der vorher eingebetteten Dokumentation nachträglich enthalten sein.
 
-## Noch offen
+## Damals noch offen (31.12.2026)
 Persönliche [Paketabnahme auf Arbeitsrechner und Windows-11-VM](PRUEFANLEITUNG-BUILD79-PAKET.md), danach erneute ausdrückliche Freigabe für Merge, Tag und Veröffentlichung. Keine weitere funktionale Entwicklung in Build 79.
+
+**Nachtrag 01.01.2027:** Persönliche Paketabnahme und endgültige Veröffentlichungsfreigabe abgeschlossen. [Finaler Abnahmenachweis](ABNAHMESTAND-BUILD79-RELEASE-20270101.md). Zentrale Paketablage im Hauptrepository: artifacts/release-2.0.0-build79. Die ursprüngliche Paketierung bleibt unverändert nachvollziehbar.

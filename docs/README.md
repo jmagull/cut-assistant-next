@@ -1,8 +1,8 @@
 # Dokumentation – Cut Assistant Next
 
-## Cut Assistant Next 2.0.0.79 – Release-Kandidat (31.12.2026)
+## Cut Assistant Next 2.0.0.79 – endgültige Release-Freigabe (01.01.2027)
 
-Funktional und persönlich abgenommen, vollständige Regression 2.907/2.907, persönlicher NuGet-Abgleich 11/11 ohne Sicherheitsmeldungen. Paketabnahme und Veröffentlichungsfreigabe offen. [Release Notes](RELEASE-NOTES-2.0.0-build79.md) · [Konsolidierungsbericht](CAN-BUILD79-RELEASE-VORBEREITUNG-20261231.md) · [Paketabnahme](PRUEFANLEITUNG-BUILD79-PAKET.md) · [Nutzeranleitung](NUTZERANLEITUNG.md) · [TODO](../TODO.md).
+Funktional und persönlich abgenommen, vollständige Regression 2.907/2.907, persönlicher NuGet-Abgleich 11/11 ohne Sicherheitsmeldungen. Setup-/Portable-Abnahme und endgültige Veröffentlichungsfreigabe abgeschlossen. [Finaler Abnahmenachweis](ABNAHMESTAND-BUILD79-RELEASE-20270101.md). [Release Notes](RELEASE-NOTES-2.0.0-build79.md) · [Konsolidierungsbericht](CAN-BUILD79-RELEASE-VORBEREITUNG-20261231.md) · [Paketabnahme](PRUEFANLEITUNG-BUILD79-PAKET.md) · [Nutzeranleitung](NUTZERANLEITUNG.md) · [TODO](../TODO.md).
 
 ## Cut Assistant Next 2.0.0.77 – veröffentlichter Vorgänger
 

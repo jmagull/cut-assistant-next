@@ -1,6 +1,6 @@
 # Cut Assistant Next 2.0 – Installation, Upgrade und Portable
 
-Stand: Build 79 (2.0.0.79), Release-Kandidat vom 31.12.2026. Die persönliche Funktionsabnahme ist abgeschlossen, die Paketabnahme und Veröffentlichung stehen noch aus. Der veröffentlichte Build 77 bleibt unverändert.
+Stand: Build 79 (2.0.0.79), endgültige Release-Freigabe vom 01.01.2027. Die persönliche Funktions- und Paketabnahme (Arbeitsrechner und Windows-11-VM) ist vollständig abgeschlossen. Der veröffentlichte Build 77 bleibt unverändert.
 
 ## Voraussetzungen
 - Windows 11 x64, **.NET 10 Desktop Runtime x64** und Microsoft Visual C++ v14 Redistributable x64.

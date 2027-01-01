@@ -1,6 +1,6 @@
 # Nutzeranleitung – Cut Assistant Next 2.0
 
-Stand: Build 79 (2.0.0.79), 31.12.2026, persönlich abgenommener Release-Kandidat. [Neuerungen seit Build 77](RELEASE-NOTES-2.0.0-build79.md) · [Paketabnahme](PRUEFANLEITUNG-BUILD79-PAKET.md). Der historische Build-77-Workflow bleibt [hier](BATCH-CAN-BUILD77.md) dokumentiert.
+Stand: Build 79 (2.0.0.79), 01.01.2027, persönlich abgenommener und zur Veröffentlichung freigegebener Stand. [Neuerungen seit Build 77](RELEASE-NOTES-2.0.0-build79.md) · [Paketabnahme](PRUEFANLEITUNG-BUILD79-PAKET.md). Der historische Build-77-Workflow bleibt [hier](BATCH-CAN-BUILD77.md) dokumentiert.
 
 ## Fenstergröße und Position
 

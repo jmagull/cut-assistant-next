@@ -17,3 +17,6 @@ Stand: 31.12.2026. **Nur Paket-/Upgrade-/Startprüfungen**; bereits persönlich 
 - [ ] Ergebnisse, konkrete Fehler und gegebenenfalls Anzahl bestätigter Manifestdateien melden.
 
 Setup und Portable verwenden dasselbe Profil innerhalb eines Windows-Kontos. Kein echter Upload, keine erneute Realfilm-Vollregression, keine erneute künstliche Sonderfallprüfung nötig. Den Status der persönlichen Paketabnahme erst nach ausdrücklicher Rückmeldung ändern.
+
+## Abschluss 01.01.2027
+Die persönliche Paketabnahme ist im vom Anwender ausdrücklich bestätigten Umfang vollständig abgeschlossen. Die obige historische Checkliste bleibt als Prüfvorlage erhalten; der [finale Abnahmenachweis](ABNAHMESTAND-BUILD79-RELEASE-20270101.md) enthält die tatsächlich gemeldeten Ergebnisse. Zentrale Paketablage: artifacts/release-2.0.0-build79. Keine Wiederholung erforderlich.
